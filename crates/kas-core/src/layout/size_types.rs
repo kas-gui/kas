@@ -7,7 +7,7 @@
 
 use super::SizeRules;
 use crate::dir::Directional;
-use crate::geom::{Size, Vec2};
+use crate::geom::{Offset, Size, Vec2};
 use cast::{Cast, CastTo, Ceil, Conv, ConvTo, Nearest, Rounding};
 
 // for doc use
@@ -124,6 +124,12 @@ impl Margins {
             horiz: (h, h),
             vert: (v, v),
         }
+    }
+
+    /// Yield an [`Offset`] derived from the top, left margins
+    #[inline]
+    pub fn as_offset(&self) -> Offset {
+        Offset(self.horiz.0.into(), self.vert.0.into())
     }
 
     /// Sum of horizontal margins

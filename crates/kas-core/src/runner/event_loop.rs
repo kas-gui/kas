@@ -130,8 +130,15 @@ where
         window_id: ww::WindowId,
         event: winit::event::WindowEvent,
     ) {
-        if let Some(id) = self.id_map.get(&window_id)
-            && let Some(window) = self.windows.get_mut(id)
+        let Some(window_id) = self.id_map.get(&window_id).cloned() else {
+            return;
+        };
+        let mut parent_id = window_id;
+        if let Some(id) = self.popups.get(&window_id) {
+            parent_id = *id;
+        }
+
+        if let Some(window) = self.windows.get_mut(&parent_id)
             && window.handle_event(&mut self.shared, &self.data, el, event)
         {
             el.set_control_flow(ControlFlow::Poll);
@@ -184,6 +191,7 @@ where
 
     fn suspended(&mut self, el: &dyn ActiveEventLoop) {
         if !self.suspended {
+            self.popups.clear(); // we assume that window.suspend closes popups
             self.windows
                 .retain(|_, window| window.suspend(&mut self.shared, &self.data, el).is_none());
             self.data.suspended();
@@ -286,7 +294,7 @@ impl<A: AppData, G: GraphicsInstance, T: Theme<G::Shared>> Loop<A, G, T> {
                     self.windows
                         .get_mut(&parent_id)
                         .unwrap()
-                        .add_or_update_popup(&self.data, id, popup);
+                        .add_or_update_popup(el, &self.data, id, popup);
                     self.popups.insert(id, parent_id);
                 }
                 Pending::RepositionPopup(id, popup) => {
@@ -294,7 +302,7 @@ impl<A: AppData, G: GraphicsInstance, T: Theme<G::Shared>> Loop<A, G, T> {
                         self.windows
                             .get_mut(parent_id)
                             .unwrap()
-                            .add_or_update_popup(&self.data, id, popup);
+                            .add_or_update_popup(el, &self.data, id, popup);
                     }
                 }
                 Pending::AddWindow {

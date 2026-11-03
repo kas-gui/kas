@@ -795,7 +795,7 @@ mod accesskit_impls {
 }
 
 mod winit_impls {
-    use super::{Coord, Size};
+    use super::{Coord, Offset, Size};
     use cast::{Cast, CastTo, ConvTo, Rounding};
     use winit::dpi::{PhysicalPosition, PhysicalSize};
 
@@ -848,6 +848,18 @@ mod winit_impls {
         pub fn as_physical(self) -> PhysicalSize<u32> {
             let (w, h): (u32, u32) = self.cast();
             PhysicalSize::new(w, h)
+        }
+    }
+
+    impl Offset {
+        /// Convert to [`PhysicalPosition`]
+        ///
+        /// This implies that the [`Offset`] was calculated using the correct
+        /// scale factor. Before the window has been constructed (when the
+        /// scale factor is supposedly unknown) this should not be used.
+        #[inline]
+        pub fn as_physical_position(self) -> PhysicalPosition<i32> {
+            PhysicalPosition::new(self.0, self.1)
         }
     }
 }

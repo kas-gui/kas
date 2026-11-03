@@ -11,26 +11,31 @@ use super::{AppData, GraphicsInstance, Platform};
 use crate::action::WindowActions;
 use crate::cast::Cast;
 use crate::config::{Config, WindowConfig};
+use crate::dir::{Direction, Directional};
 use crate::draw::PassType;
 use crate::draw::color::Rgba;
 use crate::event::{ConfigCx, EventState, InputEvent};
 use crate::geom::{Coord, Offset, Rect, Size};
-use crate::layout::SolveCache;
+use crate::layout::{Align, Margins, SolveCache};
 use crate::messages::Erased;
 use crate::runner::PresentResult;
 use crate::theme::{DrawCx, SizeCx, Theme, ThemeDraw, dimensions};
 use crate::window::{
     Decorations, PopupDescriptor, Properties, WindowErased, WindowId, WindowWidget,
 };
-use crate::{ActionClose, ActionResize, ConfigAction, Id, Layout, Tile, Widget, autoimpl};
+use crate::{ActionClose, ActionResize, ConfigAction, Id, Layout, Tile, TileExt, Widget, autoimpl};
+use linear_map::LinearMap;
+use raw_window_handle::HasWindowHandle;
 use std::cell::RefCell;
 use std::mem::take;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use winit::dpi::PhysicalSize;
+use winit::error::CreateWindowError;
 use winit::event::{ButtonSource, ElementState, PointerKind, PointerSource, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{ImeRequest, ImeRequestError, WindowAttributes};
+use winit::window::{self as ww, ImeRequest, ImeRequestError, WindowAttributes};
 
 /// Window fields requiring a frame or surface
 struct WindowData<G: GraphicsInstance> {
@@ -61,6 +66,7 @@ pub struct Window<A: AppData, G: GraphicsInstance> {
     actions: WindowActions,
     ev_state: EventState,
     pub(super) widget: crate::window::Window<A>,
+    popup_windows: LinearMap<WindowId, Box<dyn winit::window::Window>>,
 }
 
 // Public functions, for use by the toolkit
@@ -81,6 +87,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             actions: WindowActions::None,
             ev_state: EventState::new(window_id, config, platform),
             widget: crate::window::Window::new(widget, title, props),
+            popup_windows: LinearMap::new(),
         })
     }
 
@@ -103,6 +110,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         #[allow(unused)] modal_parent: Option<&dyn winit::window::Window>,
     ) -> Result<winit::window::WindowId, RunError> {
         debug_assert!(self.surface.is_none());
+        debug_assert!(self.popup_windows.is_empty());
         let time = Instant::now();
 
         self.ev_state.update_config(1.0);
@@ -231,7 +239,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         Ok(winit_id)
     }
 
-    /// Application suspended. Clean up temporary state.
+    /// Application suspended. Close popups and clean up temporary state.
     pub(super) fn suspend<T: Theme<G::Shared>>(
         &mut self,
         shared: &mut Shared<A, G, T>,
@@ -260,6 +268,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
 
     /// Destroy render surface(s)
     pub(super) fn destroy_surfaces(&mut self) {
+        debug_assert!(self.popup_windows.is_empty());
         self.surface = None;
     }
 
@@ -587,14 +596,105 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
     }
 
     /// Add or update a popup with the given `id` and `popup` descriptor
-    pub(super) fn add_or_update_popup(&mut self, data: &A, id: WindowId, popup: PopupDescriptor) {
-        let Some((ref theme, _)) = self.surface else {
+    pub(super) fn add_or_update_popup(
+        &mut self,
+        el: &dyn ActiveEventLoop,
+        data: &A,
+        id: WindowId,
+        popup: PopupDescriptor,
+    ) {
+        let Some((ref theme, ref surface)) = self.surface else {
             return;
         };
-
         let mut cx = SizeCx::new(&mut self.ev_state, theme);
-        self.widget.add_or_update_popup(&mut cx, data, id, popup);
-        self.actions.upgrade(WindowActions::Moved);
+
+        // Unfortunately winit doesn't tell us whether popups are supported
+        // before we try constructing one.
+        static POPUPS_ARE_NOT_SUPPORTED: AtomicBool = AtomicBool::new(false);
+        if POPUPS_ARE_NOT_SUPPORTED.load(Ordering::Relaxed) {
+            return self.widget.add_or_update_popup(&mut cx, data, id, popup);
+        }
+
+        let window_handle = match surface.graphical.winit_window().window_handle() {
+            Ok(h) => h,
+            Err(e) => {
+                log::warn!("Failed to get window handle: {e}");
+                return;
+            }
+        };
+
+        let (size, m) = self
+            .widget
+            .as_node(data)
+            .find_node(&popup.id, |mut node| {
+                let mut cache = crate::layout::SolveCache::default();
+                cache.find_constraints(node.re(), &mut cx);
+                let ideal = cache.ideal(false);
+                let m = cache.margins();
+                (ideal, m)
+            })
+            .unwrap_or((Size(1, 1), Margins::ZERO));
+
+        // Currently the only way to determine whether real popup windows are
+        // supported is to try constructing one.
+
+        let mut attr = WindowAttributes::default()
+            .with_surface_size(size.as_physical())
+            .with_resizable(false)
+            .with_enabled_buttons(ww::WindowButtons::empty())
+            .with_title("popup")
+            .with_decorations(false)
+            .with_window_type(ww::WindowType::Popup);
+
+        if let Some((rect, offset)) = self.widget.as_tile().find_tile_rect(&popup.parent) {
+            let anchor = match (popup.direction.is_vertical(), popup.align) {
+                (false, Align::TL) => ww::WindowAnchor::Top,
+                (false, Align::BR) => ww::WindowAnchor::Bottom,
+                (true, Align::TL) => ww::WindowAnchor::Left,
+                (true, Align::BR) => ww::WindowAnchor::Right,
+                _ => ww::WindowAnchor::Center,
+            };
+            let anchor_pos = (rect.pos - m.as_offset()).as_physical().into();
+            let anchor_size = m.pad(rect.size).as_physical().into();
+
+            let gravity = match popup.direction {
+                Direction::Right => ww::WindowGravity::Right,
+                Direction::Down => ww::WindowGravity::Bottom,
+                Direction::Left => ww::WindowGravity::Left,
+                Direction::Up => ww::WindowGravity::Top,
+            };
+            let constraint_adjustment = if popup.direction.is_vertical() {
+                ww::WindowConstraintAdjustment::FLIP_Y
+            } else {
+                ww::WindowConstraintAdjustment::FLIP_X
+            };
+
+            attr = attr.with_positioner(ww::WindowPositioner::new(
+                anchor,
+                (anchor_pos, anchor_size),
+                offset.as_physical_position().into(),
+                gravity,
+                constraint_adjustment,
+            ));
+        }
+
+        let attr = unsafe { attr.with_parent_window(Some(window_handle.as_raw())) };
+
+        match el.create_window(attr) {
+            Ok(win) => {
+                self.popup_windows.insert(id, win);
+                return;
+            }
+            Err(CreateWindowError::PopupNotSupported) => {
+                POPUPS_ARE_NOT_SUPPORTED.store(true, Ordering::Relaxed);
+                log::info!("Popup windows are not supported, falling back to emulated popups");
+                self.widget.add_or_update_popup(&mut cx, data, id, popup);
+                self.actions.upgrade(WindowActions::Moved);
+            }
+            Err(e) => {
+                log::warn!("add_or_update_popup failed: {e}");
+            }
+        }
     }
 
     pub(super) fn send_close(&mut self, id: WindowId) {

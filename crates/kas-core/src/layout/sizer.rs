@@ -93,7 +93,7 @@ pub fn solve_size_rules<W: Tile + ?Sized>(
 ///
 /// [`SolveCache::apply_rect`] accepts a [`Rect`], updates constraints as
 /// necessary and sets widget positions within this `rect`.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct SolveCache {
     // Technically we don't need to store min and ideal here, but it simplifies
     // the API for very little real cost.

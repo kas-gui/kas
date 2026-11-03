@@ -71,7 +71,6 @@ mod Popup {
     /// this with a layer drawn in an existing window. Both approaches should
     /// exhibit similar behaviour except that the former approach allows the
     /// popup to escape the bounds of the parent window.
-    /// NOTE: currently only the emulated approach is implemented.
     ///
     /// A popup receives input data from its parent like any other widget.
     #[widget]
