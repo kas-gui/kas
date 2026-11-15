@@ -40,6 +40,7 @@ where
     T: Theme<G::Shared>,
 {
     fn new_events(&mut self, el: &dyn ActiveEventLoop, cause: StartCause) {
+        // TODO: ensure all popup events are forwarded correctly
         el.set_control_flow(ControlFlow::Wait);
 
         match cause {
@@ -240,6 +241,7 @@ impl<A: AppData, G: GraphicsInstance, T: Theme<G::Shared>> Loop<A, G, T> {
     ) {
         log::debug!("Pending: adding {}", window.widget.identify());
         if !self.suspended {
+            // NOTE: do not support popup windows as parents for real windows
             let modal_parent = window
                 .widget
                 .properties()
@@ -291,6 +293,7 @@ impl<A: AppData, G: GraphicsInstance, T: Theme<G::Shared>> Loop<A, G, T> {
                 Pending::AddPopup(parent_id, id, popup) => {
                     log::debug!("Pending: adding overlay");
                     // TODO: support pop-ups as a special window, where available
+                    // NOTE: parent_id is a window identifier (unless we change the RunnerT impl)
                     self.windows
                         .get_mut(&parent_id)
                         .unwrap()

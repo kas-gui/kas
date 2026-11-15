@@ -246,9 +246,14 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         data: &A,
         el: &dyn ActiveEventLoop,
     ) -> Option<ActionClose> {
+        for popup in self.popup_windows.drain().rev() {
+            // TODO: close popup window
+        }
+
         if let Some((ref theme, ref mut window)) = self.surface {
             self.ev_state.suspended(shared);
 
+            // NOTE: this is called on the root window; it may still send pending events to popups
             let id = self.ev_state.window_id;
             let mut awh = ActiveWindowHandle { id, window, el };
             let actions =
@@ -292,6 +297,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         let event = match event {
             WindowEvent::Moved(_) | WindowEvent::Destroyed => return false,
             WindowEvent::SurfaceResized(size) => {
+                // TODO
                 if window
                     .graphical
                     .configure(&mut shared.draw.as_mut().unwrap().draw, size.cast())
@@ -304,6 +310,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
                 scale_factor,
                 mut surface_size_writer,
             } => {
+                // TODO
                 // This event is generated when constructing a window but already handled
                 if scale_factor as f32 == self.ev_state.config.scale_factor() {
                     return false;
@@ -342,12 +349,14 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
                 }
                 return false;
             }
+            // TODO
             WindowEvent::RedrawRequested => return self.do_draw(shared, data, el).is_err(),
 
             WindowEvent::CloseRequested => {
                 self.actions = WindowActions::Close;
                 return false;
             }
+            // NOTE: we can probably avoid using the popup id for the rest
             WindowEvent::Focused(state) => InputEvent::Focused(state),
             WindowEvent::KeyboardInput {
                 event,
@@ -411,6 +420,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             _ => return false,
         };
 
+        // TODO: this id should (perhaps) depend on the window that the event was invoked on
         let id = self.ev_state.window_id;
         let mut awh = ActiveWindowHandle { id, window, el };
         let actions = self.ev_state.with(shared, theme, &mut awh, |cx| {
@@ -431,6 +441,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             return (None, None);
         };
 
+        // NOTE: this is called on the root window; it may still send pending events to popups
         let id = self.ev_state.window_id;
         let mut awh = ActiveWindowHandle { id, window, el };
         let actions =
@@ -564,6 +575,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         let widget = self.widget.as_node(data);
 
         if Some(requested_resume) == self.ev_state.next_resume() {
+            // NOTE: this is called on the root window; it may still send timer events to popups
             let id = self.ev_state.window_id;
             let mut awh = ActiveWindowHandle { id, window, el };
             let actions = self.ev_state.with(shared, theme, &mut awh, |cx| {
@@ -796,6 +808,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             return Ok(());
         };
 
+        // TODO: current window id
         let id = self.ev_state.window_id;
         let mut awh = ActiveWindowHandle { id, window, el };
         let actions = self
