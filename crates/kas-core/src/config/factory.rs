@@ -66,23 +66,38 @@ pub enum ConfigMode {
 }
 
 /// Read and write config from disk
+///
+/// The default-constructed instance is [`Self::new(ConfigMode::ReadWrite)`](Self::new).
 #[cfg(feature = "toml")]
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ReadWriteFactory {
     path: PathBuf,
     mode: ConfigMode,
+    loaded: bool,
     fail_on_error: bool,
 }
 
 #[cfg(feature = "toml")]
 impl ReadWriteFactory {
-    /// Construct with specified `path` and `mode`
-    pub fn new(path: PathBuf, mode: ConfigMode) -> Self {
-        let fail_on_error = false;
+    /// Construct, using the given `mode`
+    ///
+    /// Uses a platform-specific configuration path.
+    pub fn new(mode: ConfigMode) -> Self {
+        ReadWriteFactory {
+            path: PathBuf::new(),
+            mode,
+            loaded: false,
+            fail_on_error: false,
+        }
+    }
+
+    /// Construct with a given path (instead of using a platform-specific path)
+    pub fn new_with_path(path: PathBuf, mode: ConfigMode) -> Self {
         ReadWriteFactory {
             path,
             mode,
-            fail_on_error,
+            loaded: true,
+            fail_on_error: false,
         }
     }
 
@@ -103,11 +118,14 @@ impl ReadWriteFactory {
     /// WARNING: file formats are not stable and may not be compatible across
     /// KAS versions (aside from patch versions)!
     ///
-    /// The `KAS_CONFIG` variable, if given, provides a path to the KAS config
-    /// file, which is read or written according to `KAS_CONFIG_MODE`.
-    /// If `KAS_CONFIG` is not specified, platform-default configuration is used
-    /// without reading or writing. This may change to use a platform-specific
-    /// default path in future versions.
+    /// The `KAS_CONFIG_DIR` variable, if given, provides a path to the KAS
+    /// config directory. This factory will attempt to read and/or write
+    /// `config.toml` from this directory according to `KAS_CONFIG_MODE`.
+    /// If `KAS_CONFIG_DIR` is not specified, a platform-default path is used:
+    ///
+    /// -   Linux: `$XDG_CONFIG_HOME/kas` or `$HOME/.config/kas`
+    /// -   macOS: `$HOME/Library/Application Support/Kas`
+    /// -   Windows: `{FOLDERID_RoamingAppData}\Kas\config`
     ///
     /// The `KAS_CONFIG_MODE` variable determines the read/write mode:
     ///
@@ -119,14 +137,17 @@ impl ReadWriteFactory {
     /// If `KAS_CONFIG_FAIL_ON_ERROR` is true, config read errors are fatal.
     /// Otherwise default configuration will be used on read error.
     pub fn from_env() -> Self {
-        use std::env::var;
+        use std::env::{var, var_os};
 
         let mut path = PathBuf::new();
         let mut mode = ConfigMode::ReadWrite;
+        let mut loaded = false;
         let mut fail_on_error = false;
 
-        if let Ok(v) = var("KAS_CONFIG") {
+        if let Some(v) = var_os("KAS_CONFIG_DIR") {
             path = v.into();
+            path.push("config.toml");
+            loaded = true;
         }
 
         if let Ok(mut v) = var("KAS_CONFIG_MODE") {
@@ -156,6 +177,7 @@ impl ReadWriteFactory {
         ReadWriteFactory {
             path,
             mode,
+            loaded,
             fail_on_error,
         }
     }
@@ -164,6 +186,13 @@ impl ReadWriteFactory {
 #[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
     fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
+        if !self.loaded {
+            if let Some(dirs) = directories::ProjectDirs::from("", "", "Kas") {
+                self.path = dirs.config_dir().join("config.toml");
+            };
+            self.loaded = true;
+        }
+
         if !self.path.as_os_str().is_empty() {
             match std::fs::read_to_string(&self.path) {
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
