@@ -193,9 +193,9 @@ mod Editor {
 fn main() -> kas::runner::Result<()> {
     env_logger::init();
 
-    let theme = kas::theme::FlatTheme::new();
-    let app = kas::runner::Runner::with_theme(theme)?.build(())?;
+    let app = kas::runner::Runner::new(())?;
 
     let ui = column![menus(), Editor::new()];
-    app.with(ui, "Editor", Properties::top_defaults()).run()
+    app.with(ui, "Editor", Properties::top_defaults())
+        .run_with(kas::theme::FlatTheme::new())
 }

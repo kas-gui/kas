@@ -73,15 +73,15 @@ fn calc_ui() -> Box<dyn Widget<Data = ()>> {
 fn main() -> kas::runner::Result<()> {
     env_logger::init();
 
-    let theme = Theme::new();
-    let mut app = kas::runner::Runner::with_theme(theme)?.build(())?;
+    let mut app = kas::runner::Runner::new(())?;
     let _ = app.config_mut().font.set_size(24.0);
     let props = Properties {
         alt_bypass: true,
         disable_nav_focus: true,
         ..Properties::dialog_defaults()
     };
-    app.with_boxed(calc_ui(), "Calculator", props).run()
+    app.with_boxed(calc_ui(), "Calculator", props)
+        .run_with(Theme::new())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

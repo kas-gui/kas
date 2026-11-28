@@ -68,9 +68,9 @@ fn main() -> kas::runner::Result<()> {
         ..Properties::dialog_defaults()
     };
 
-    let theme = Theme::new();
-    let mut app = kas::runner::Runner::with_theme(theme)?.build(())?;
+    let mut app = kas::runner::Runner::new(())?;
     let _ = app.config_mut().font.set_size(24.0);
     let _ = app.config_mut().theme.set_active_scheme("dark");
-    app.with(make_ui(), "Stopwatch", props).run()
+    app.with(make_ui(), "Stopwatch", props)
+        .run_with(Theme::new())
 }

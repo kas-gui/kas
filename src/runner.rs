@@ -27,7 +27,7 @@ compile_error!("At least one of the following features must be enabled: wgpu, so
 pub trait GraphicsBackend {
     type Instance: GraphicsInstance + 'static;
 
-    type DefaultTheme: Theme<<Self::Instance as GraphicsInstance>::Shared> + Default;
+    type DefaultTheme: Theme<<Self::Instance as GraphicsInstance>::Shared> + Default + 'static;
 
     #[doc(hidden)]
     fn into_instance(self, display: OwnedDisplayHandle) -> Result<Self::Instance>;
@@ -131,64 +131,45 @@ impl<CB: CustomPipeBuilder> BackendBuilder<WgpuBackend<CB>> {
 }
 
 impl<B: GraphicsBackend> BackendBuilder<B> {
-    /// Use a selected theme
     #[inline]
-    pub fn with_default_theme(self) -> Result<Builder<B, B::DefaultTheme>> {
-        self.with_theme(B::DefaultTheme::default())
-    }
-
-    /// Use a specified theme
-    #[inline]
-    pub fn with_theme<T>(self, theme: T) -> Result<Builder<B, T>>
-    where
-        T: Theme<<B::Instance as GraphicsInstance>::Shared>,
-    {
+    pub fn build(self) -> Result<Builder<B>> {
         Ok(Builder {
             graphics: self.0.into_instance(self.1.owned_display_handle())?,
             el: self.1,
-            theme,
             config: AutoFactory::default(),
         })
     }
 }
 
 /// Second-stage builder for a [`Runner`]
-pub struct Builder<B, T, C = AutoFactory>
+pub struct Builder<B, C = AutoFactory>
 where
     B: GraphicsBackend,
-    T: Theme<<B::Instance as GraphicsInstance>::Shared> + 'static,
     C: ConfigFactory,
 {
     graphics: B::Instance,
     el: EventLoop,
-    theme: T,
     config: C,
 }
 
-impl<B: GraphicsBackend, T: Theme<<B::Instance as GraphicsInstance>::Shared>, C: ConfigFactory>
-    Builder<B, T, C>
-{
+impl<B: GraphicsBackend, C: ConfigFactory> Builder<B, C> {
     /// Use the specified [`ConfigFactory`]
     #[inline]
-    pub fn with_config<CF: ConfigFactory>(self, config: CF) -> Builder<B, T, CF> {
+    pub fn with_config<CF: ConfigFactory>(self, config: CF) -> Builder<B, CF> {
         Builder {
             graphics: self.graphics,
             el: self.el,
-            theme: self.theme,
             config,
         }
     }
 
     /// Build with `data`
-    pub fn build<Data: AppData>(mut self, data: Data) -> Result<Runner<Data, B, T>> {
+    pub fn build<Data: AppData>(self, data: Data) -> Result<Runner<Data, B>> {
         let state = PreLaunchState::new(self.config, self.el)?;
-
-        self.theme.init(state.config());
 
         Ok(Runner {
             data,
             graphics: self.graphics,
-            theme: self.theme,
             state,
             windows: vec![],
         })
@@ -196,28 +177,10 @@ impl<B: GraphicsBackend, T: Theme<<B::Instance as GraphicsInstance>::Shared>, C:
 }
 
 /// Runner pre-launch state
-///
-/// Suggested construction patterns:
-///
-/// -   <code>kas::runner::[Runner](type@Runner)::[new](Runner::new)(data)?</code>
-/// -   <code>kas::runner::[Runner](type@Runner)::[with_theme](Runner::with_theme)(theme)?.[build](Builder::build)(data)?</code>
-/// -   <code>kas::runner::[Runner](type@Runner)::[builder](Runner::builder)()?.[with_default_theme](BackendBuilder::with_default_theme)()?.[build](Builder::build)(data)?</code>
-/// -   <code>kas::runner::[Runner](type@Runner)::[builder](Runner::builder)()?.[with_theme](BackendBuilder::with_theme)(theme)?.[build](Builder::build)(data)?</code>
-///
-/// Where:
-///
-/// -   `data` is `()` or some object implementing [`AppData`]
-/// -   `theme` is some object implementing [`Theme`]
-/// -   `custom_wgpu_pipe` is a custom WGPU graphics pipeline
-pub struct Runner<
-    Data: AppData,
-    B: GraphicsBackend = DefaultBackend,
-    T: Theme<<B::Instance as GraphicsInstance>::Shared> = <B as GraphicsBackend>::DefaultTheme,
-> {
+pub struct Runner<Data: AppData, B: GraphicsBackend = DefaultBackend> {
     data: Data,
     graphics: B::Instance,
     state: PreLaunchState,
-    theme: T,
     windows: Vec<Box<kas_core::runner::Window<Data, B::Instance>>>,
 }
 
@@ -232,7 +195,7 @@ impl<Data: AppData> Runner<Data> {
     /// To use non-default options instead use [`Self::builder`] or [`Self::with_theme`].
     #[inline]
     pub fn new(data: Data) -> Result<Self> {
-        BackendBuilder::new()?.with_default_theme()?.build(data)
+        BackendBuilder::new()?.build()?.build(data)
     }
 }
 
@@ -242,21 +205,9 @@ impl Runner<()> {
     pub fn builder() -> Result<BackendBuilder<DefaultBackend>> {
         BackendBuilder::<DefaultBackend>::new()
     }
-
-    /// Construct a second-stage builder with the given `theme`
-    #[inline]
-    pub fn with_theme<T>(theme: T) -> Result<Builder<DefaultBackend, T>>
-    where
-        T: Theme<<<DefaultBackend as GraphicsBackend>::Instance as GraphicsInstance>::Shared>,
-    {
-        BackendBuilder::new()?.with_theme(theme)
-    }
 }
 
-impl<Data: AppData, B: GraphicsBackend, T> Runner<Data, B, T>
-where
-    T: Theme<<B::Instance as GraphicsInstance>::Shared> + 'static,
-{
+impl<Data: AppData, B: GraphicsBackend> Runner<Data, B> {
     /// Access config
     #[inline]
     pub fn config(&self) -> Ref<'_, Config> {
@@ -328,10 +279,21 @@ where
         self.state.create_proxy()
     }
 
-    /// Run the main loop.
+    /// Run the main loop with the default theme.
     #[inline]
     pub fn run(self) -> Result<()> {
+        self.run_with(<B as GraphicsBackend>::DefaultTheme::default())
+    }
+
+    /// Run the main loop with the given theme.
+    #[inline]
+    pub fn run_with<T>(self, mut theme: T) -> Result<()>
+    where
+        T: Theme<<B::Instance as GraphicsInstance>::Shared> + 'static,
+    {
+        theme.init(self.state.config());
+
         self.state
-            .run(self.data, self.graphics, self.theme, self.windows)
+            .run(self.data, self.graphics, theme, self.windows)
     }
 }
