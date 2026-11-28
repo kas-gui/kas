@@ -269,18 +269,6 @@ where
         self.state.config().borrow_mut()
     }
 
-    /// Access the theme by ref
-    #[inline]
-    pub fn theme(&self) -> &T {
-        &self.theme
-    }
-
-    /// Access the theme by ref mut
-    #[inline]
-    pub fn theme_mut(&mut self) -> &mut T {
-        &mut self.theme
-    }
-
     /// Add a window constructed over a `widget`
     pub fn add(
         &mut self,
