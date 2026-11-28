@@ -33,9 +33,10 @@ pub trait GraphicsBackend {
     fn into_instance(self, display: OwnedDisplayHandle) -> Result<Self::Instance>;
 }
 
+/// Backend using WGPU
 #[cfg(feature = "wgpu")]
 #[derive(Debug, Default)]
-pub struct WgpuBackend<CB: CustomPipeBuilder> {
+pub struct WgpuBackend<CB: CustomPipeBuilder = ()> {
     custom: CB,
     options: kas_wgpu::Options,
     read_env_vars: bool,
@@ -43,7 +44,6 @@ pub struct WgpuBackend<CB: CustomPipeBuilder> {
 #[cfg(feature = "wgpu")]
 impl<CB: CustomPipeBuilder> GraphicsBackend for WgpuBackend<CB> {
     type Instance = kas_wgpu::Instance<CB>;
-
     type DefaultTheme = FlatTheme;
 
     fn into_instance(mut self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
@@ -59,13 +59,13 @@ impl<CB: CustomPipeBuilder> GraphicsBackend for WgpuBackend<CB> {
     }
 }
 
+/// Backend using software rendering
 #[cfg(feature = "soft")]
 #[derive(Debug, Default)]
 pub struct SoftBackend;
 #[cfg(feature = "soft")]
 impl GraphicsBackend for SoftBackend {
     type Instance = kas_soft::Instance;
-
     type DefaultTheme = SimpleTheme;
 
     fn into_instance(self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
@@ -73,40 +73,64 @@ impl GraphicsBackend for SoftBackend {
     }
 }
 
+/// The default backend
+pub struct DefaultBackend;
 #[cfg(feature = "wgpu")]
-pub type DefaultBackend = WgpuBackend<()>;
+impl GraphicsBackend for DefaultBackend {
+    type Instance = kas_wgpu::Instance<()>;
+    type DefaultTheme = FlatTheme;
+
+    fn into_instance(self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
+        WgpuBackend::<()>::default().into_instance(display)
+    }
+}
 #[cfg(all(not(feature = "wgpu"), feature = "soft"))]
-pub type DefaultBackend = SoftBackend;
+impl GraphicsBackend for DefaultBackend {
+    type Instance = kas_soft::Instance;
+    type DefaultTheme = SimpleTheme;
+
+    fn into_instance(mut self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
+        SoftBackend.into_instance(display)
+    }
+}
 
 /// First-stage builder for a [`Runner`]
 #[derive(Debug)]
-pub struct BackendBuilder<B: GraphicsBackend>(B, EventLoop);
+pub struct Builder<B: GraphicsBackend, C: ConfigFactory = AutoFactory> {
+    el: EventLoop,
+    backend: B,
+    cf: C,
+}
 
-impl<B: GraphicsBackend + Default> BackendBuilder<B> {
+impl<B: GraphicsBackend> Builder<B> {
     /// Try constructing an instance
     #[inline]
-    pub fn new() -> Result<Self> {
-        let el = EventLoop::new()?;
-        Ok(BackendBuilder(B::default(), el))
+    pub fn new(backend: B) -> Result<Self> {
+        Ok(Builder {
+            el: EventLoop::new()?,
+            backend,
+            cf: AutoFactory::default(),
+        })
     }
 }
 
 #[cfg(feature = "wgpu")]
-impl<CB: CustomPipeBuilder> BackendBuilder<WgpuBackend<CB>> {
+impl<CB: CustomPipeBuilder> Builder<WgpuBackend<CB>> {
     /// Use a `custom` pipe builder
     #[inline]
     pub fn with_custom_pipe<CB2: CustomPipeBuilder>(
         self,
         custom: CB2,
-    ) -> BackendBuilder<WgpuBackend<CB2>> {
-        BackendBuilder(
-            WgpuBackend {
+    ) -> Builder<WgpuBackend<CB2>> {
+        Builder {
+            el: self.el,
+            backend: WgpuBackend {
                 custom,
-                options: self.0.options,
-                read_env_vars: self.0.read_env_vars,
+                options: self.backend.options,
+                read_env_vars: self.backend.read_env_vars,
             },
-            self.1,
-        )
+            cf: self.cf,
+        }
     }
 
     /// Specify the default WGPU options
@@ -115,7 +139,7 @@ impl<CB: CustomPipeBuilder> BackendBuilder<WgpuBackend<CB>> {
     /// read from env vars unless disabled via [`Self::read_env_vars`].
     #[inline]
     pub fn with_wgpu_options(mut self, options: kas_wgpu::Options) -> Self {
-        self.0.options = options;
+        self.backend.options = options;
         self
     }
 
@@ -125,52 +149,28 @@ impl<CB: CustomPipeBuilder> BackendBuilder<WgpuBackend<CB>> {
     /// present (see [`kas_wgpu::Options::load_from_env`]).
     #[inline]
     pub fn read_env_vars(mut self, read_env_vars: bool) -> Self {
-        self.0.read_env_vars = read_env_vars;
+        self.backend.read_env_vars = read_env_vars;
         self
     }
 }
 
-impl<B: GraphicsBackend> BackendBuilder<B> {
-    #[inline]
-    pub fn build(self) -> Result<Builder<B>> {
-        Ok(Builder {
-            graphics: self.0.into_instance(self.1.owned_display_handle())?,
-            el: self.1,
-            config: AutoFactory::default(),
-        })
-    }
-}
-
-/// Second-stage builder for a [`Runner`]
-pub struct Builder<B, C = AutoFactory>
-where
-    B: GraphicsBackend,
-    C: ConfigFactory,
-{
-    graphics: B::Instance,
-    el: EventLoop,
-    config: C,
-}
-
-impl<B: GraphicsBackend, C: ConfigFactory> Builder<B, C> {
+impl<B: GraphicsBackend> Builder<B> {
     /// Use the specified [`ConfigFactory`]
     #[inline]
-    pub fn with_config<CF: ConfigFactory>(self, config: CF) -> Builder<B, CF> {
+    pub fn with_config<CF: ConfigFactory>(self, config_factory: CF) -> Builder<B, CF> {
         Builder {
-            graphics: self.graphics,
             el: self.el,
-            config,
+            backend: self.backend,
+            cf: config_factory,
         }
     }
 
     /// Build with `data`
     pub fn build<Data: AppData>(self, data: Data) -> Result<Runner<Data, B>> {
-        let state = PreLaunchState::new(self.config, self.el)?;
-
         Ok(Runner {
             data,
-            graphics: self.graphics,
-            state,
+            graphics: self.backend.into_instance(self.el.owned_display_handle())?,
+            state: PreLaunchState::new(self.cf, self.el)?,
             windows: vec![],
         })
     }
@@ -184,26 +184,39 @@ pub struct Runner<Data: AppData, B: GraphicsBackend = DefaultBackend> {
     windows: Vec<Box<kas_core::runner::Window<Data, B::Instance>>>,
 }
 
+impl Runner<()> {
+    /// Construct a builder using the default backend
+    #[inline]
+    pub fn builder() -> Result<Builder<DefaultBackend>> {
+        Builder::new(DefaultBackend)
+    }
+
+    /// Construct a builder using the WGPU backend
+    #[cfg(feature = "wgpu")]
+    #[inline]
+    pub fn wgpu() -> Result<Builder<WgpuBackend<()>>> {
+        Builder::new(WgpuBackend::default())
+    }
+
+    /// Construct a builder using the software backend
+    #[cfg(feature = "soft")]
+    #[inline]
+    pub fn soft() -> Result<Builder<SoftBackend>> {
+        Builder::new(SoftBackend)
+    }
+}
+
 impl<Data: AppData> Runner<Data> {
     /// Construct a new instance with default options and theme
     ///
     /// All user interfaces are expected to provide `data: Data`: widget data
     /// shared across all windows. If not required this may be `()`.
     ///
-    /// Configuration is supplied by [`AutoFactory`].
-    ///
-    /// To use non-default options instead use [`Self::builder`] or [`Self::with_theme`].
+    /// Configuration is supplied by [`AutoFactory`]. To use a different source
+    /// use a [builder pattern](Self::builder).
     #[inline]
     pub fn new(data: Data) -> Result<Self> {
-        BackendBuilder::new()?.build()?.build(data)
-    }
-}
-
-impl Runner<()> {
-    /// Construct a first-stage builder
-    #[inline]
-    pub fn builder() -> Result<BackendBuilder<DefaultBackend>> {
-        BackendBuilder::<DefaultBackend>::new()
+        Runner::builder()?.build(data)
     }
 }
 
