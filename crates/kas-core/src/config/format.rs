@@ -13,26 +13,6 @@ use thiserror::Error;
 /// Configuration read/write/format errors
 #[derive(Error, Debug)]
 pub enum Error {
-    #[cfg(feature = "yaml")]
-    #[error("config deserialisation failed")]
-    De(#[from] serde::de::value::Error),
-
-    #[cfg(feature = "yaml")]
-    #[error("config serialisation to YAML failed")]
-    YamlSer(#[from] serde_yaml2::ser::Errors),
-
-    #[cfg(feature = "json")]
-    #[error("config (de)serialisation to JSON failed")]
-    Json(#[from] serde_json::Error),
-
-    #[cfg(feature = "ron")]
-    #[error("config serialisation to RON failed")]
-    Ron(#[from] ron::Error),
-
-    #[cfg(feature = "ron")]
-    #[error("config deserialisation from RON failed")]
-    RonSpanned(#[from] ron::error::SpannedError),
-
     #[cfg(feature = "toml")]
     #[error("config deserialisation from TOML failed")]
     TomlDe(#[from] toml::de::Error),
@@ -57,21 +37,9 @@ pub enum Format {
     #[error("no format")]
     None,
 
-    /// JavaScript Object Notation
-    #[error("JSON")]
-    Json,
-
     /// Tom's Obvious Minimal Language
     #[error("TOML")]
     Toml,
-
-    /// YAML Ain't Markup Language
-    #[error("YAML")]
-    Yaml,
-
-    /// Rusty Object Notation
-    #[error("RON")]
-    Ron,
 
     /// Error: unable to guess format
     #[error("(unknown format)")]
@@ -89,14 +57,8 @@ impl Format {
     pub fn guess_from_path(path: &Path) -> Format {
         // use == since there is no OsStr literal
         if let Some(ext) = path.extension() {
-            if ext == "json" {
-                Format::Json
-            } else if ext == "toml" {
+            if ext == "toml" {
                 Format::Toml
-            } else if ext == "yaml" {
-                Format::Yaml
-            } else if ext == "ron" {
-                Format::Ron
             } else {
                 Format::Unknown
             }
@@ -110,21 +72,6 @@ impl Format {
     pub fn read_path<T: DeserializeOwned>(self, path: &Path) -> Result<T, Error> {
         log::info!("read_path: path={}, format={:?}", path.display(), self);
         match self {
-            #[cfg(feature = "json")]
-            Format::Json => {
-                let r = std::io::BufReader::new(std::fs::File::open(path)?);
-                Ok(serde_json::from_reader(r)?)
-            }
-            #[cfg(feature = "yaml")]
-            Format::Yaml => {
-                let contents = std::fs::read_to_string(path)?;
-                Ok(serde_yaml2::from_str(&contents)?)
-            }
-            #[cfg(feature = "ron")]
-            Format::Ron => {
-                let r = std::io::BufReader::new(std::fs::File::open(path)?);
-                Ok(ron::de::from_reader(r)?)
-            }
             #[cfg(feature = "toml")]
             Format::Toml => {
                 let contents = std::fs::read_to_string(path)?;
@@ -144,25 +91,6 @@ impl Format {
         // Note: we use to_string*, not to_writer*, since the latter may
         // generate incomplete documents on failure.
         match self {
-            #[cfg(feature = "json")]
-            Format::Json => {
-                let text = serde_json::to_string_pretty(value)?;
-                std::fs::write(path, &text)?;
-                Ok(())
-            }
-            #[cfg(feature = "yaml")]
-            Format::Yaml => {
-                let text = serde_yaml2::to_string(value)?;
-                std::fs::write(path, text)?;
-                Ok(())
-            }
-            #[cfg(feature = "ron")]
-            Format::Ron => {
-                let pretty = ron::ser::PrettyConfig::default();
-                let text = ron::ser::to_string_pretty(value, pretty)?;
-                std::fs::write(path, &text)?;
-                Ok(())
-            }
             #[cfg(feature = "toml")]
             Format::Toml => {
                 let content = toml::to_string(value)?;

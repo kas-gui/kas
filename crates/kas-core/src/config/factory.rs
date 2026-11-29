@@ -5,12 +5,12 @@
 
 //! Configuration options
 
-#[cfg(feature = "serde")] use super::Format;
+#[cfg(feature = "toml")] use super::Format;
 use super::{Config, Error};
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 use crate::util::warn_about_error_with_path;
 use std::cell::RefCell;
-#[cfg(feature = "serde")] use std::path::PathBuf;
+#[cfg(feature = "toml")] use std::path::PathBuf;
 use std::rc::Rc;
 
 /// A factory able to source and (optionally) save [`Config`]
@@ -42,7 +42,7 @@ impl ConfigFactory for DefaultFactory {
 /// Config mode
 ///
 /// See [`ReadWriteFactory::from_env()`] documentation.
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ConfigMode {
     /// Automatically determine mode based on the path
@@ -60,7 +60,7 @@ pub enum ConfigMode {
 }
 
 /// Read and write config from disk
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ReadWriteFactory {
     path: PathBuf,
@@ -68,7 +68,7 @@ pub struct ReadWriteFactory {
     fail_on_error: bool,
 }
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl ReadWriteFactory {
     /// Construct with specified `path` and `mode`
     pub fn new(path: PathBuf, mode: ConfigMode) -> Self {
@@ -157,7 +157,7 @@ impl ReadWriteFactory {
     }
 }
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
     fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
         let config = match self.mode {
@@ -222,9 +222,9 @@ impl ConfigFactory for ReadWriteFactory {
 /// This is a newtype over an implementation of [`ConfigFactory`], dependent on
 /// feature flags. Currently, this uses:
 ///
-/// -   `cfg(feature = "serde")`: `ReadWriteFactory::from_env()`
+/// -   `cfg(feature = "toml")`: `ReadWriteFactory::from_env()`
 /// -   Otherwise: [`DefaultFactory::default()`]
-#[cfg(not(feature = "serde"))]
+#[cfg(not(feature = "toml"))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AutoFactory(DefaultFactory);
 
@@ -233,13 +233,13 @@ pub struct AutoFactory(DefaultFactory);
 /// This is a newtype over an implementation of [`ConfigFactory`], dependent on
 /// feature flags. Currently, this uses:
 ///
-/// -   `cfg(feature = "serde")`: [`ReadWriteFactory::from_env()`]
+/// -   `cfg(feature = "toml")`: [`ReadWriteFactory::from_env()`]
 /// -   Otherwise: [`DefaultFactory::default()`]
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AutoFactory(ReadWriteFactory);
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl Default for AutoFactory {
     fn default() -> Self {
         AutoFactory(ReadWriteFactory::from_env())
