@@ -5,13 +5,22 @@
 
 //! Configuration options
 
-#[cfg(feature = "toml")] use super::Format;
-use super::{Config, Error};
+use super::Config;
 #[cfg(feature = "toml")]
-use crate::util::warn_about_error_with_path;
+use crate::util::warn_about_error_with_path as warn_with_path;
 use std::cell::RefCell;
-#[cfg(feature = "toml")] use std::path::PathBuf;
+#[cfg(feature = "toml")] use std::path::{Path, PathBuf};
 use std::rc::Rc;
+
+/// Configuration read/write/format errors
+#[derive(thiserror::Error, Debug)]
+pub enum Error {
+    #[error("read error")]
+    IoError(#[from] std::io::Error),
+
+    #[error("parse error")]
+    Parse(Box<dyn std::error::Error>),
+}
 
 /// A factory able to source and (optionally) save [`Config`]
 pub trait ConfigFactory {
@@ -155,38 +164,31 @@ impl ReadWriteFactory {
 #[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
     fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
-        let config = if self.path.as_os_str().is_empty() {
-            Config::default()
-        } else {
-            match Format::guess_and_read_path(&self.path) {
-                Ok(config) => {
-                    self.mode = match std::fs::metadata(&self.path) {
-                        Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
-                            ConfigMode::ReadWrite
-                        }
-                        _ => ConfigMode::Read,
-                    };
+        if !self.path.as_os_str().is_empty() {
+            match std::fs::read_to_string(&self.path) {
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+                Err(err) if self.fail_on_error => return Err(err.into()),
+                Err(err) => warn_with_path("failed to read file", &err, &self.path),
+                Ok(content) => match toml::from_str(&content) {
+                    Ok(config) => {
+                        self.mode = match std::fs::metadata(&self.path) {
+                            Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
+                                ConfigMode::ReadWrite
+                            }
+                            _ => ConfigMode::Read,
+                        };
 
-                    config
-                }
-                Err(error) => {
-                    if !matches!(&error, Error::IoError(e) if e.kind() == std::io::ErrorKind::NotFound)
-                    {
-                        warn_about_error_with_path("failed to read config", &error, &self.path);
-                        if self.fail_on_error {
-                            return Err(error);
-                        }
+                        return Ok(Rc::new(RefCell::new(config)));
                     }
-                    Config::default()
-                }
+                    Err(err) if self.fail_on_error => return Err(Error::Parse(Box::new(err))),
+                    Err(err) => warn_with_path("failed to parse file", &err, &self.path),
+                },
             }
-        };
+        }
 
-        if self.mode == ConfigMode::WriteDefault
-            && let Err(error) = Format::guess_and_write_path(&self.path, &config)
-        {
-            self.mode = ConfigMode::Read;
-            warn_about_error_with_path("failed to write default config: ", &error, &self.path);
+        let config = Config::default();
+        if self.mode == ConfigMode::WriteDefault {
+            write_toml(&self.path, &config);
         }
 
         Ok(Rc::new(RefCell::new(config)))
@@ -198,11 +200,7 @@ impl ConfigFactory for ReadWriteFactory {
         }
 
         let path = self.path;
-        Some(Box::new(move |config| {
-            if let Err(error) = Format::guess_and_write_path(&path, config) {
-                warn_about_error_with_path("failed to write config: ", &error, &path);
-            }
-        }))
+        Some(Box::new(move |config| write_toml(&path, config)))
     }
 }
 
@@ -244,5 +242,16 @@ impl ConfigFactory for AutoFactory {
     #[inline]
     fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
         self.0.writer()
+    }
+}
+
+#[cfg(feature = "toml")]
+fn write_toml(path: &Path, config: &Config) {
+    match toml::to_string(config) {
+        Err(err) => log::warn!("Failed to serialize Config: {err}"),
+        Ok(content) => match std::fs::write(path, &content) {
+            Err(err) => warn_with_path("failed to write config: ", &err, path),
+            Ok(()) => log::info!("Config written: {}", path.display()),
+        },
     }
 }
