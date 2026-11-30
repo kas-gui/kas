@@ -130,9 +130,6 @@ impl ConfiguredForme {
     }
 
     /// Set text class (inline)
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
         self.class = class;
@@ -177,9 +174,6 @@ impl ConfiguredForme {
     /// Set text class
     ///
     /// This controls line-wrapping, font and font size selection.
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn set_class(&mut self, class: TextClass) {
         self.class = class;

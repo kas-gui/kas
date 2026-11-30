@@ -77,9 +77,6 @@ impl<T: FormattableText> Text<T> {
     }
 
     /// Set text class (inline)
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
         self.set_class(class);
