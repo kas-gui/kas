@@ -22,7 +22,6 @@ use kas::event::TimerId;
 use kas::geom::{Quad, Vec2};
 use kas::prelude::*;
 use kas::text::Text;
-use kas::theme::TextClass;
 
 const TIMER: TimerId = TimerId::new(0, true);
 
@@ -149,8 +148,8 @@ mod Clock {
             Clock {
                 core: Default::default(),
                 now: Local::now(),
-                date: Text::new("0000-00-00".to_string(), TextClass::Label, false),
-                time: Text::new("00:00:00".to_string(), TextClass::Label, false),
+                date: Text::new("0000-00-00".to_string(), false),
+                time: Text::new("00:00:00".to_string(), false),
             }
         }
     }

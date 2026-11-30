@@ -67,11 +67,13 @@ impl<T: FormattableText> Layout for Text<T> {
 impl<T: FormattableText> Text<T> {
     /// Construct from a text model
     ///
+    /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
+    ///
     /// This struct must be made ready for usage by calling [`Text::prepare`].
     #[inline]
-    pub fn new(text: T, class: TextClass, wrap: bool) -> Self {
+    pub fn new(text: T, wrap: bool) -> Self {
         Text {
-            inner: ConfiguredForme::new(class, wrap),
+            inner: ConfiguredForme::new(wrap),
             text,
         }
     }

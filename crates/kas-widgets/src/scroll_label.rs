@@ -109,7 +109,7 @@ mod ScrollTextCore {
         pub fn new(text: T) -> Self {
             ScrollTextCore {
                 core: Default::default(),
-                text: Text::new(text, TextClass::Standard, true),
+                text: Text::new(text, true),
                 text_fn: None,
                 selection: CursorRange::default(),
                 has_sel_focus: false,

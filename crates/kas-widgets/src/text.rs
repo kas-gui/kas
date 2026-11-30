@@ -44,7 +44,7 @@ mod Text {
         fn default() -> Self {
             Text {
                 core: Default::default(),
-                text: text::Text::new(T::default(), TextClass::Standard, true),
+                text: text::Text::new(T::default(), true),
                 text_fn: Box::new(|data, text| {
                     let new_text = data.into();
                     let changed = new_text != *text;
@@ -62,7 +62,7 @@ mod Text {
         pub fn new_str(as_str: impl Fn(&A) -> &str + Send + 'static) -> Self {
             Text {
                 core: Default::default(),
-                text: text::Text::new(String::new(), TextClass::Standard, true),
+                text: text::Text::new(String::new(), true),
                 text_fn: Box::new(move |data, text| {
                     let s = as_str(data);
                     let changed = *text != *s;
@@ -83,7 +83,7 @@ mod Text {
         pub fn new_gen(gen_text: impl Fn(&A) -> T + Send + 'static) -> Self {
             Text {
                 core: Default::default(),
-                text: text::Text::new(T::default(), TextClass::Standard, true),
+                text: text::Text::new(T::default(), true),
                 text_fn: Box::new(move |data, text| {
                     let new_text = gen_text(data);
                     let changed = new_text != *text;
@@ -108,7 +108,7 @@ mod Text {
         {
             Text {
                 core: Default::default(),
-                text: text::Text::new(T::default(), TextClass::Standard, true),
+                text: text::Text::new(T::default(), true),
                 text_fn: Box::new(update_text),
             }
         }

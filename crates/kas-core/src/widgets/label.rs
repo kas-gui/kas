@@ -45,7 +45,7 @@ mod Label {
         pub fn new(text: T) -> Self {
             Label {
                 core: Default::default(),
-                text: Text::new(text, TextClass::Label, true),
+                text: Text::new(text, true).with_class(TextClass::Label),
             }
         }
 

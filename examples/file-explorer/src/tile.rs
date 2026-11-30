@@ -108,7 +108,7 @@ mod TextTile {
 
             Ok(TextTile {
                 core: Default::default(),
-                text: kas::text::Text::new(text, TextClass::Small, true),
+                text: kas::text::Text::new(text, true).with_class(TextClass::Small),
             })
         }
     }

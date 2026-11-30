@@ -114,12 +114,14 @@ impl Layout for ConfiguredForme {
 
 impl ConfiguredForme {
     /// Construct a new instance
+    ///
+    /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
     #[inline]
-    pub fn new(class: TextClass, wrap: bool) -> Self {
+    pub fn new(wrap: bool) -> Self {
         ConfiguredForme {
             font: FontSelector::default(),
             dpem: 16.0,
-            class,
+            class: TextClass::Standard,
             wrap,
             align: Default::default(),
             direction: Direction::default(),
@@ -362,8 +364,7 @@ impl ConfiguredForme {
     ///
     /// ```rust
     /// # use kas_core::text::{ConfiguredForme, format::FontToken};
-    /// # use kas_core::theme::TextClass;
-    /// let mut forme = ConfiguredForme::new(TextClass::Standard, true);
+    /// let mut forme = ConfiguredForme::new(true);
     /// forme.prepare_runs("Hello world", std::iter::once(FontToken {
     ///     start: 0,
     ///     dpem: 16.0,
