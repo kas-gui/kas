@@ -282,23 +282,19 @@ impl ConfigFactory for AutoFactory {
 
 #[cfg(feature = "toml")]
 fn write_toml(path: &Path, config: &Config) {
-    let content = match toml::to_string(config) {
-        Err(err) => {
-            log::warn!("Failed to serialize Config: {err}");
-            return;
-        }
-        Ok(content) => content,
-    };
-
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
+        && let Err(err) = std::fs::create_dir_all(parent)
     {
-        match std::fs::create_dir_all(parent) {
-            Err(err) => warn_with_path("failed to create directory: ", &err, path),
-            Ok(()) => match std::fs::write(path, &content) {
-                Err(err) => warn_with_path("failed to write config: ", &err, path),
-                Ok(()) => log::info!("Config written: {}", path.display()),
-            },
-        }
+        warn_with_path("failed to create directory: ", &err, path);
+        return;
+    }
+
+    match toml::to_string(config) {
+        Err(err) => log::warn!("Failed to serialize Config: {err}"),
+        Ok(content) => match std::fs::write(path, &content) {
+            Err(err) => warn_with_path("failed to write config: ", &err, path),
+            Ok(()) => log::info!("Config written: {}", path.display()),
+        },
     }
 }
