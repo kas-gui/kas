@@ -183,8 +183,6 @@ mod ScrollTextCore {
         }
 
         /// Set text class
-        ///
-        /// Default: [`TextClass::Standard`]
         #[inline]
         pub fn set_class(&mut self, class: TextClass) {
             self.text.set_class(class);
@@ -488,8 +486,6 @@ mod ScrollText {
         }
 
         /// Set text class
-        ///
-        /// Default: [`TextClass::Standard`]
         #[inline]
         pub fn set_class(&mut self, class: TextClass) {
             self.text.set_class(class);

@@ -6,6 +6,7 @@
 //! Theme style components
 
 use crate::dir::Direction;
+use std::fmt;
 
 /// Margin size
 ///
@@ -135,40 +136,145 @@ impl SelectionStyle {
 ///
 /// Some classes by default appear identical to [`TextClass::Standard`] but may
 /// be configured otherwise by the user.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Ord, PartialOrd, Hash, linearize::Linearize)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum TextClass {
-    /// The standard UI font
+#[derive(Copy, Clone, PartialEq, Eq, Ord, PartialOrd, Hash)]
+#[kas_macros::impl_default(TextClass::Standard)]
+pub struct TextClass([u8; 8]);
+
+impl fmt::Debug for TextClass {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "TextClass::{}", self.as_str())
+    }
+}
+
+// Since this is essentially an extensible enum, we use CamelCase names
+#[allow(non_upper_case_globals)]
+impl TextClass {
+    /// Construct from an `str` tag (max eight bytes)
+    pub const fn from_str(s: &str) -> Option<Self> {
+        let mut buf = [0; 8];
+        let len = s.len();
+        macro_rules! for_byte {
+            ($i:literal) => {
+                if len > $i {
+                    buf[$i] = s.as_bytes()[$i];
+                }
+            };
+        }
+        for_byte!(0);
+        for_byte!(1);
+        for_byte!(2);
+        for_byte!(3);
+        for_byte!(4);
+        for_byte!(5);
+        for_byte!(6);
+        for_byte!(7);
+        if len > 8 {
+            return None;
+        }
+        Some(TextClass(buf))
+    }
+
+    /// Converting to text form
+    pub fn as_str(&self) -> &str {
+        let mut end = 8;
+        for i in 0..8 {
+            if self.0[i] == 0 {
+                end = i;
+                break;
+            }
+        }
+
+        // Construction requires that input is valid UTF-8
+        std::str::from_utf8(&self.0[..end]).unwrap()
+    }
+
+    /// The standard (default) UI font
     ///
-    /// By default this matches the system UI font.
-    Standard,
+    /// This is normally derived from the system UI font.
+    pub const Standard: Self = TextClass::from_str("Standard").unwrap();
+
     /// Label UI font
     ///
     /// This text class should be used by short labels such as those found on
     /// buttons, menus and other UI controls.
     ///
     /// Its appearance is normally identical to [`TextClass::Standard`].
-    Label,
+    pub const Label: Self = TextClass::from_str("Label").unwrap();
+
     /// Small UI font
     ///
     /// This class is usually similar to [`TextClass::Standard`] but smaller.
-    Small,
+    pub const Small: Self = TextClass::from_str("Small").unwrap();
+
     /// Editable text
     ///
     /// This text class should be preferred for editable text.
     ///
     /// Its appearance is normally identical to [`TextClass::Standard`].
-    Editor,
+    pub const Editor: Self = TextClass::from_str("Editor").unwrap();
+
     /// Serif font
     ///
     /// This class may be used where a Serif font is specifically preferred,
     /// for example in an editor where it is important to be able to distinguish
     /// all letters.
-    Serif,
+    pub const Serif: Self = TextClass::from_str("Serif").unwrap();
+
     /// Sans-serif Font
     ///
     /// Its appearance is normally identical to [`TextClass::Standard`].
-    SansSerif,
+    pub const SansSerif: Self = TextClass::from_str("SanSerif").unwrap();
+
     /// Monospace font
-    Monospace,
+    pub const Monospace: Self = TextClass::from_str("Monospac").unwrap();
+}
+
+#[cfg(feature = "serde")]
+mod serde_impls {
+    use super::*;
+    use serde::{de, ser};
+    use std::fmt;
+
+    impl ser::Serialize for TextClass {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: ser::Serializer,
+        {
+            serializer.serialize_str(self.as_str())
+        }
+    }
+
+    struct TextClassVisitor;
+
+    impl<'de> de::Visitor<'de> for TextClassVisitor {
+        type Value = TextClass;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+            formatter.write_str("an 8-byte UTF-8 tag string")
+        }
+
+        fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            if value.len() > 8 {
+                return Err(E::custom(format!(
+                    "expected at most 8 bytes, got {}",
+                    value.len()
+                )));
+            }
+            let mut bytes = [0u8; 8];
+            bytes[..value.len()].copy_from_slice(value.as_bytes());
+            Ok(TextClass(bytes))
+        }
+    }
+
+    impl<'de> de::Deserialize<'de> for TextClass {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: de::Deserializer<'de>,
+        {
+            deserializer.deserialize_str(TextClassVisitor)
+        }
+    }
 }

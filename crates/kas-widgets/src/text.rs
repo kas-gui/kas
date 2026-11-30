@@ -120,8 +120,6 @@ mod Text {
         }
 
         /// Set text class
-        ///
-        /// Default: [`TextClass::Standard`]
         #[inline]
         pub fn set_class(&mut self, class: TextClass) {
             self.text.set_class(class);
@@ -199,8 +197,7 @@ mod Text {
     }
 }
 
-/// Construct a [`Text`] widget using [`TextClass::Standard`] which updates text
-/// using the [`format!`] macro
+/// Construct a [`Text`] widget which updates text using the [`format!`] macro
 ///
 /// This macro is syntactic sugar over [`Text::new_gen`], using [`format!`] to
 /// generate [`String`] content each time the widget is updated.
