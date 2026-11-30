@@ -57,11 +57,7 @@ impl Format {
     pub fn guess_from_path(path: &Path) -> Format {
         // use == since there is no OsStr literal
         if let Some(ext) = path.extension() {
-            if ext == "toml" {
-                Format::Toml
-            } else {
-                Format::Unknown
-            }
+            if ext == "toml" { Format::Toml } else { Format::Unknown }
         } else {
             Format::Unknown
         }

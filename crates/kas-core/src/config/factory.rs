@@ -41,21 +41,18 @@ impl ConfigFactory for DefaultFactory {
 
 /// Config mode
 ///
-/// See [`ReadWriteFactory::from_env()`] documentation.
+/// The mode defaults to [`Self::ReadWrite`].
 #[cfg(feature = "toml")]
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ConfigMode {
-    /// Automatically determine mode based on the path
-    Auto,
     /// Read-only mode
     Read,
     /// Read-write mode
     ///
-    /// This mode reads config on start and writes changes on exit.
+    /// Dirty (i.e. changed) configuration will be written out on exit.
+    #[default]
     ReadWrite,
-    /// Use default config and write out
-    ///
-    /// This mode only writes initial (default) config and any writes changes on exit.
+    /// Missing configuration files will be written with full default values on start-up.
     WriteDefault,
 }
 
@@ -106,11 +103,9 @@ impl ReadWriteFactory {
     /// The `KAS_CONFIG_MODE` variable determines the read/write mode:
     ///
     /// -   `Read`: read-only
-    /// -   `ReadWrite`: read on start-up, write on exit
-    /// -   `WriteDefault`: generate platform-default configuration and write
-    ///     it to the config path(s) specified, overwriting any existing config
-    /// -   If not specified the mode is automatically determined depending on
-    ///     what `path` resolves to.
+    /// -   `ReadWrite`: read on start-up, write dirty configuration on exit/suspend
+    /// -   `WriteDefault`: if configuration files are not found, write out
+    ///     platform-default options on start-up; otherwise, this acts like `ReadWrite`
     ///
     /// If `KAS_CONFIG_FAIL_ON_ERROR` is true, config read errors are fatal.
     /// Otherwise default configuration will be used on read error.
@@ -118,7 +113,7 @@ impl ReadWriteFactory {
         use std::env::var;
 
         let mut path = PathBuf::new();
-        let mut mode = ConfigMode::Auto;
+        let mut mode = ConfigMode::ReadWrite;
         let mut fail_on_error = false;
 
         if let Ok(v) = var("KAS_CONFIG") {
@@ -133,7 +128,7 @@ impl ReadWriteFactory {
                 "WRITEDEFAULT" => ConfigMode::WriteDefault,
                 other => {
                     log::error!("from_env: bad var KAS_CONFIG_MODE={other}");
-                    log::error!("from_env: supported config modes: READ, READWRITE, WRITEDEFAULT");
+                    log::error!("from_env: supported config modes: Read, ReadWrite, WriteDefault");
                     mode
                 }
             };
@@ -160,35 +155,31 @@ impl ReadWriteFactory {
 #[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
     fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
-        let config = match self.mode {
-            _ if self.path.as_os_str().is_empty() => Config::default(),
-            ConfigMode::Auto | ConfigMode::Read | ConfigMode::ReadWrite => {
-                match Format::guess_and_read_path(&self.path) {
-                    Ok(config) => {
-                        self.mode = match std::fs::metadata(&self.path) {
-                            Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
-                                ConfigMode::ReadWrite
-                            }
-                            _ => ConfigMode::Read,
-                        };
-
-                        config
-                    }
-                    Err(error) => {
-                        if matches!(&error, Error::IoError(e) if e.kind() == std::io::ErrorKind::NotFound)
-                        {
-                            self.mode = ConfigMode::WriteDefault;
-                        } else {
-                            warn_about_error_with_path("failed to read config", &error, &self.path);
-                            if self.fail_on_error {
-                                return Err(error);
-                            }
+        let config = if self.path.as_os_str().is_empty() {
+            Config::default()
+        } else {
+            match Format::guess_and_read_path(&self.path) {
+                Ok(config) => {
+                    self.mode = match std::fs::metadata(&self.path) {
+                        Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
+                            ConfigMode::ReadWrite
                         }
-                        Config::default()
+                        _ => ConfigMode::Read,
+                    };
+
+                    config
+                }
+                Err(error) => {
+                    if !matches!(&error, Error::IoError(e) if e.kind() == std::io::ErrorKind::NotFound)
+                    {
+                        warn_about_error_with_path("failed to read config", &error, &self.path);
+                        if self.fail_on_error {
+                            return Err(error);
+                        }
                     }
+                    Config::default()
                 }
             }
-            ConfigMode::WriteDefault => Default::default(),
         };
 
         if self.mode == ConfigMode::WriteDefault
@@ -202,9 +193,7 @@ impl ConfigFactory for ReadWriteFactory {
     }
 
     fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
-        if self.path.as_os_str().is_empty()
-            || matches!(self.mode, ConfigMode::Read | ConfigMode::ReadWrite)
-        {
+        if self.path.as_os_str().is_empty() || self.mode == ConfigMode::Read {
             return None;
         }
 
