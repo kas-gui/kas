@@ -8,7 +8,7 @@
 //! This module is for usage by theme implementations; for examples see
 //! [`SimpleTheme`](super::SimpleTheme) and [`FlatTheme`](super::FlatTheme).
 
-use linearize::StaticMap;
+use linear_map::LinearMap;
 use std::f32;
 
 use super::{BarStyle, BoxStyle, FrameStyle, MarginStyle, MarkStyle, TextClass};
@@ -90,7 +90,8 @@ crate::impl_scope! {
 pub struct Scaled {
     /// Scale factor
     pub scale: f32,
-    pub dpem: StaticMap<TextClass, f32>,
+    base_dpem: f32,
+    class_dpem: LinearMap<TextClass, f32>,
     pub mark_line: f32,
     pub diagonal_mark_line: f32,
     pub min_line_len_em: f32,
@@ -131,7 +132,8 @@ impl Scaled {
 
         Scaled {
             scale,
-            dpem: StaticMap::from_fn(|class| scale * font.get_dpem(class)),
+            base_dpem: font.base_dpem(scale),
+            class_dpem: font.non_default_dpem(scale).collect(),
             mark_line,
             diagonal_mark_line: mark_line / f32::sqrt(2.0),
             min_line_len_em: 8.0,
@@ -182,7 +184,7 @@ impl Window {
     pub fn update(&mut self, dims: &Unscaled, config: &WindowConfig) -> Option<ActionResize> {
         let old_dims = self.dims.clone();
         self.dims = Scaled::new(dims, config);
-        (old_dims.scale != self.dims.scale || old_dims.dpem != self.dims.dpem)
+        (old_dims.scale != self.dims.scale || old_dims.base_dpem != self.dims.base_dpem)
             .then_some(ActionResize)
     }
 
@@ -195,7 +197,11 @@ impl Window {
     ///
     /// Units are physical pixels per Em.
     pub fn dpem(&self, class: TextClass) -> f32 {
-        self.dims.dpem[class]
+        self.dims
+            .class_dpem
+            .get(&class)
+            .cloned()
+            .unwrap_or(self.dims.base_dpem)
     }
 
     /// Get the `(min, ideal)` line length for text which wraps
@@ -218,7 +224,7 @@ impl Window {
         } else {
             self.dims.min_line_len_em
         };
-        (self.dims.dpem[class] * factor).cast_to(Ceil)
+        (self.dpem(class) * factor).cast_to(Ceil)
     }
 
     /// The length of the grip (draggable handle) on a scroll bar or slider
@@ -242,10 +248,7 @@ impl Window {
             MarginStyle::Huge => Margins::splat(self.dims.m_huge),
             MarginStyle::Text => Margins::hv_splat(self.dims.m_text),
             MarginStyle::Px(px) => Margins::splat(u16::conv_to(Nearest, px * self.dims.scale)),
-            MarginStyle::Em(em) => {
-                let dpem = self.dims.dpem[TextClass::Standard];
-                Margins::splat(u16::conv_to(Nearest, em * dpem))
-            }
+            MarginStyle::Em(em) => Margins::splat(u16::conv_to(Nearest, em * self.dims.base_dpem)),
         }
     }
 

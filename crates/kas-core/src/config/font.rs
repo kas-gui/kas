@@ -128,18 +128,20 @@ impl Default for RasterConfig {
 
 /// Getters
 impl FontConfig {
-    /// Get font size
+    /// Get the base font size
     ///
-    /// Units: logical (unscaled) pixels per Em.
-    ///
-    /// To convert to Points, multiply by three quarters.
+    /// Units: physical pixels per Em.
     #[inline]
-    pub fn get_dpem(&self, class: TextClass) -> f32 {
-        if class != TextClass::Small {
-            self.size
-        } else {
-            self.size * 0.8
-        }
+    pub fn base_dpem(&self, scale_factor: f32) -> f32 {
+        self.size * scale_factor
+    }
+
+    /// Get the (class, dpem) map for non-default font sizes
+    pub(crate) fn non_default_dpem(
+        &self,
+        scale_factor: f32,
+    ) -> impl Iterator<Item = (TextClass, f32)> {
+        std::iter::once((TextClass::Small, self.size * 0.8 * scale_factor))
     }
 
     /// Get a [`FontSelector`] for `class`
