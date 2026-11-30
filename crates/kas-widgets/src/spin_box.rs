@@ -376,7 +376,7 @@ mod SpinBox {
         }
 
         fn configure(&mut self, cx: &mut ConfigCx) {
-            self.unit.configure(&mut cx.size_cx());
+            self.unit.configure(&cx.size_cx());
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, data: &A, event: Event) -> IsUsed {

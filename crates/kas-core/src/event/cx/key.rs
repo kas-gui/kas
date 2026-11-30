@@ -483,8 +483,7 @@ impl<'a> EventCx<'a> {
                 .popups
                 .iter()
                 .rev()
-                .filter(|popup| popup.desc.takes_focus)
-                .next()
+                .find(|popup| popup.desc.takes_focus)
                 .map(|popup| popup.desc.id.clone())
                 && send(self, id, cmd)
             {

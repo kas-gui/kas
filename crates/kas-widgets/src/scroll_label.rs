@@ -234,7 +234,7 @@ mod ScrollTextCore {
         }
 
         fn configure(&mut self, cx: &mut ConfigCx) {
-            self.text.configure(&mut cx.size_cx());
+            self.text.configure(&cx.size_cx());
         }
 
         fn update(&mut self, cx: &mut ConfigCx, data: &A) {
@@ -559,9 +559,9 @@ mod ScrollText {
         fn handle_resize(&mut self, cx: &mut ConfigCx) -> bool {
             let size = self.text.rect().size;
             let axis = AxisInfo::new(false, Some(size.1));
-            let mut resize = self.text.size_rules(&mut cx.size_cx(), axis).min_size() > size.0;
+            let mut resize = self.text.size_rules(&cx.size_cx(), axis).min_size() > size.0;
             let axis = AxisInfo::new(true, Some(size.0));
-            resize |= self.text.size_rules(&mut cx.size_cx(), axis).min_size() > size.1;
+            resize |= self.text.size_rules(&cx.size_cx(), axis).min_size() > size.1;
             self.text
                 .set_rect(&mut cx.size_cx(), self.text.rect(), Default::default());
             self.update_content_size(cx);

@@ -125,7 +125,6 @@ impl EventState {
     }
 
     /// Handle all pending items before event loop sleeps
-    #[must_use]
     pub(crate) fn flush_pending<'a>(
         &'a mut self,
         runner: &'a mut dyn RunnerT,

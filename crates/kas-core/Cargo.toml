@@ -121,6 +121,7 @@ collapsible_else_if = "allow"
 bool_comparison = "allow"
 option_map_unit_fn = "allow"
 needless_late_init = "allow"
+len_without_is_empty = "allow"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(internal_doc)'] }

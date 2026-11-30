@@ -340,7 +340,7 @@ impl<A> Stack<A> {
             // HACK: we should pass the known height here, but it causes
             // even distribution of excess space. Maybe SizeRules::solve_widths
             // should not always distribute excess space?
-            solve_size_rules(&mut entry.0, &mut cx.size_cx(), Some(w), None);
+            solve_size_rules(&mut entry.0, &cx.size_cx(), Some(w), None);
 
             entry.0.set_rect(&mut cx.size_cx(), rect, self.align_hints);
             cx.region_moved();
@@ -393,7 +393,7 @@ impl<A> Stack<A> {
         let id = self.make_child_id(index);
         if let Some(entry) = self.widgets.get_mut(index) {
             cx.configure(entry.0.as_node(data), id);
-            solve_size_rules(&mut entry.0, &mut cx.size_cx(), Some(w), Some(h));
+            solve_size_rules(&mut entry.0, &cx.size_cx(), Some(w), Some(h));
             debug_assert!(entry.1 != usize::MAX);
         }
     }

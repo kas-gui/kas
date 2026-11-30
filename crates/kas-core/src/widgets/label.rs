@@ -135,7 +135,7 @@ mod Label {
         type Data = ();
 
         fn configure(&mut self, cx: &mut ConfigCx) {
-            self.text.configure(&mut cx.size_cx());
+            self.text.configure(&cx.size_cx());
         }
     }
 }

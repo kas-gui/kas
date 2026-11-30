@@ -1972,9 +1972,7 @@ impl Common {
     fn apply_undo_redo(&mut self, parts: &mut impl PartList, redo: bool) -> Option<ActionPrepare> {
         self.save_undo_state(parts, EditOp::Replace);
         self.last_is_mergeable = false;
-        let Some(item) = self.undo_stack.undo_or_redo(redo) else {
-            return None;
-        };
+        let item = self.undo_stack.undo_or_redo(redo)?;
 
         let current_len = parts.len();
         let target_len: u32 = item.texts.len().cast();

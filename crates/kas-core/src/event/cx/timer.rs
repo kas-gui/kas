@@ -155,7 +155,7 @@ impl EventState {
             if resize {
                 let solve_cache = window.solve_cache();
                 let mut cx = SizeCx::new(self, theme);
-                solve_cache.find_constraints(widget.as_node(data), &mut cx);
+                solve_cache.find_constraints(widget.as_node(data), &cx);
                 let rect = widget.rect();
                 solve_cache.apply_rect(widget.as_node(data), &mut cx, rect, true);
                 debug_assert!(solve_cache.min(false) <= solve_cache.ideal(false));
