@@ -147,9 +147,9 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             let _: WindowActions = self.ev_state.full_configure(&theme, node);
         }
 
-        let mut cx = SizeCx::new(&mut self.ev_state, &theme);
+        let cx = SizeCx::new(&mut self.ev_state, &theme);
         let mut solve_cache = SolveCache::default();
-        solve_cache.find_constraints(self.widget.as_node(data), &mut cx);
+        solve_cache.find_constraints(self.widget.as_node(data), &cx);
 
         if self.ev_state.platform().is_desktop() {
             let mut ideal = solve_cache.ideal(true).as_physical();
@@ -312,10 +312,10 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
                 let Some((ref theme, ref mut window)) = self.surface else {
                     unreachable!()
                 };
-                let mut cx = SizeCx::new(&mut self.ev_state, theme);
+                let cx = SizeCx::new(&mut self.ev_state, theme);
                 window
                     .solve_cache
-                    .find_constraints(self.widget.as_node(data), &mut cx);
+                    .find_constraints(self.widget.as_node(data), &cx);
                 let min = window.solve_cache.min(true);
 
                 let is_desktop = self.ev_state.platform().is_desktop();
@@ -647,7 +647,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         let solve_cache = &mut window.solve_cache;
         let mut cx = SizeCx::new(&mut self.ev_state, theme);
         if resize {
-            solve_cache.find_constraints(self.widget.as_node(data), &mut cx);
+            solve_cache.find_constraints(self.widget.as_node(data), &cx);
         }
         solve_cache.apply_rect(self.widget.as_node(data), &mut cx, rect, true);
         if first {

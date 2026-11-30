@@ -158,7 +158,7 @@ mod AccessLabel {
 
         fn configure(&mut self, cx: &mut ConfigCx) {
             self.target = self.id();
-            self.text.configure(&mut cx.size_cx());
+            self.text.configure(&cx.size_cx());
         }
     }
 }

@@ -410,8 +410,7 @@ impl<'a> EventCx<'a> {
             .popups
             .iter()
             .rev()
-            .filter(|popup| popup.desc.takes_focus)
-            .next()
+            .find(|popup| popup.desc.takes_focus)
             .map(|state| state.desc.id.clone())
         {
             let press = Press {

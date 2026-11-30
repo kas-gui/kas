@@ -33,8 +33,7 @@ pub struct PreLaunchState {
 
 impl PreLaunchState {
     /// Construct
-    pub fn new<C: ConfigFactory>(config: C, el: EventLoop) -> Result<Self> {
-        let mut cf = config;
+    pub fn new<C: ConfigFactory>(mut cf: C, el: EventLoop) -> Result<Self> {
         let config = cf.read_config()?;
         config.borrow_mut().init();
 

@@ -745,15 +745,7 @@ cargo run --example gallery --features toml
 fn main() -> kas::runner::Result<()> {
     env_logger::init();
 
-    let mut theme = kas::theme::MultiTheme::new();
-    theme.add("simple", kas::theme::SimpleTheme::new());
-    #[cfg(feature = "wgpu")]
-    {
-        let index = theme.add("flat", kas::theme::FlatTheme::new());
-        theme.add("shaded", kas_wgpu::ShadedTheme::new());
-        theme.set_active(index);
-    }
-    let mut runner = kas::runner::Runner::with_theme(theme)?.build(())?;
+    let mut runner = kas::runner::Runner::new(())?;
 
     // TODO: use as logo of tab
     // let img_gallery = Svg::new(include_bytes!("../res/gallery-line.svg"));
@@ -844,5 +836,14 @@ fn main() -> kas::runner::Result<()> {
         });
 
     runner.add(ui, "Gallery — Widgets", Properties::dialog_defaults());
-    runner.run()
+
+    let mut theme = kas::theme::MultiTheme::new();
+    theme.add("simple", kas::theme::SimpleTheme::new());
+    #[cfg(feature = "wgpu")]
+    {
+        let index = theme.add("flat", kas::theme::FlatTheme::new());
+        theme.add("shaded", kas_wgpu::ShadedTheme::new());
+        theme.set_active(index);
+    }
+    runner.run_with(theme)
 }

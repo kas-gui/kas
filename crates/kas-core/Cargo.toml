@@ -21,7 +21,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 # about target platforms).
 minimal = ["wayland"]
 # All standard test target features
-stable = ["minimal", "markdown", "spawn", "x11", "serde", "toml", "yaml", "json", "ron", "macros_log"]
+stable = ["minimal", "markdown", "spawn", "x11", "serde", "toml", "macros_log"]
 # Enables all "recommended" features for nightly rustc
 nightly = ["stable", "nightly-diagnostics"]
 # Additional, less recommendation-worthy features
@@ -50,17 +50,8 @@ shaping = ["kas-text/shaping"]
 # Enable Markdown parsing
 markdown = ["pulldown-cmark"]
 
-# Enable support for YAML (de)serialisation
-yaml = ["serde", "dep:serde_yaml2"]
-
-# Enable support for JSON (de)serialisation
-json = ["serde", "dep:serde_json"]
-
-# Enable support for RON (de)serialisation
-ron = ["serde", "dep:ron"]
-
 # Enable support for TOML (de)serialisation
-toml = ["serde", "dep:toml"]
+toml = ["serde", "dep:toml", "dep:directories"]
 
 # Enable AccessKit integration
 accesskit = ["dep:accesskit", "dep:accesskit_winit", "dep:hash_hasher"]
@@ -95,9 +86,6 @@ unicode-segmentation = "1.7"
 linear-map = "1.2.0"
 thiserror = "2.0.3"
 serde = { version = "1.0.123", features = ["derive"], optional = true }
-serde_json = { version = "1.0.61", optional = true }
-serde_yaml2 = { version = "0.1.2", optional = true }
-ron = { version = "0.12.0", package = "ron", optional = true }
 toml = { version = "1.1.2", package = "toml", optional = true }
 raw-window-handle = "0.6.0"
 async-global-executor = { version = "3.1.0", optional = true }
@@ -114,6 +102,7 @@ kas-text = { version = "0.9.0", features = ["swash"] }
 easy-cast = "0.7.0"
 pulldown-cmark = { version = "0.13.0", optional = true }
 winit = { version = "=0.31.0-beta.4", default-features = false }
+directories = { version = "6.0", optional = true }
 
 [dependencies.kas-macros]
 version = "=0.17.0" # pinned because kas-macros makes assumptions about kas-core's internals
@@ -132,6 +121,7 @@ collapsible_else_if = "allow"
 bool_comparison = "allow"
 option_map_unit_fn = "allow"
 needless_late_init = "allow"
+len_without_is_empty = "allow"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(internal_doc)'] }

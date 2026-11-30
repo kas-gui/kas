@@ -14,9 +14,6 @@ pub use event::{EventConfig, EventConfigMsg, EventWindowConfig, MousePan};
 mod font;
 pub use font::{FontConfig, FontConfigMsg, RasterConfig, SubpixelMode};
 
-mod format;
-pub use format::{Error, Format};
-
 mod factory;
 pub use factory::*;
 

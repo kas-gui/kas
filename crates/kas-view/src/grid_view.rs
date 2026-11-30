@@ -559,7 +559,7 @@ mod GridView {
 
                         solve_size_rules(
                             &mut w.item,
-                            &mut cx.size_cx(),
+                            &cx.size_cx(),
                             Some(self.child_size.0),
                             Some(self.child_size.1),
                         );

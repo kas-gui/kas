@@ -148,7 +148,6 @@ impl EventState {
     /// [`Id`] identifiers and call widgets' [`Events::configure`]
     /// method. Additionally, it updates the [`EventState`] to account for
     /// renamed and removed widgets.
-    #[must_use]
     pub(crate) fn full_configure(&mut self, sizer: &ThemeWindow, node: Node) -> WindowActions {
         let id = Id::from(self.window_id);
 
@@ -167,7 +166,6 @@ impl EventState {
     ///
     /// Invokes the given closure on this [`EventCx`].
     #[inline]
-    #[must_use]
     pub(crate) fn with<'a, F: FnOnce(&mut EventCx)>(
         &'a mut self,
         runner: &'a mut dyn RunnerT,

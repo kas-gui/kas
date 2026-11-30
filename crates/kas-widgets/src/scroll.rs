@@ -457,9 +457,9 @@ mod ScrollRegion {
         }
 
         fn handle_resize(&mut self, cx: &mut ConfigCx) -> bool {
-            let _ = self.size_rules(&mut cx.size_cx(), AxisInfo::new(false, None));
+            let _ = self.size_rules(&cx.size_cx(), AxisInfo::new(false, None));
             let width = self.rect().size.0;
-            let _ = self.size_rules(&mut cx.size_cx(), AxisInfo::new(true, Some(width)));
+            let _ = self.size_rules(&cx.size_cx(), AxisInfo::new(true, Some(width)));
             self.set_rect(&mut cx.size_cx(), self.rect(), self.hints);
             true
         }

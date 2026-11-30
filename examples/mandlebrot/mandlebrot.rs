@@ -499,10 +499,11 @@ fn main() -> kas::runner::Result<()> {
         drag_anywhere: true,
         ..Properties::top_defaults()
     };
-    let mut runner = kas::runner::Runner::builder()?
+    let mut runner = kas::runner::Runner::wgpu()?
         .with_custom_pipe(PipeBuilder)
-        .with_theme(kas::theme::FlatTheme::new())?
         .build(())?;
     let _ = runner.config_mut().theme.set_active_scheme("dark");
-    runner.with(MandlebrotUI::new(), "Mandlebrot", props).run()
+    runner
+        .with(MandlebrotUI::new(), "Mandlebrot", props)
+        .run_with(kas::theme::FlatTheme::new())
 }

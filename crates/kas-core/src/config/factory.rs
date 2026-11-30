@@ -5,13 +5,22 @@
 
 //! Configuration options
 
-#[cfg(feature = "serde")] use super::Format;
-use super::{Config, Error};
-#[cfg(feature = "serde")]
-use crate::util::warn_about_error_with_path;
+use super::Config;
+#[cfg(feature = "toml")]
+use crate::util::warn_about_error_with_path as warn_with_path;
 use std::cell::RefCell;
-#[cfg(feature = "serde")] use std::path::PathBuf;
+#[cfg(feature = "toml")] use std::path::{Path, PathBuf};
 use std::rc::Rc;
+
+/// Configuration read/write/format errors
+#[derive(thiserror::Error, Debug)]
+pub enum Error {
+    #[error("read error")]
+    IoError(#[from] std::io::Error),
+
+    #[error("parse error")]
+    Parse(Box<dyn std::error::Error>),
+}
 
 /// A factory able to source and (optionally) save [`Config`]
 pub trait ConfigFactory {
@@ -41,42 +50,54 @@ impl ConfigFactory for DefaultFactory {
 
 /// Config mode
 ///
-/// See [`ReadWriteFactory::from_env()`] documentation.
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+/// The mode defaults to [`Self::ReadWrite`].
+#[cfg(feature = "toml")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ConfigMode {
-    /// Automatically determine mode based on the path
-    Auto,
     /// Read-only mode
     Read,
     /// Read-write mode
     ///
-    /// This mode reads config on start and writes changes on exit.
+    /// Dirty (i.e. changed) configuration will be written out on exit.
+    #[default]
     ReadWrite,
-    /// Use default config and write out
-    ///
-    /// This mode only writes initial (default) config and any writes changes on exit.
+    /// Missing configuration files will be written with full default values on start-up.
     WriteDefault,
 }
 
 /// Read and write config from disk
-#[cfg(feature = "serde")]
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+///
+/// The default-constructed instance is [`Self::new(ConfigMode::ReadWrite)`](Self::new).
+#[cfg(feature = "toml")]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct ReadWriteFactory {
     path: PathBuf,
     mode: ConfigMode,
+    loaded: bool,
     fail_on_error: bool,
 }
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl ReadWriteFactory {
-    /// Construct with specified `path` and `mode`
-    pub fn new(path: PathBuf, mode: ConfigMode) -> Self {
-        let fail_on_error = false;
+    /// Construct, using the given `mode`
+    ///
+    /// Uses a platform-specific configuration path.
+    pub fn new(mode: ConfigMode) -> Self {
+        ReadWriteFactory {
+            path: PathBuf::new(),
+            mode,
+            loaded: false,
+            fail_on_error: false,
+        }
+    }
+
+    /// Construct with a given path (instead of using a platform-specific path)
+    pub fn new_with_path(path: PathBuf, mode: ConfigMode) -> Self {
         ReadWriteFactory {
             path,
             mode,
-            fail_on_error,
+            loaded: true,
+            fail_on_error: false,
         }
     }
 
@@ -97,32 +118,36 @@ impl ReadWriteFactory {
     /// WARNING: file formats are not stable and may not be compatible across
     /// KAS versions (aside from patch versions)!
     ///
-    /// The `KAS_CONFIG` variable, if given, provides a path to the KAS config
-    /// file, which is read or written according to `KAS_CONFIG_MODE`.
-    /// If `KAS_CONFIG` is not specified, platform-default configuration is used
-    /// without reading or writing. This may change to use a platform-specific
-    /// default path in future versions.
+    /// The `KAS_CONFIG_DIR` variable, if given, provides a path to the KAS
+    /// config directory. This factory will attempt to read and/or write
+    /// `config.toml` from this directory according to `KAS_CONFIG_MODE`.
+    /// If `KAS_CONFIG_DIR` is not specified, a platform-default path is used:
+    ///
+    /// -   Linux: `$XDG_CONFIG_HOME/kas` or `$HOME/.config/kas`
+    /// -   macOS: `$HOME/Library/Application Support/Kas`
+    /// -   Windows: `{FOLDERID_RoamingAppData}\Kas\config`
     ///
     /// The `KAS_CONFIG_MODE` variable determines the read/write mode:
     ///
     /// -   `Read`: read-only
-    /// -   `ReadWrite`: read on start-up, write on exit
-    /// -   `WriteDefault`: generate platform-default configuration and write
-    ///     it to the config path(s) specified, overwriting any existing config
-    /// -   If not specified the mode is automatically determined depending on
-    ///     what `path` resolves to.
+    /// -   `ReadWrite`: read on start-up, write dirty configuration on exit/suspend
+    /// -   `WriteDefault`: if configuration files are not found, write out
+    ///     platform-default options on start-up; otherwise, this acts like `ReadWrite`
     ///
     /// If `KAS_CONFIG_FAIL_ON_ERROR` is true, config read errors are fatal.
     /// Otherwise default configuration will be used on read error.
     pub fn from_env() -> Self {
-        use std::env::var;
+        use std::env::{var, var_os};
 
         let mut path = PathBuf::new();
-        let mut mode = ConfigMode::Auto;
+        let mut mode = ConfigMode::ReadWrite;
+        let mut loaded = false;
         let mut fail_on_error = false;
 
-        if let Ok(v) = var("KAS_CONFIG") {
+        if let Some(v) = var_os("KAS_CONFIG_DIR") {
             path = v.into();
+            path.push("config.toml");
+            loaded = true;
         }
 
         if let Ok(mut v) = var("KAS_CONFIG_MODE") {
@@ -133,7 +158,7 @@ impl ReadWriteFactory {
                 "WRITEDEFAULT" => ConfigMode::WriteDefault,
                 other => {
                     log::error!("from_env: bad var KAS_CONFIG_MODE={other}");
-                    log::error!("from_env: supported config modes: READ, READWRITE, WRITEDEFAULT");
+                    log::error!("from_env: supported config modes: Read, ReadWrite, WriteDefault");
                     mode
                 }
             };
@@ -152,68 +177,65 @@ impl ReadWriteFactory {
         ReadWriteFactory {
             path,
             mode,
+            loaded,
             fail_on_error,
         }
     }
 }
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
     fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
-        let config = match self.mode {
-            _ if self.path.as_os_str().is_empty() => Config::default(),
-            ConfigMode::Auto | ConfigMode::Read | ConfigMode::ReadWrite => {
-                match Format::guess_and_read_path(&self.path) {
-                    Ok(config) => {
-                        self.mode = match std::fs::metadata(&self.path) {
-                            Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
-                                ConfigMode::ReadWrite
-                            }
-                            _ => ConfigMode::Read,
-                        };
+        if !self.loaded {
+            if let Some(dirs) = directories::ProjectDirs::from("", "", "Kas") {
+                self.path = dirs.config_dir().join("config.toml");
+            };
+            self.loaded = true;
+        }
 
-                        config
-                    }
-                    Err(error) => {
-                        if matches!(&error, Error::IoError(e) if e.kind() == std::io::ErrorKind::NotFound)
-                        {
-                            self.mode = ConfigMode::WriteDefault;
-                        } else {
-                            warn_about_error_with_path("failed to read config", &error, &self.path);
-                            if self.fail_on_error {
-                                return Err(error);
-                            }
-                        }
-                        Config::default()
-                    }
+        if !self.path.as_os_str().is_empty() {
+            match std::fs::read_to_string(&self.path) {
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
+                Err(err) if self.fail_on_error => return Err(err.into()),
+                Err(err) => {
+                    warn_with_path("failed to read file", &err, &self.path);
+                    self.mode = ConfigMode::Read; // disable writing
                 }
-            }
-            ConfigMode::WriteDefault => Default::default(),
-        };
+                Ok(content) => match toml::from_str(&content) {
+                    Ok(config) => {
+                        if self.mode != ConfigMode::Read
+                            && let Ok(meta) = std::fs::metadata(&self.path)
+                            && meta.permissions().readonly()
+                        {
+                            self.mode = ConfigMode::Read;
+                        }
 
-        if self.mode == ConfigMode::WriteDefault
-            && let Err(error) = Format::guess_and_write_path(&self.path, &config)
-        {
-            self.mode = ConfigMode::Read;
-            warn_about_error_with_path("failed to write default config: ", &error, &self.path);
+                        return Ok(Rc::new(RefCell::new(config)));
+                    }
+                    Err(err) if self.fail_on_error => return Err(Error::Parse(Box::new(err))),
+                    Err(err) => {
+                        warn_with_path("failed to parse file", &err, &self.path);
+                        self.mode = ConfigMode::Read; // disable writing
+                    }
+                },
+            }
+        }
+
+        let config = Config::default();
+        if self.mode == ConfigMode::WriteDefault {
+            write_toml(&self.path, &config);
         }
 
         Ok(Rc::new(RefCell::new(config)))
     }
 
     fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
-        if self.path.as_os_str().is_empty()
-            || matches!(self.mode, ConfigMode::Read | ConfigMode::ReadWrite)
-        {
+        if self.path.as_os_str().is_empty() || self.mode == ConfigMode::Read {
             return None;
         }
 
         let path = self.path;
-        Some(Box::new(move |config| {
-            if let Err(error) = Format::guess_and_write_path(&path, config) {
-                warn_about_error_with_path("failed to write config: ", &error, &path);
-            }
-        }))
+        Some(Box::new(move |config| write_toml(&path, config)))
     }
 }
 
@@ -222,9 +244,9 @@ impl ConfigFactory for ReadWriteFactory {
 /// This is a newtype over an implementation of [`ConfigFactory`], dependent on
 /// feature flags. Currently, this uses:
 ///
-/// -   `cfg(feature = "serde")`: `ReadWriteFactory::from_env()`
+/// -   `cfg(feature = "toml")`: `ReadWriteFactory::from_env()`
 /// -   Otherwise: [`DefaultFactory::default()`]
-#[cfg(not(feature = "serde"))]
+#[cfg(not(feature = "toml"))]
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AutoFactory(DefaultFactory);
 
@@ -233,13 +255,13 @@ pub struct AutoFactory(DefaultFactory);
 /// This is a newtype over an implementation of [`ConfigFactory`], dependent on
 /// feature flags. Currently, this uses:
 ///
-/// -   `cfg(feature = "serde")`: [`ReadWriteFactory::from_env()`]
+/// -   `cfg(feature = "toml")`: [`ReadWriteFactory::from_env()`]
 /// -   Otherwise: [`DefaultFactory::default()`]
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AutoFactory(ReadWriteFactory);
 
-#[cfg(feature = "serde")]
+#[cfg(feature = "toml")]
 impl Default for AutoFactory {
     fn default() -> Self {
         AutoFactory(ReadWriteFactory::from_env())
@@ -255,5 +277,28 @@ impl ConfigFactory for AutoFactory {
     #[inline]
     fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
         self.0.writer()
+    }
+}
+
+#[cfg(feature = "toml")]
+fn write_toml(path: &Path, config: &Config) {
+    let content = match toml::to_string(config) {
+        Err(err) => {
+            log::warn!("Failed to serialize Config: {err}");
+            return;
+        }
+        Ok(content) => content,
+    };
+
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        match std::fs::create_dir_all(parent) {
+            Err(err) => warn_with_path("failed to create directory: ", &err, path),
+            Ok(()) => match std::fs::write(path, &content) {
+                Err(err) => warn_with_path("failed to write config: ", &err, path),
+                Ok(()) => log::info!("Config written: {}", path.display()),
+            },
+        }
     }
 }
