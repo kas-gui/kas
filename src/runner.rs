@@ -115,13 +115,13 @@ impl<B: GraphicsBackend> Builder<B> {
 }
 
 #[cfg(feature = "wgpu")]
-impl<CB: CustomPipeBuilder> Builder<WgpuBackend<CB>> {
+impl<CB: CustomPipeBuilder, C: ConfigFactory> Builder<WgpuBackend<CB>, C> {
     /// Use a `custom` pipe builder
     #[inline]
     pub fn with_custom_pipe<CB2: CustomPipeBuilder>(
         self,
         custom: CB2,
-    ) -> Builder<WgpuBackend<CB2>> {
+    ) -> Builder<WgpuBackend<CB2>, C> {
         Builder {
             el: self.el,
             backend: WgpuBackend {
@@ -164,7 +164,9 @@ impl<B: GraphicsBackend> Builder<B> {
             cf: config_factory,
         }
     }
+}
 
+impl<B: GraphicsBackend, C: ConfigFactory> Builder<B, C> {
     /// Build with `data`
     pub fn build<Data: AppData>(self, data: Data) -> Result<Runner<Data, B>> {
         Ok(Runner {

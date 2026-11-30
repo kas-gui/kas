@@ -197,20 +197,26 @@ impl ConfigFactory for ReadWriteFactory {
             match std::fs::read_to_string(&self.path) {
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => (),
                 Err(err) if self.fail_on_error => return Err(err.into()),
-                Err(err) => warn_with_path("failed to read file", &err, &self.path),
+                Err(err) => {
+                    warn_with_path("failed to read file", &err, &self.path);
+                    self.mode = ConfigMode::Read; // disable writing
+                }
                 Ok(content) => match toml::from_str(&content) {
                     Ok(config) => {
-                        self.mode = match std::fs::metadata(&self.path) {
-                            Ok(meta) if meta.is_file() && !meta.permissions().readonly() => {
-                                ConfigMode::ReadWrite
-                            }
-                            _ => ConfigMode::Read,
-                        };
+                        if self.mode != ConfigMode::Read
+                            && let Ok(meta) = std::fs::metadata(&self.path)
+                            && meta.permissions().readonly()
+                        {
+                            self.mode = ConfigMode::Read;
+                        }
 
                         return Ok(Rc::new(RefCell::new(config)));
                     }
                     Err(err) if self.fail_on_error => return Err(Error::Parse(Box::new(err))),
-                    Err(err) => warn_with_path("failed to parse file", &err, &self.path),
+                    Err(err) => {
+                        warn_with_path("failed to parse file", &err, &self.path);
+                        self.mode = ConfigMode::Read; // disable writing
+                    }
                 },
             }
         }
@@ -276,11 +282,23 @@ impl ConfigFactory for AutoFactory {
 
 #[cfg(feature = "toml")]
 fn write_toml(path: &Path, config: &Config) {
-    match toml::to_string(config) {
-        Err(err) => log::warn!("Failed to serialize Config: {err}"),
-        Ok(content) => match std::fs::write(path, &content) {
-            Err(err) => warn_with_path("failed to write config: ", &err, path),
-            Ok(()) => log::info!("Config written: {}", path.display()),
-        },
+    let content = match toml::to_string(config) {
+        Err(err) => {
+            log::warn!("Failed to serialize Config: {err}");
+            return;
+        }
+        Ok(content) => content,
+    };
+
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        match std::fs::create_dir_all(parent) {
+            Err(err) => warn_with_path("failed to create directory: ", &err, path),
+            Ok(()) => match std::fs::write(path, &content) {
+                Err(err) => warn_with_path("failed to write config: ", &err, path),
+                Ok(()) => log::info!("Config written: {}", path.display()),
+            },
+        }
     }
 }
