@@ -182,8 +182,8 @@ pub trait Draw {
     }
 
     /// Cast fields to [`Any`] references
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
+    #[inline]
     fn get_fields_as_any_mut(&mut self) -> (&mut dyn Any, &mut dyn Any) {
         (self.draw, self.shared)
     }

@@ -15,9 +15,7 @@ mod tile;
 mod widget;
 mod widget_id;
 
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub mod impls;
+#[doc(hidden)] pub mod impls;
 
 pub use collection::{CellCollection, Collection};
 pub use data::*;

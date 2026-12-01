@@ -19,8 +19,7 @@ use winit::event_loop::{EventLoop, EventLoopProxy};
 ///
 /// This is a low-level type; it is recommended to instead use
 /// [`Runner`](https://docs.rs/kas/latest/kas/runner/struct.Runner.html).
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+#[doc(hidden)]
 pub struct PreLaunchState {
     config: Rc<RefCell<Config>>,
     config_writer: Option<Box<dyn FnMut(&Config)>>,

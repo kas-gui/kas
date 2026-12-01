@@ -94,11 +94,9 @@ pub struct SharedState<DS: DrawSharedImpl> {
     pub draw: DS,
 }
 
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
 impl<DS: DrawSharedImpl> SharedState<DS> {
     /// Construct (this is only called by the graphics backend)
-    pub fn new(draw: DS) -> Self {
+    pub(crate) fn new(draw: DS) -> Self {
         SharedState { draw }
     }
 }

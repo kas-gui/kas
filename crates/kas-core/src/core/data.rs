@@ -160,44 +160,38 @@ pub trait WidgetCore: Default {
     }
 
     /// Get the widget configuration status
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn status(&self) -> WidgetStatus;
 
     /// Require configuration status of at least `status`
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     #[inline]
     fn require_status(&self, status: WidgetStatus) {
         self.status().require(self.id_ref(), status);
     }
 
     /// Require that [`Layout::size_rules`] has been called for both axes
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     #[inline]
     fn require_status_size_rules(&self) {
         self.require_status(WidgetStatus::SizeRulesY);
     }
 
     /// Require that [`Layout::set_rect`] has been called
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     #[inline]
     fn require_status_set_rect(&self) {
         self.require_status(WidgetStatus::SetRect);
     }
 
     /// Set the widget configuration status
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn set_status(&mut self, status: WidgetStatus);
 
     /// Update status for [`Events::configure`]
     ///
     /// Requires no prior state. Does not imply further actions.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn update_status_configured(&mut self) {
         // re-configure does not require repeating other actions
         let status = self.status().max(WidgetStatus::Configured);
@@ -210,8 +204,7 @@ pub trait WidgetCore: Default {
     /// `axis.is_vertical()`, requires at least [`WidgetStatus::SizeRulesX`].
     ///
     /// Re-calling `size_rules` does not require additional actions.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn update_status_size_rules(&mut self, axis: AxisInfo) {
         let id = self.id_ref();
         let mut status = self.status();
@@ -229,8 +222,7 @@ pub trait WidgetCore: Default {
     ///
     /// This does not check the prior status; the caller should call
     /// [`Self::require_status_size_rules`] before this method.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     #[inline]
     fn set_status_set_rect(&mut self) {
         self.set_status(WidgetStatus::SetRect);
@@ -254,8 +246,7 @@ pub trait WidgetCoreRect: WidgetCore {
 /// Common widget data
 ///
 /// This type may be used for a [`Widget`]'s `core: widget_core!()` field.
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+#[doc(hidden)]
 #[derive(Default, Debug)]
 pub struct DefaultCoreType {
     pub _id: Id,
@@ -282,8 +273,7 @@ impl WidgetCore for DefaultCoreType {
 /// Common widget data
 ///
 /// This type may be used for a [`Widget`]'s `core: widget_core!()` field.
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+#[doc(hidden)]
 #[derive(Default, Debug)]
 pub struct DefaultCoreRectType {
     pub _rect: Rect,
@@ -327,8 +317,7 @@ impl WidgetCoreRect for DefaultCoreRectType {
 /// incorrect widget behaviour).
 ///
 /// It is not used in release builds.
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum WidgetStatus {
     #[default]

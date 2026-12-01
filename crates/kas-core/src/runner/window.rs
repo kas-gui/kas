@@ -53,8 +53,7 @@ impl<G: GraphicsInstance> WindowData<G> {
 }
 
 /// Per-window data
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+#[doc(hidden)]
 #[autoimpl(Debug ignore self.widget, self.ev_state, self.surface)]
 pub struct Window<A: AppData, G: GraphicsInstance> {
     surface: Option<(dimensions::Window, WindowData<G>)>,
