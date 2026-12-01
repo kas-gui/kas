@@ -75,7 +75,7 @@ impl DrawImpl for Draw {
             offset,
             order,
         });
-        PassId::new(pass)
+        Self::new_pass_id(pass)
     }
 
     #[inline]

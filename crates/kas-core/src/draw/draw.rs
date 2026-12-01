@@ -62,7 +62,7 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         DrawIface {
             draw,
             shared,
-            pass: PassId::new(0),
+            pass: PassId(0),
         }
     }
 
@@ -381,6 +381,12 @@ pub trait DrawImpl: Any {
         offset: Offset,
         class: PassType,
     ) -> PassId;
+
+    /// Construct a new pass from a `u32` identifier
+    #[inline]
+    fn new_pass_id(n: u32) -> PassId {
+        PassId(n)
+    }
 
     /// Get drawable rect for a draw `pass`
     ///

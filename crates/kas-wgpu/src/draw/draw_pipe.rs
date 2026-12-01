@@ -444,7 +444,7 @@ impl<CW: CustomWindow> DrawImpl for DrawWindow<CW> {
             offset,
             order,
         });
-        PassId::new(pass)
+        Self::new_pass_id(pass)
     }
 
     #[inline]

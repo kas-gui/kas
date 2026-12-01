@@ -60,14 +60,6 @@ pub use draw_shared::{ImageFormat, ImageHandle, ImageId, UploadError};
 pub struct PassId(u32);
 
 impl PassId {
-    /// Construct a new pass from a `u32` identifier
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    #[inline]
-    pub const fn new(n: u32) -> Self {
-        PassId(n)
-    }
-
     /// The pass number
     ///
     /// This value is returned as `usize` but is always safe to store `as u32`.
