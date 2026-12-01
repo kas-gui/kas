@@ -14,6 +14,7 @@
 
 mod anim;
 mod colors;
+pub mod dimensions;
 mod draw;
 mod flat_theme;
 mod multi;
@@ -23,11 +24,8 @@ mod style;
 mod theme_dst;
 mod traits;
 
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub mod dimensions;
-
 pub use colors::{Colors, ColorsLinear, ColorsSrgb, InputState};
+pub use draw::ThemeDraw;
 pub use draw::{Background, DrawCx};
 pub use flat_theme::FlatTheme;
 pub use multi::MultiTheme;
@@ -36,7 +34,3 @@ pub use size::SizeCx;
 pub use style::*;
 pub use theme_dst::ThemeDst;
 pub use traits::Theme;
-
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub use draw::ThemeDraw;

@@ -18,8 +18,8 @@ mod shaded_round;
 mod shaded_square;
 mod shaders;
 
-use kas::draw::WindowCommon;
 use kas::geom::{Offset, Rect};
+use kas::runner::graphics::WindowCommon;
 use shaders::ShaderManager;
 use wgpu::TextureFormat;
 

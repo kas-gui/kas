@@ -390,7 +390,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         byte: usize,
         color: Option<format::Color>,
     ) {
-        if self.ev.window_has_focus() && !self.w.anim.text_cursor(self.draw.draw, id, byte) {
+        if self.ev.window_has_focus() && !self.w.anim.text_cursor(&mut self.draw, id, byte) {
             return;
         }
 

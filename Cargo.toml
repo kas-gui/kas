@@ -23,7 +23,7 @@ rust-version.workspace = true
 features = ["stable"]
 rustdoc-args = ["--cfg", "docsrs"]
 # To build locally:
-# RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --features=stable,internal_doc,wayland --workspace --no-deps --open
+# RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --features=stable,wayland --workspace --no-deps --open
 
 [features]
 #########  meta / build features  #########
@@ -66,12 +66,6 @@ metal = ["wgpu", "kas-wgpu/metal"]
 
 # Enable software rendering backend:
 soft = ["dep:kas-soft", "kas-dylib?/soft"]
-
-# Enables documentation of APIs for graphics library and platform backends.
-# This API is not intended for use by end-user applications and
-# thus is omitted from built documentation by default.
-# This flag does not change the API, only built documentation.
-internal_doc = ["kas-core/internal_doc"]
 
 # Enable AccessKit integration
 accesskit = ["kas-core/accesskit"]

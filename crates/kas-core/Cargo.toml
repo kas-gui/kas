@@ -35,12 +35,6 @@ nightly-diagnostics-pedantic = ["nightly-diagnostics", "kas-macros/nightly-pedan
 # Use full specialization
 spec = []
 
-# Enables documentation of APIs for graphics library and platform backends.
-# This API is not intended for use by end-user applications and
-# thus is omitted from built documentation by default.
-# This flag does not change the API, only built documentation.
-internal_doc = []
-
 # Enable ab_glyph backend (redundant)
 ab_glyph = ["kas-text/ab_glyph", "dep:ab_glyph"]
 
@@ -122,6 +116,3 @@ bool_comparison = "allow"
 option_map_unit_fn = "allow"
 needless_late_init = "allow"
 len_without_is_empty = "allow"
-
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(internal_doc)'] }

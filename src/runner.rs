@@ -13,7 +13,7 @@ use crate::config::{AutoFactory, Config, ConfigFactory};
 use crate::theme::Theme;
 use crate::window::{Properties, WindowId};
 pub use kas_core::runner::{AppData, ClosedError, Error, Platform, Proxy, ReadMessage, Result};
-use kas_core::runner::{GraphicsInstance, PreLaunchState};
+use kas_core::runner::{PreLaunchState, graphics::GraphicsInstance};
 #[allow(unused)]
 use kas_core::theme::{FlatTheme, SimpleTheme};
 use kas_core::winit::event_loop::{EventLoop, OwnedDisplayHandle};

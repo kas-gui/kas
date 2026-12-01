@@ -62,12 +62,6 @@ struct PopupState {
 ///
 /// Besides event handling, this struct also configures widgets.
 ///
-/// Some methods are intended only for usage by graphics and platform backends
-/// and are hidden from generated documentation unless the `internal_doc`
-/// feature is enabled. Event handling assumes [winit].
-///
-/// [winit]: https://github.com/rust-windowing/winit
-//
 // Note that the most frequent usage of fields is to check highlighting states
 // for each widget during drawing. Most fields contain only a few values, hence
 // `SmallVec` is used to keep contents in local memory.
@@ -286,9 +280,7 @@ impl<'a> CanRedraw for ConfigCx<'a> {
 
 impl<'a> ConfigCx<'a> {
     /// Construct
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub fn new(sh: &'a ThemeWindow, ev: &'a mut EventState) -> Self {
+    pub(crate) fn new(sh: &'a ThemeWindow, ev: &'a mut EventState) -> Self {
         ConfigCx {
             theme: sh,
             state: ev,

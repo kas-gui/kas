@@ -100,8 +100,6 @@ impl<'a> DrawCx<'a> {
     }
 
     /// Construct from a [`DrawCx`] and [`EventState`]
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
     pub(crate) fn new(h: &'a mut dyn ThemeDraw, id: Id) -> Self {
         DrawCx { h, id }
     }
@@ -399,6 +397,9 @@ impl<'a> DrawCx<'a> {
 }
 
 /// Theme drawing implementation
+///
+/// This is a low-level trait implemented by themes, for example
+/// [`SimpleTheme`](super::SimpleTheme) and [`FlatTheme`](super::FlatTheme).
 ///
 /// # Theme extension
 ///

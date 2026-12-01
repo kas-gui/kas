@@ -5,9 +5,9 @@
 
 //! Event loop and handling
 
-use super::{AppData, GraphicsInstance, Pending, Shared};
-use super::{ProxyAction, Window};
 use crate::Tile;
+use crate::runner::graphics::GraphicsInstance;
+use crate::runner::{AppData, Pending, ProxyAction, Shared, Window};
 use crate::theme::Theme;
 use crate::window::{WindowErased, WindowId};
 use std::collections::HashMap;

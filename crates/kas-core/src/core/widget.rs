@@ -149,8 +149,7 @@ pub trait Widget: Tile {
     /// Requires status: none.
     ///
     /// Do not implement this method directly!
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn _configure(&mut self, cx: &mut ConfigCx, data: &Self::Data, id: Id);
 
     /// Internal method: update recursively
@@ -158,8 +157,7 @@ pub trait Widget: Tile {
     /// Requires status: configured.
     ///
     /// Do not implement this method directly!
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn _update(&mut self, cx: &mut ConfigCx, data: &Self::Data);
 
     /// Internal method: send recursively
@@ -167,8 +165,7 @@ pub trait Widget: Tile {
     /// Requires status: configured and sized.
     ///
     /// Do not implement this method directly!
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn _send(&mut self, cx: &mut EventCx, data: &Self::Data, id: Id, event: Event) -> IsUsed;
 
     /// Internal method: replay recursively
@@ -182,8 +179,7 @@ pub trait Widget: Tile {
     /// Requires status: configured.
     ///
     /// Do not implement this method directly!
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn _replay(&mut self, cx: &mut EventCx, data: &Self::Data, id: Id);
 }
 

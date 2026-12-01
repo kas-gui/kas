@@ -20,11 +20,10 @@ use std::time::Instant;
 
 pub use draw::{Draw, Shared};
 use kas::cast::Cast;
-use kas::draw::{SharedState, WindowCommon, color};
+use kas::draw::{DrawSharedImpl, SharedState, color};
 use kas::geom::Size;
-use kas::runner::{
-    Error, GraphicsFeatures, GraphicsInstance, PresentResult, RunError, WindowSurface,
-};
+use kas::runner::Error;
+use kas::runner::graphics::*;
 use kas::winit::event_loop::OwnedDisplayHandle;
 use kas::winit::window::Window;
 use softbuffer::Context;
@@ -83,7 +82,7 @@ impl WindowSurface for Surface {
         &'iface mut self,
         shared: &'iface mut SharedState<Shared>,
     ) -> kas::draw::DrawIface<'iface, Shared> {
-        kas::draw::DrawIface::new(&mut self.draw, shared)
+        DrawSharedImpl::draw_iface(shared, &mut self.draw)
     }
 
     fn common_mut(&mut self) -> &mut WindowCommon {

@@ -7,7 +7,7 @@
 //!
 //! Demonstrates use of a custom draw pipe.
 
-use kas::draw::{Draw, DrawIface, PassId};
+use kas::draw::{DrawIface, PassId};
 use kas::event::{CursorIcon, GrabMode};
 use kas::geom::{Affine, DVec2, Linear, Vec2, Vec3};
 use kas::prelude::*;
@@ -342,11 +342,12 @@ mod Mandlebrot {
 
         fn draw(&self, mut draw: DrawCx) {
             let draw = draw.draw();
-            let draw = DrawIface::<DrawPipe<Pipe>>::downcast_from(draw).unwrap();
+            let mut draw = DrawIface::<DrawPipe<Pipe>>::downcast_from(draw).unwrap();
             let alpha = self.transform.alpha().get_vec2();
             let delta = self.transform.delta();
             let p = (alpha, delta, self.rel_width, self.iters);
-            draw.draw.custom(draw.get_pass(), self.rect(), p);
+            let pass = draw.pass();
+            draw.draw_mut().custom(pass, self.rect(), p);
         }
     }
 

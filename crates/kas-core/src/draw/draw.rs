@@ -5,10 +5,12 @@
 
 //! Drawing APIs — draw interface
 
-use super::{AnimationState, color::Rgba};
 #[allow(unused)] use super::{DrawRounded, DrawRoundedImpl};
-use super::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState, WindowCommon};
+use crate::draw::alloc::AnimationState;
+use crate::draw::color::Rgba;
+use crate::draw::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState};
 use crate::geom::{Offset, Quad, Rect, Vec2};
+use crate::runner::graphics::WindowCommon;
 use crate::text::{Forme, format};
 use crate::theme::ColorsLinear;
 use std::any::Any;
@@ -45,31 +47,12 @@ use std::time::Instant;
 /// "reborrows" reference types passed as method arguments, but cannot do so
 /// automatically for structs containing references.)
 pub struct DrawIface<'a, DS: DrawSharedImpl> {
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub draw: &'a mut DS::Draw,
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub shared: &'a mut SharedState<DS>,
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub pass: PassId,
+    pub(super) draw: &'a mut DS::Draw,
+    pub(super) shared: &'a mut SharedState<DS>,
+    pub(super) pass: PassId,
 }
 
 impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
-    /// Construct a new instance
-    ///
-    /// For usage by graphics backends.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub fn new(draw: &'a mut DS::Draw, shared: &'a mut SharedState<DS>) -> Self {
-        DrawIface {
-            draw,
-            shared,
-            pass: PassId::new(0),
-        }
-    }
-
     /// Attempt to downcast a `&mut dyn Draw` to a concrete [`DrawIface`] object
     ///
     /// Note: Rust does not (yet) support trait-object-downcast: it not possible
@@ -79,8 +62,8 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
     /// See documentation on this type for an example, or examine
     /// [`clock.rs`](https://github.com/kas-gui/kas/blob/master/examples/clock.rs).
     pub fn downcast_from(obj: &'a mut dyn Draw) -> Option<Self> {
-        let pass = obj.get_pass();
-        let (draw, shared) = obj.get_fields_as_any_mut();
+        let pass = obj.pass();
+        let (draw, shared) = obj.fields_as_any_mut();
         let draw = draw.downcast_mut()?;
         let shared = shared.downcast_mut()?;
         Some(DrawIface { draw, shared, pass })
@@ -96,6 +79,18 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
             shared: &mut *self.shared,
             pass: self.pass,
         }
+    }
+
+    /// Access the raw draw object
+    #[inline]
+    pub fn draw_mut(&mut self) -> &mut DS::Draw {
+        self.draw
+    }
+
+    /// Get the current draw pass
+    #[inline]
+    pub fn pass(&self) -> PassId {
+        self.pass
     }
 
     /// Add a draw pass
@@ -146,9 +141,6 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
 
 /// Basic draw interface for [`DrawIface`]
 ///
-/// Most methods draw some feature. Exceptions are those starting with `get_`
-/// and [`Self::new_dyn_pass`].
-///
 /// Additional draw routines are available through extension traits, depending
 /// on the graphics backend. Since Rust does not (yet) support trait-object-downcast,
 /// accessing these requires reconstruction of the implementing type via
@@ -156,6 +148,7 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
 #[crate::split_impl(for<'a, DS: DrawSharedImpl> DrawIface<'a, DS>)]
 pub trait Draw {
     /// Access shared draw state
+    #[inline]
     fn shared(&mut self) -> &mut dyn DrawShared {
         self.shared
     }
@@ -163,6 +156,7 @@ pub trait Draw {
     /// Request redraw at the next frame time
     ///
     /// Animations should call this each frame until complete.
+    #[inline]
     fn animate(&mut self) {
         self.draw.animate();
     }
@@ -172,19 +166,21 @@ pub trait Draw {
     /// This may be used for animations with delays, e.g. flashing. Calling this
     /// method only ensures that the *next* draw happens *no later* than `time`,
     /// thus the method should be called again in each following frame.
+    #[inline]
     fn animate_at(&mut self, time: Instant) {
         self.draw.animate_at(time);
     }
 
     /// Get the current draw pass
-    fn get_pass(&self) -> PassId {
+    #[inline]
+    fn pass(&self) -> PassId {
         self.pass
     }
 
     /// Cast fields to [`Any`] references
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    fn get_fields_as_any_mut(&mut self) -> (&mut dyn Any, &mut dyn Any) {
+    #[doc(hidden)]
+    #[inline]
+    fn fields_as_any_mut(&mut self) -> (&mut dyn Any, &mut dyn Any) {
         (self.draw, self.shared)
     }
 
@@ -203,6 +199,7 @@ pub trait Draw {
     /// Case `class == PassType::Overlay`: the new pass is derived from the
     /// base pass (i.e. the window). Draw operations still happen after those in
     /// `parent_pass`.
+    #[inline]
     fn new_dyn_pass<'b>(
         &'b mut self,
         rect: Rect,
@@ -219,6 +216,7 @@ pub trait Draw {
     ///
     /// (This is not guaranteed to equal the rect passed to
     /// [`DrawIface::new_pass`].)
+    #[inline]
     fn get_clip_rect(&self) -> Rect {
         self.draw.get_clip_rect(self.pass)
     }
@@ -228,6 +226,7 @@ pub trait Draw {
     /// Note: where the implementation batches and/or re-orders draw calls,
     /// this should be one of the first items drawn such that almost anything
     /// else will draw "in front of" a rect.
+    #[inline]
     fn rect(&mut self, rect: Quad, col: Rgba) {
         self.draw.rect(self.pass, rect, col);
     }
@@ -235,6 +234,7 @@ pub trait Draw {
     /// Draw a frame of uniform colour
     ///
     /// The frame is defined by the area inside `outer` and not inside `inner`.
+    #[inline]
     fn frame(&mut self, outer: Quad, inner: Quad, col: Rgba) {
         self.draw.frame(self.pass, outer, inner, col);
     }
@@ -249,11 +249,13 @@ pub trait Draw {
     ///
     /// Note that for rectangular, axis-aligned lines, [`DrawImpl::rect`] should be
     /// preferred.
+    #[inline]
     fn line(&mut self, p1: Vec2, p2: Vec2, width: f32, col: Rgba) {
         self.draw.line(self.pass, p1, p2, width, col);
     }
 
     /// Draw the image in the given `rect`
+    #[inline]
     fn image(&mut self, id: ImageId, rect: Quad) {
         self.shared.draw.draw_image(self.draw, self.pass, id, rect);
     }
@@ -264,6 +266,7 @@ pub trait Draw {
     ///
     /// The `text` display must be prepared prior to calling this method.
     /// Typically this is done using a [`crate::text::Text`] object.
+    #[inline]
     fn text(
         &mut self,
         pos: Vec2,
@@ -281,6 +284,7 @@ pub trait Draw {
     ///
     /// The `text` display must be prepared prior to calling this method.
     /// Typically this is done using a [`crate::text::Text`] object.
+    #[inline]
     fn decorate_text(
         &mut self,
         pos: Vec2,
@@ -318,13 +322,14 @@ pub trait Draw {
 /// Draw operations take place over multiple render passes, identified by a
 /// handle of type [`PassId`]. In general the user only needs to pass this value
 /// into methods as required. [`DrawImpl::new_pass`] creates a new [`PassId`].
-pub trait DrawImpl: Any {
+pub trait DrawImpl: Any + Sized {
     /// Access common data
     fn common_mut(&mut self) -> &mut WindowCommon;
 
     /// Request redraw at the next frame time
     ///
     /// Animations should call this each frame until complete.
+    #[inline]
     fn animate(&mut self) {
         self.common_mut().anim.merge_in(AnimationState::Animate);
     }
@@ -334,6 +339,7 @@ pub trait DrawImpl: Any {
     /// This may be used for animations with delays, e.g. flashing. Calling this
     /// method only ensures that the *next* draw happens *no later* than `time`,
     /// thus the method should be called again in each following frame.
+    #[inline]
     fn animate_at(&mut self, time: Instant) {
         self.common_mut().anim.merge_in(AnimationState::Timed(time));
     }
@@ -359,6 +365,12 @@ pub trait DrawImpl: Any {
         offset: Offset,
         class: PassType,
     ) -> PassId;
+
+    /// Construct a new pass from a `u32` identifier
+    #[inline]
+    fn new_pass_id(n: u32) -> PassId {
+        PassId(n)
+    }
 
     /// Get drawable rect for a draw `pass`
     ///

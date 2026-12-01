@@ -251,10 +251,8 @@ impl ScrollComponent {
     ///
     /// This is identical to [`Self::focus_rect`] except that it does not call
     /// [`EventCx::set_scroll`], thus will not affect ancestors.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
     #[must_use]
-    pub fn self_focus_rect(&mut self, rect: Rect, window_rect: Rect) -> Option<ActionMoved> {
+    fn self_focus_rect(&mut self, rect: Rect, window_rect: Rect) -> Option<ActionMoved> {
         self.kinetic.stop();
         let max_vis = rect.pos - window_rect.pos;
         let extra_size = Offset::conv(rect.size) - Offset::conv(window_rect.size);

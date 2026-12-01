@@ -15,10 +15,10 @@ use crate::DrawShadedImpl;
 use crate::Options;
 use kas::cast::traits::*;
 use kas::config::RasterConfig;
-use kas::draw::color::Rgba;
 use kas::draw::*;
+use kas::draw::{alloc::AllocError, color::Rgba};
 use kas::geom::{Quad, Size, Vec2};
-use kas::runner::{GraphicsFeatures, RunError};
+use kas::runner::graphics::{GraphicsFeatures, RunError};
 use kas::text;
 
 impl<C: CustomPipe> DrawPipe<C> {
@@ -444,7 +444,7 @@ impl<CW: CustomWindow> DrawImpl for DrawWindow<CW> {
             offset,
             order,
         });
-        PassId::new(pass)
+        Self::new_pass_id(pass)
     }
 
     #[inline]

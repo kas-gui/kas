@@ -4,6 +4,9 @@
 //     https://www.apache.org/licenses/LICENSE-2.0
 
 //! Theme dimensions and per-window data
+//!
+//! This module is for usage by theme implementations; for examples see
+//! [`SimpleTheme`](super::SimpleTheme) and [`FlatTheme`](super::FlatTheme).
 
 use linearize::StaticMap;
 use std::f32;

@@ -5,13 +5,11 @@
 
 //! Shared state
 
-use super::{
-    AppData, Error, GraphicsInstance, MessageStack, Pending, Platform, ProxyAction, RunError,
-};
 use crate::config::Config;
 use crate::draw::{DrawShared, DrawSharedImpl, SharedState};
 use crate::messages::Erased;
-use crate::runner::GraphicsFeatures;
+use crate::runner::graphics::{GraphicsFeatures, GraphicsInstance, RunError};
+use crate::runner::{AppData, Error, MessageStack, Pending, Platform, ProxyAction};
 use crate::theme::Theme;
 use crate::window::{PopupDescriptor, Properties, WindowId, WindowIdFactory};
 use crate::{ConfigAction, Id, Widget};

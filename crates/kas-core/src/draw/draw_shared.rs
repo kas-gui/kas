@@ -5,9 +5,9 @@
 
 //! Drawing APIs — shared draw state
 
-use super::{DrawImpl, PassId};
 use crate::ActionRedraw;
 use crate::config::RasterConfig;
+use crate::draw::{DrawImpl, PassId, alloc::AllocError};
 use crate::geom::{Quad, Size, Vec2};
 use crate::text::{Forme, format};
 use crate::theme::ColorsLinear;
@@ -16,9 +16,11 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use thiserror::Error;
 
+use super::DrawIface;
+
 /// Identifier for an image allocation
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ImageId(NonZeroU32);
+pub struct ImageId(pub(super) NonZeroU32);
 
 /// Handle for an image
 ///
@@ -35,32 +37,12 @@ impl ImageHandle {
     }
 }
 
-impl ImageId {
-    /// Construct a new identifier from `u32` value not equal to 0
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    #[inline]
-    pub const fn try_new(n: u32) -> Option<Self> {
-        // We can't use ? or .map in a const fn so do it the tedious way:
-        if let Some(nz) = NonZeroU32::new(n) {
-            Some(ImageId(nz))
-        } else {
-            None
-        }
-    }
-}
-
 /// Image formats available for upload
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum ImageFormat {
     /// 8-bit unsigned RGBA values (4 bytes per pixel)
     Rgba8,
 }
-
-/// Allocation failed: too large or zero sized
-#[derive(Error, Debug)]
-#[error("failed to allocate: size too large or zero-sized")]
-pub struct AllocError;
 
 /// Upload failed
 #[derive(Error, Debug)]
@@ -91,14 +73,12 @@ pub enum UploadError {
 /// also implemented directly to avoid the need for downcasting.
 pub struct SharedState<DS: DrawSharedImpl> {
     /// The graphics backend's [`DrawSharedImpl`] object
-    pub draw: DS,
+    pub(crate) draw: DS,
 }
 
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
 impl<DS: DrawSharedImpl> SharedState<DS> {
     /// Construct (this is only called by the graphics backend)
-    pub fn new(draw: DS) -> Self {
+    pub(crate) fn new(draw: DS) -> Self {
         SharedState { draw }
     }
 }
@@ -159,8 +139,22 @@ pub trait DrawShared {
 /// Implementation target for [`DrawShared`]
 ///
 /// This is typically used via [`SharedState`].
-pub trait DrawSharedImpl: Any {
+pub trait DrawSharedImpl: Any + Sized {
     type Draw: DrawImpl;
+
+    /// Construct a [`DrawIface`]
+    ///
+    /// For usage by graphics backends.
+    fn draw_iface<'iface>(
+        shared: &'iface mut SharedState<Self>,
+        draw: &'iface mut Self::Draw,
+    ) -> DrawIface<'iface, Self> {
+        DrawIface {
+            draw,
+            shared,
+            pass: PassId(0),
+        }
+    }
 
     /// Get the maximum 2D texture size
     fn max_texture_dimension_2d(&self) -> u32;

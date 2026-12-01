@@ -299,7 +299,7 @@ where
 
     fn radio_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
-        let anim_fade = 1.0 - self.w.anim.fade_bool(self.draw.draw, checked, last_change);
+        let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
 
         let bg_col = self.cols.from_edit_bg(Default::default(), state);
 

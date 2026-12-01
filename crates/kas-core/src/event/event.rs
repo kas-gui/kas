@@ -210,8 +210,7 @@ pub enum Event<'a> {
     /// This is sent to the popup when closed.
     /// Since popups may be removed directly by the [`EventCx`], the parent should
     /// clean up any associated state here.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     PopupClosed(WindowId),
     /// Notification that a widget has gained navigation focus
     ///

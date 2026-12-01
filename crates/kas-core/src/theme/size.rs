@@ -40,10 +40,8 @@ impl<'a> DerefMut for SizeCx<'a> {
 
 impl<'a> SizeCx<'a> {
     /// Construct from [`EventState`] and theme window data
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
     #[inline]
-    pub fn new(ev: &'a mut EventState, w: &'a Window) -> Self {
+    pub(crate) fn new(ev: &'a mut EventState, w: &'a Window) -> Self {
         SizeCx { ev, w }
     }
 

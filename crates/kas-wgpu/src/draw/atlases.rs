@@ -12,7 +12,8 @@ use std::ops::Range;
 
 use kas::autoimpl;
 use kas::cast::{Cast, Conv};
-use kas::draw::{AllocError, Allocation, Allocator, PassId};
+use kas::draw::PassId;
+use kas::draw::alloc::{AllocError, Allocation, Allocator};
 use kas::geom::{Quad, Size, Vec2};
 
 fn to_vec2(p: guillotiere::Point) -> Vec2 {

@@ -47,8 +47,7 @@ use kas_macros::autoimpl;
 #[autoimpl(for<T: trait + ?Sized> &'_ mut T, Box<T>)]
 pub trait Tile: Layout {
     /// Get the widget core
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn core(&self) -> &impl WidgetCore
     where
         Self: Sized,
@@ -58,8 +57,7 @@ pub trait Tile: Layout {
     }
 
     /// Get the widget core (mut)
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn core_mut(&mut self) -> &mut impl WidgetCore
     where
         Self: Sized,
@@ -76,8 +74,7 @@ pub trait Tile: Layout {
     }
 
     /// Get the widget configuration status
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn status(&self) -> WidgetStatus {
         unimplemented!() // make rustdoc show that this is a provided method
     }
@@ -290,8 +287,7 @@ pub trait Tile: Layout {
     /// `focus`: the current focus or starting point.
     ///
     /// Do not implement this method directly!
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    #[doc(hidden)]
     fn _nav_next(&self, cx: &EventState, focus: Option<&Id>, advance: NavAdvance) -> Option<Id>;
 }
 

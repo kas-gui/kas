@@ -583,9 +583,12 @@ impl Id {
         self.0.to_nzu64()
     }
 
-    /// Try converting a `u64` to an `Id`, supporting only bit-packed representations
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
+    /// Try converting a bit-packed `u64` to an `Id`
+    ///
+    /// This may be useful for decoding debug data, though it only supports a
+    /// sub-set of `Id` values (those which are not allocated).
+    ///
+    /// Warning: little validation can be done here. Garbage in, garbage out.
     pub fn bits_from_u64(n: u64) -> Option<Self> {
         IntOrPtr::bits_from_u64(n).map(Id)
     }

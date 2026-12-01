@@ -8,14 +8,18 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! Text drawing pipeline
+//! Glyph rastering
+//!
+//! This module contains helpers for glyph allocation, rastering and drawing,
+//! for usage by graphics backends like `kas-wgpu` and `kas-soft`.
 
 use crate::config::SubpixelMode;
 use crate::text::format::{Color, Colors, Decoration, DecorationType, LineStyle};
 use crate::theme::ColorsLinear;
 use kas::cast::{Trunc, traits::*};
 use kas::config::RasterConfig;
-use kas::draw::{AllocError, Allocation, PassId, color::Rgba};
+use kas::draw::alloc::{AllocError, Allocation};
+use kas::draw::{PassId, color::Rgba};
 use kas::geom::{Quad, Vec2};
 use kas_text::fonts::{self, FaceId};
 use kas_text::{Forme, Glyph, GlyphId};

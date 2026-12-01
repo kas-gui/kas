@@ -8,9 +8,9 @@
 use crate::draw::{CustomPipe, DrawPipe, DrawWindow};
 use kas::cast::Cast;
 use kas::draw::color::Rgba;
-use kas::draw::{DrawIface, DrawSharedImpl, WindowCommon};
+use kas::draw::{DrawIface, DrawSharedImpl};
 use kas::geom::Size;
-use kas::runner::{PresentResult, RunError, WindowSurface};
+use kas::runner::graphics::{PresentResult, RunError, WindowCommon, WindowSurface};
 use kas::winit::window::Window;
 use std::time::Instant;
 use wgpu::rwh::HasWindowHandle;
@@ -121,7 +121,7 @@ impl<C: CustomPipe> WindowSurface for Surface<C> {
         &'iface mut self,
         shared: &'iface mut kas::draw::SharedState<Self::Shared>,
     ) -> DrawIface<'iface, Self::Shared> {
-        DrawIface::new(&mut self.draw, shared)
+        DrawSharedImpl::draw_iface(shared, &mut self.draw)
     }
 
     fn common_mut(&mut self) -> &mut WindowCommon {

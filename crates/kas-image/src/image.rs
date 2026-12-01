@@ -10,7 +10,6 @@ use image::{ImageError, ImageReader, RgbaImage};
 use kas::layout::LogicalSize;
 use kas::prelude::*;
 use kas::theme::MarginStyle;
-use kas::util::warn_about_error;
 use std::path::{Path, PathBuf};
 
 #[autoimpl(Debug ignore self.1)]
@@ -149,7 +148,7 @@ mod Image {
                         .map_err(ImageError::IoError)
                         .and_then(|reader| reader.decode())
                         .map(|image| image.into_rgba8())
-                        .inspect_err(|err| warn_about_error("Failed to read image", err))
+                        .inspect_err(|err| log::warn!("Failed to read image: {err}"))
                         .ok();
 
                     SetImage(path, result)
