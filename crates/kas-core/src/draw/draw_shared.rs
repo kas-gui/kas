@@ -16,6 +16,8 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use thiserror::Error;
 
+use super::DrawIface;
+
 /// Identifier for an image allocation
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ImageId(pub(super) NonZeroU32);
@@ -139,6 +141,23 @@ pub trait DrawShared {
 /// This is typically used via [`SharedState`].
 pub trait DrawSharedImpl: Any {
     type Draw: DrawImpl;
+
+    /// Construct a [`DrawIface`]
+    ///
+    /// For usage by graphics backends.
+    fn draw_iface<'iface>(
+        shared: &'iface mut SharedState<Self>,
+        draw: &'iface mut Self::Draw,
+    ) -> DrawIface<'iface, Self>
+    where
+        Self: Sized,
+    {
+        DrawIface {
+            draw,
+            shared,
+            pass: PassId(0),
+        }
+    }
 
     /// Get the maximum 2D texture size
     fn max_texture_dimension_2d(&self) -> u32;

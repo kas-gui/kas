@@ -121,7 +121,7 @@ impl<C: CustomPipe> WindowSurface for Surface<C> {
         &'iface mut self,
         shared: &'iface mut kas::draw::SharedState<Self::Shared>,
     ) -> DrawIface<'iface, Self::Shared> {
-        DrawIface::new(&mut self.draw, shared)
+        DrawSharedImpl::draw_iface(shared, &mut self.draw)
     }
 
     fn common_mut(&mut self) -> &mut WindowCommon {

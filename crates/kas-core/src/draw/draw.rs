@@ -47,25 +47,12 @@ use std::time::Instant;
 /// "reborrows" reference types passed as method arguments, but cannot do so
 /// automatically for structs containing references.)
 pub struct DrawIface<'a, DS: DrawSharedImpl> {
-    draw: &'a mut DS::Draw,
-    shared: &'a mut SharedState<DS>,
-    pass: PassId,
+    pub(super) draw: &'a mut DS::Draw,
+    pub(super) shared: &'a mut SharedState<DS>,
+    pub(super) pass: PassId,
 }
 
 impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
-    /// Construct a new instance
-    ///
-    /// For usage by graphics backends.
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    pub fn new(draw: &'a mut DS::Draw, shared: &'a mut SharedState<DS>) -> Self {
-        DrawIface {
-            draw,
-            shared,
-            pass: PassId(0),
-        }
-    }
-
     /// Attempt to downcast a `&mut dyn Draw` to a concrete [`DrawIface`] object
     ///
     /// Note: Rust does not (yet) support trait-object-downcast: it not possible
