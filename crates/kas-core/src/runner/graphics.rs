@@ -8,10 +8,11 @@
 //! This module exposes interfaces and utilities for use by graphics backend
 //! implementations like `kas-wgpu` and `kas-soft`.
 
+use crate::ActionRedraw;
 use crate::draw::color::Rgba;
-use crate::draw::{DrawIface, DrawSharedImpl, WindowCommon};
+use crate::draw::{DrawIface, DrawSharedImpl, alloc::AnimationState};
 use crate::geom::Size;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use thiserror::Error;
 
 /// Possible run-time errors
@@ -86,6 +87,42 @@ pub trait GraphicsInstance {
     ) -> std::result::Result<Self::Surface, RunError>
     where
         Self: Sized;
+}
+
+/// Per-window "draw" data common to all backends
+#[derive(Debug, Default)]
+pub struct WindowCommon {
+    pub(crate) anim: AnimationState,
+    pub(crate) dur_text: std::time::Duration,
+}
+
+impl WindowCommon {
+    /// Report performance counter: text assembly duration
+    ///
+    /// This may be reported multiple times per frame; the sum is output.
+    pub fn report_dur_text(&mut self, dur: Duration) {
+        self.dur_text += dur;
+    }
+
+    /// Check whether immediate redraw is required, and if so clear it
+    pub(crate) fn immediate_redraw(&mut self) -> Option<ActionRedraw> {
+        match self.anim {
+            AnimationState::None => return None,
+            // AnimationState::Timed(_) => return false,
+            AnimationState::Timed(when) if when > Instant::now() => return None,
+            _ => (),
+        }
+        self.anim = AnimationState::None;
+        Some(ActionRedraw)
+    }
+
+    /// Get the next resume time due to animation
+    pub(crate) fn next_resume(&self) -> Option<Instant> {
+        match self.anim {
+            AnimationState::Timed(when) => Some(when),
+            _ => None,
+        }
+    }
 }
 
 /// Window graphical surface requirements

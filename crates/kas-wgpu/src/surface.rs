@@ -8,9 +8,9 @@
 use crate::draw::{CustomPipe, DrawPipe, DrawWindow};
 use kas::cast::Cast;
 use kas::draw::color::Rgba;
-use kas::draw::{DrawIface, DrawSharedImpl, WindowCommon};
+use kas::draw::{DrawIface, DrawSharedImpl};
 use kas::geom::Size;
-use kas::runner::graphics::{PresentResult, RunError, WindowSurface};
+use kas::runner::graphics::{PresentResult, RunError, WindowCommon, WindowSurface};
 use kas::winit::window::Window;
 use std::time::Instant;
 use wgpu::rwh::HasWindowHandle;

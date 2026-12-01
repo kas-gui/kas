@@ -11,9 +11,8 @@ use std::collections::HashMap;
 
 use kas::autoimpl;
 use kas::cast::{Nearest, traits::*};
-use kas::draw::{
-    AllocError, Allocation, Allocator, ImageFormat, ImageId, PassId, UploadError, color,
-};
+use kas::draw::alloc::{AllocError, Allocation, Allocator};
+use kas::draw::{ImageFormat, ImageId, PassId, UploadError, color};
 use kas::geom::{Coord, Offset, Quad, Rect, Size, Vec2};
 use kas::text::raster::{RenderQueue, Sprite, SpriteAllocator, SpriteType, UnpreparedSprite};
 

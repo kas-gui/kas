@@ -20,7 +20,7 @@ use std::time::Instant;
 
 pub use draw::{Draw, Shared};
 use kas::cast::Cast;
-use kas::draw::{SharedState, WindowCommon, color};
+use kas::draw::{SharedState, color};
 use kas::geom::Size;
 use kas::runner::Error;
 use kas::runner::graphics::*;

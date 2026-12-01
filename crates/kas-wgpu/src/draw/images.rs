@@ -11,7 +11,8 @@ use std::mem::size_of;
 
 use super::{ShaderManager, atlases};
 use kas::cast::{Cast, Conv};
-use kas::draw::{AllocError, Allocation, Allocator, ImageFormat, ImageId, PassId, UploadError};
+use kas::draw::alloc::{AllocError, Allocation, Allocator};
+use kas::draw::{ImageFormat, ImageId, PassId, UploadError};
 use kas::geom::{Quad, Size, Vec2};
 use kas::text::raster::{RenderQueue, Sprite, SpriteAllocator, SpriteType, UnpreparedSprite};
 

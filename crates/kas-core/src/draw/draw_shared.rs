@@ -5,9 +5,9 @@
 
 //! Drawing APIs — shared draw state
 
-use super::{DrawImpl, PassId};
 use crate::ActionRedraw;
 use crate::config::RasterConfig;
+use crate::draw::{DrawImpl, PassId, alloc::AllocError};
 use crate::geom::{Quad, Size, Vec2};
 use crate::text::{Forme, format};
 use crate::theme::ColorsLinear;
@@ -56,11 +56,6 @@ pub enum ImageFormat {
     /// 8-bit unsigned RGBA values (4 bytes per pixel)
     Rgba8,
 }
-
-/// Allocation failed: too large or zero sized
-#[derive(Error, Debug)]
-#[error("failed to allocate: size too large or zero-sized")]
-pub struct AllocError;
 
 /// Upload failed
 #[derive(Error, Debug)]

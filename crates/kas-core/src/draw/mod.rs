@@ -35,111 +35,23 @@
 //! 3.  Rounded or other partially-transparent primitives (e.g. [`DrawRounded::circle`])
 //! 4.  Custom draw routines (`CustomPipe`)
 //! 5.  Text
+//!
+//! [`DrawCx`]: crate::theme::DrawCx
+//! [`DrawCx::draw`]: crate::theme::DrawCx::draw
 
+pub mod alloc;
 pub mod color;
 
 #[allow(clippy::module_inception)] mod draw;
 mod draw_rounded;
 mod draw_shared;
 
-use crate::ActionRedraw;
 use crate::cast::Cast;
-use crate::geom::{Quad, Size};
-#[allow(unused)] use crate::theme::DrawCx;
 
 pub use draw::{Draw, DrawIface, DrawImpl};
 pub use draw_rounded::{DrawRounded, DrawRoundedImpl};
-pub use draw_shared::{AllocError, ImageFormat, ImageHandle, ImageId, UploadError};
 pub use draw_shared::{DrawShared, DrawSharedImpl, SharedState};
-use std::time::{Duration, Instant};
-
-/// An allocation within a texture
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-#[derive(Debug)]
-pub struct Allocation {
-    /// Atlas (texture) number
-    pub atlas: u32,
-    /// Allocation identifier within the atlas
-    pub alloc: u32,
-    /// Origin within the texture
-    ///
-    /// (Integer coordinates, for use when uploading.)
-    pub origin: (u32, u32),
-    /// Texture coordinates (for drawing)
-    pub tex_quad: Quad,
-}
-
-/// Support allocation of sprites within a texture
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub trait Allocator {
-    fn allocate(&mut self, size: Size) -> Result<Allocation, AllocError>;
-    fn deallocate(&mut self, atlas: u32, alloc: u32);
-}
-
-/// Animation status
-#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, PartialOrd, Ord)]
-#[crate::impl_default(AnimationState::None)]
-pub(crate) enum AnimationState {
-    /// No frames are queued
-    None,
-    /// Animation in progress: draw at the next frame time
-    Animate,
-    /// Timed-animation in progress: draw at the given time
-    Timed(Instant),
-}
-
-impl AnimationState {
-    /// Merge two states (take earliest)
-    fn merge_in(&mut self, rhs: AnimationState) {
-        use AnimationState::*;
-        *self = match (*self, rhs) {
-            (Animate, _) | (_, Animate) => Animate,
-            (Timed(t1), Timed(t2)) => Timed(t1.min(t2)),
-            (Timed(t), _) | (_, Timed(t)) => Timed(t),
-            (None, None) => None,
-        }
-    }
-}
-
-/// Per-window "draw" data common to all backends
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-#[derive(Debug, Default)]
-pub struct WindowCommon {
-    pub(crate) anim: AnimationState,
-    pub(crate) dur_text: std::time::Duration,
-}
-
-impl WindowCommon {
-    /// Report performance counter: text assembly duration
-    ///
-    /// This may be reported multiple times per frame; the sum is output.
-    pub fn report_dur_text(&mut self, dur: Duration) {
-        self.dur_text += dur;
-    }
-
-    /// Check whether immediate redraw is required, and if so clear it
-    pub(crate) fn immediate_redraw(&mut self) -> Option<ActionRedraw> {
-        match self.anim {
-            AnimationState::None => return None,
-            // AnimationState::Timed(_) => return false,
-            AnimationState::Timed(when) if when > Instant::now() => return None,
-            _ => (),
-        }
-        self.anim = AnimationState::None;
-        Some(ActionRedraw)
-    }
-
-    /// Get the next resume time due to animation
-    pub(crate) fn next_resume(&self) -> Option<Instant> {
-        match self.anim {
-            AnimationState::Timed(when) => Some(when),
-            _ => None,
-        }
-    }
-}
+pub use draw_shared::{ImageFormat, ImageHandle, ImageId, UploadError};
 
 /// Draw pass identifier
 ///

@@ -5,10 +5,12 @@
 
 //! Drawing APIs — draw interface
 
-use super::{AnimationState, color::Rgba};
 #[allow(unused)] use super::{DrawRounded, DrawRoundedImpl};
-use super::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState, WindowCommon};
+use crate::draw::alloc::AnimationState;
+use crate::draw::color::Rgba;
+use crate::draw::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState};
 use crate::geom::{Offset, Quad, Rect, Vec2};
+use crate::runner::graphics::WindowCommon;
 use crate::text::{Forme, format};
 use crate::theme::ColorsLinear;
 use std::any::Any;
