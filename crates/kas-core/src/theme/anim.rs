@@ -6,7 +6,7 @@
 //! Animation helpers
 
 use crate::Id;
-use crate::draw::DrawImpl;
+use crate::draw::Draw;
 use std::time::{Duration, Instant};
 
 #[derive(Debug)]
@@ -64,7 +64,7 @@ impl AnimState {
     /// Assumption: only one widget may draw a text cursor at any time.
     pub fn text_cursor<D>(&mut self, draw: &mut D, id: &Id, byte: usize) -> bool
     where
-        D: DrawImpl,
+        D: Draw,
     {
         let entry = &mut self.text_cursor;
         let widget = id.to_nzu64().get();
@@ -93,7 +93,7 @@ impl AnimState {
     /// after a state change will linearly transition between these values.
     pub fn fade_bool<D>(&mut self, draw: &mut D, state: bool, last_change: Option<Instant>) -> f32
     where
-        D: DrawImpl,
+        D: Draw,
     {
         if let Some(dur) = last_change.and_then(|inst| self.elapsed(inst))
             && dur < self.c.fade_dur

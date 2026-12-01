@@ -233,7 +233,7 @@ where
         checked: bool,
         last_change: Option<Instant>,
     ) {
-        let anim_fade = 1.0 - self.w.anim.fade_bool(self.draw.draw, checked, last_change);
+        let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
         if anim_fade < 1.0 {
             let inner = inner.shrink(self.w.dims.m_inner as f32);
             let v = inner.size() * (anim_fade / 2.0);
@@ -422,7 +422,7 @@ where
     }
 
     fn radio_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
-        let anim_fade = 1.0 - self.w.anim.fade_bool(self.draw.draw, checked, last_change);
+        let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
 
         let state = InputState::new_all(self.ev, id);
         let outer = Quad::conv(rect);

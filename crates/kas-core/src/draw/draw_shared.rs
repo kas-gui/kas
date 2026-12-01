@@ -91,7 +91,7 @@ pub enum UploadError {
 /// also implemented directly to avoid the need for downcasting.
 pub struct SharedState<DS: DrawSharedImpl> {
     /// The graphics backend's [`DrawSharedImpl`] object
-    pub draw: DS,
+    pub(crate) draw: DS,
 }
 
 impl<DS: DrawSharedImpl> SharedState<DS> {

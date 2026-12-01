@@ -23,7 +23,8 @@ pub trait DrawRounded: Draw {
     /// Note that for rectangular, axis-aligned lines, [`DrawImpl::rect`] should be
     /// preferred.
     fn rounded_line(&mut self, p1: Vec2, p2: Vec2, radius: f32, col: Rgba) {
-        self.draw.rounded_line(self.pass, p1, p2, radius, col);
+        let pass = self.pass();
+        self.draw_mut().rounded_line(pass, p1, p2, radius, col);
     }
 
     /// Draw a circle or oval of uniform colour
@@ -34,7 +35,8 @@ pub trait DrawRounded: Draw {
     /// outer radius: a value of `0.0` will result in the whole shape being
     /// painted, while `1.0` will result in a zero-width line on the outer edge.
     fn circle(&mut self, rect: Quad, inner_radius: f32, col: Rgba) {
-        self.draw.circle(self.pass, rect, inner_radius, col);
+        let pass = self.pass();
+        self.draw_mut().circle(pass, rect, inner_radius, col);
     }
 
     /// Draw a circle or oval with two colours
@@ -47,7 +49,8 @@ pub trait DrawRounded: Draw {
     /// Note: this is drawn *before* other drawables, allowing it to be used
     /// for shadows without masking.
     fn circle_2col(&mut self, rect: Quad, col1: Rgba, col2: Rgba) {
-        self.draw.circle_2col(self.pass, rect, col1, col2);
+        let pass = self.pass();
+        self.draw_mut().circle_2col(pass, rect, col1, col2);
     }
 
     /// Draw a quarter circle or oval with uniform colour
@@ -59,7 +62,9 @@ pub trait DrawRounded: Draw {
     /// outer radius: a value of `0.0` will result in the whole shape being
     /// painted, while `1.0` will result in a zero-width line on the outer edge.
     fn quarter_circle(&mut self, m: Vec2, o: Vec2, inner_radius: f32, col: Rgba) {
-        self.draw.quarter_circle(self.pass, m, o, inner_radius, col);
+        let pass = self.pass();
+        self.draw_mut()
+            .quarter_circle(pass, m, o, inner_radius, col);
     }
 
     /// Draw a rectangle with rounded corners
@@ -75,8 +80,9 @@ pub trait DrawRounded: Draw {
     /// `corner_radius` is the radius of the circle used to round off each
     /// corner, horizontally and vertically, in pixels.
     fn rounded_rect_2(&mut self, rect: Quad, corner_radius: Vec2, col: Rgba) {
-        self.draw
-            .rounded_rect_2(self.pass, rect, corner_radius, col);
+        let pass = self.pass();
+        self.draw_mut()
+            .rounded_rect_2(pass, rect, corner_radius, col);
     }
 
     /// Draw a frame with rounded corners and uniform colour
@@ -91,8 +97,9 @@ pub trait DrawRounded: Draw {
     /// When `inner_radius > 0`, the frame will be visually thinner than the
     /// allocated area.
     fn rounded_frame(&mut self, outer: Quad, inner: Quad, inner_radius: f32, col: Rgba) {
-        self.draw
-            .rounded_frame(self.pass, outer, inner, inner_radius, col);
+        let pass = self.pass();
+        self.draw_mut()
+            .rounded_frame(pass, outer, inner, inner_radius, col);
     }
 
     /// Draw a frame with rounded corners with two colours
@@ -103,8 +110,9 @@ pub trait DrawRounded: Draw {
     /// Note: this is drawn *before* other drawables, allowing it to be used
     /// for shadows without masking.
     fn rounded_frame_2col(&mut self, outer: Quad, inner: Quad, c1: Rgba, c2: Rgba) {
-        self.draw
-            .rounded_frame_2col(self.pass, outer, inner, c1, c2);
+        let pass = self.pass();
+        self.draw_mut()
+            .rounded_frame_2col(pass, outer, inner, c1, c2);
     }
 }
 

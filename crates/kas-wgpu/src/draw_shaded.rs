@@ -25,14 +25,16 @@ pub trait DrawShaded {
     ///
     /// For shading purposes, the mid-point is considered the inner edge.
     fn shaded_square(&mut self, rect: Quad, norm: (f32, f32), col: Rgba) {
-        self.draw.shaded_square(self.pass, rect, norm, col);
+        let pass = self.pass();
+        self.draw_mut().shaded_square(pass, rect, norm, col);
     }
 
     /// Add a shaded circle to the draw buffer
     ///
     /// For shading purposes, the mid-point is considered the inner edge.
     fn shaded_circle(&mut self, rect: Quad, norm: (f32, f32), col: Rgba) {
-        self.draw.shaded_circle(self.pass, rect, norm, col);
+        let pass = self.pass();
+        self.draw_mut().shaded_circle(pass, rect, norm, col);
     }
 
     /// Add a shaded frame with square corners to the draw buffer
@@ -44,14 +46,16 @@ pub trait DrawShaded {
         outer_col: Rgba,
         inner_col: Rgba,
     ) {
-        self.draw
-            .shaded_square_frame(self.pass, outer, inner, norm, outer_col, inner_col);
+        let pass = self.pass();
+        self.draw_mut()
+            .shaded_square_frame(pass, outer, inner, norm, outer_col, inner_col);
     }
 
     /// Add a shaded frame with rounded corners to the draw buffer
     fn shaded_round_frame(&mut self, outer: Quad, inner: Quad, norm: (f32, f32), col: Rgba) {
-        self.draw
-            .shaded_round_frame(self.pass, outer, inner, norm, col);
+        let pass = self.pass();
+        self.draw_mut()
+            .shaded_round_frame(pass, outer, inner, norm, col);
     }
 }
 
