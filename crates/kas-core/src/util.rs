@@ -7,7 +7,7 @@
 
 use crate::geom::Coord;
 use crate::{ChildIndices, Id, Tile, TileExt, autoimpl};
-use std::{error::Error, fmt, path::Path};
+use std::fmt;
 
 enum IdentifyContents<'a> {
     Simple(&'a Id),
@@ -263,23 +263,4 @@ impl<T: PartialEq> UndoStack<T> {
         self.head = j;
         Some(&self.states[j - 1])
     }
-}
-
-/// Log a warning regarding an error message
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub fn warn_about_error(msg: &str, mut error: &dyn Error) {
-    log::warn!("{msg}: {error}");
-    while let Some(source) = error.source() {
-        log::warn!("Source: {source}");
-        error = source;
-    }
-}
-
-/// Log a warning regarding an error message with a path
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub fn warn_about_error_with_path(msg: &str, error: &dyn Error, path: &Path) {
-    warn_about_error(msg, error);
-    log::warn!("Path: {}", path.display());
 }
