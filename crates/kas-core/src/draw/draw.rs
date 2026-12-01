@@ -63,7 +63,7 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
     /// [`clock.rs`](https://github.com/kas-gui/kas/blob/master/examples/clock.rs).
     pub fn downcast_from(obj: &'a mut dyn Draw) -> Option<Self> {
         let pass = obj.pass();
-        let (draw, shared) = obj.get_fields_as_any_mut();
+        let (draw, shared) = obj.fields_as_any_mut();
         let draw = draw.downcast_mut()?;
         let shared = shared.downcast_mut()?;
         Some(DrawIface { draw, shared, pass })
@@ -141,9 +141,6 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
 
 /// Basic draw interface for [`DrawIface`]
 ///
-/// Most methods draw some feature. Exceptions are those starting with `get_`
-/// and [`Self::new_dyn_pass`].
-///
 /// Additional draw routines are available through extension traits, depending
 /// on the graphics backend. Since Rust does not (yet) support trait-object-downcast,
 /// accessing these requires reconstruction of the implementing type via
@@ -183,7 +180,7 @@ pub trait Draw {
     /// Cast fields to [`Any`] references
     #[doc(hidden)]
     #[inline]
-    fn get_fields_as_any_mut(&mut self) -> (&mut dyn Any, &mut dyn Any) {
+    fn fields_as_any_mut(&mut self) -> (&mut dyn Any, &mut dyn Any) {
         (self.draw, self.shared)
     }
 
@@ -325,7 +322,7 @@ pub trait Draw {
 /// Draw operations take place over multiple render passes, identified by a
 /// handle of type [`PassId`]. In general the user only needs to pass this value
 /// into methods as required. [`DrawImpl::new_pass`] creates a new [`PassId`].
-pub trait DrawImpl: Any {
+pub trait DrawImpl: Any + Sized {
     /// Access common data
     fn common_mut(&mut self) -> &mut WindowCommon;
 

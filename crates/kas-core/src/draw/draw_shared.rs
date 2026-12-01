@@ -139,7 +139,7 @@ pub trait DrawShared {
 /// Implementation target for [`DrawShared`]
 ///
 /// This is typically used via [`SharedState`].
-pub trait DrawSharedImpl: Any {
+pub trait DrawSharedImpl: Any + Sized {
     type Draw: DrawImpl;
 
     /// Construct a [`DrawIface`]
@@ -148,10 +148,7 @@ pub trait DrawSharedImpl: Any {
     fn draw_iface<'iface>(
         shared: &'iface mut SharedState<Self>,
         draw: &'iface mut Self::Draw,
-    ) -> DrawIface<'iface, Self>
-    where
-        Self: Sized,
-    {
+    ) -> DrawIface<'iface, Self> {
         DrawIface {
             draw,
             shared,
