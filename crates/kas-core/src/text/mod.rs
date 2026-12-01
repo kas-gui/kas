@@ -17,9 +17,6 @@ pub use kas_text::{
 
 pub mod format;
 mod forme;
-/// Glyph rastering
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
 pub mod raster;
 mod selection;
 mod string;

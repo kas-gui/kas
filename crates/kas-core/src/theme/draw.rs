@@ -398,6 +398,9 @@ impl<'a> DrawCx<'a> {
 
 /// Theme drawing implementation
 ///
+/// This is a low-level trait implemented by themes, for example
+/// [`SimpleTheme`](super::SimpleTheme) and [`FlatTheme`](super::FlatTheme).
+///
 /// # Theme extension
 ///
 /// Most themes will not want to implement *everything*, but rather derive
