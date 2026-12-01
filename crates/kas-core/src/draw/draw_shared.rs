@@ -18,7 +18,7 @@ use thiserror::Error;
 
 /// Identifier for an image allocation
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ImageId(NonZeroU32);
+pub struct ImageId(pub(super) NonZeroU32);
 
 /// Handle for an image
 ///
@@ -32,21 +32,6 @@ impl ImageHandle {
     #[inline]
     pub fn id(&self) -> ImageId {
         self.0
-    }
-}
-
-impl ImageId {
-    /// Construct a new identifier from `u32` value not equal to 0
-    #[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-    #[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-    #[inline]
-    pub const fn try_new(n: u32) -> Option<Self> {
-        // We can't use ? or .map in a const fn so do it the tedious way:
-        if let Some(nz) = NonZeroU32::new(n) {
-            Some(ImageId(nz))
-        } else {
-            None
-        }
     }
 }
 

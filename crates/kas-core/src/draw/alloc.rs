@@ -8,8 +8,16 @@
 //! This module exposes interfaces and utilities for use by graphics backend
 //! implementations like `kas-wgpu` and `kas-soft`.
 
+use crate::draw::ImageId;
 use crate::geom::{Quad, Size};
+use std::num::NonZeroU32;
 use std::time::Instant;
+
+/// Construct a new [`ImageId`] from a non-zero `u32` value
+#[inline]
+pub const fn image_id(nz: NonZeroU32) -> ImageId {
+    ImageId(nz)
+}
 
 /// Allocation failed: too large or zero sized
 #[derive(thiserror::Error, Debug)]

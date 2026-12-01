@@ -8,10 +8,11 @@
 use kas::draw::color::Rgba;
 use std::collections::HashMap;
 use std::mem::size_of;
+use std::num::NonZeroU32;
 
 use super::{ShaderManager, atlases};
 use kas::cast::{Cast, Conv};
-use kas::draw::alloc::{AllocError, Allocation, Allocator};
+use kas::draw::alloc::{AllocError, Allocation, Allocator, image_id};
 use kas::draw::{ImageFormat, ImageId, PassId, UploadError};
 use kas::geom::{Quad, Size, Vec2};
 use kas::text::raster::{RenderQueue, Sprite, SpriteAllocator, SpriteType, UnpreparedSprite};
@@ -227,7 +228,7 @@ impl Images {
     fn next_image_id(&mut self) -> ImageId {
         let n = self.last_image_n.wrapping_add(1);
         self.last_image_n = n;
-        ImageId::try_new(n).expect("exhausted image IDs")
+        image_id(NonZeroU32::new(n).expect("exhausted image IDs"))
     }
 
     /// Allocate an image
