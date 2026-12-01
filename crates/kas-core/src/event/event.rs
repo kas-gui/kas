@@ -85,6 +85,9 @@ pub enum Ime<'a> {
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event<'a> {
+    /// Not an event
+    #[doc(hidden)]
+    None,
     /// Command input
     ///
     /// A generic "command". The source is often but not always a key press.
@@ -332,6 +335,7 @@ impl<'a> Event<'a> {
     pub fn pass_when_disabled(&self) -> bool {
         use Event::*;
         match self {
+            None => true,
             Command(_, _) => false,
             Key(_, _) | Scroll(_) => false,
             PointerMove { .. } | PressStart(_) => false,
@@ -362,6 +366,8 @@ impl<'a> Event<'a> {
     pub fn is_reusable(&self) -> bool {
         use Event::*;
         match self {
+            None => false,
+
             // Events sent to navigation focus given some code,
             // otherwise sent to a specific target.
             Command(_, code) => code.is_some(),
