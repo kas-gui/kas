@@ -7,6 +7,7 @@
 
 mod common;
 mod event_loop;
+pub mod graphics;
 mod runner;
 mod shared;
 mod window;
@@ -21,12 +22,9 @@ use std::fmt::Debug;
 pub use window::Window;
 pub(crate) use window::WindowDataErased;
 
-pub use common::{Error, Platform, Result};
+#[doc(inline)] pub use common::{Error, Platform, Result};
+#[doc(inline)]
 pub use runner::{ClosedError, PreLaunchState, Proxy};
-
-#[cfg_attr(not(feature = "internal_doc"), doc(hidden))]
-#[cfg_attr(docsrs, doc(cfg(internal_doc)))]
-pub use common::{GraphicsFeatures, GraphicsInstance, PresentResult, RunError, WindowSurface};
 
 /// A type-erased message stack
 ///

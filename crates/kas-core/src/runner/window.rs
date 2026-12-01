@@ -5,9 +5,6 @@
 
 //! Window types
 
-use super::common::{RunError, WindowSurface};
-use super::shared::Shared;
-use super::{AppData, GraphicsInstance, Platform};
 use crate::action::WindowActions;
 use crate::cast::Cast;
 use crate::config::{Config, WindowConfig};
@@ -17,7 +14,9 @@ use crate::event::{ConfigCx, EventState, InputEvent};
 use crate::geom::{Coord, Offset, Rect, Size};
 use crate::layout::SolveCache;
 use crate::messages::Erased;
-use crate::runner::PresentResult;
+use crate::runner::graphics::{GraphicsInstance, PresentResult, RunError, WindowSurface};
+use crate::runner::shared::Shared;
+use crate::runner::{AppData, Platform};
 use crate::theme::{DrawCx, SizeCx, Theme, ThemeDraw, dimensions};
 use crate::window::{
     Decorations, PopupDescriptor, Properties, WindowErased, WindowId, WindowWidget,

@@ -5,9 +5,10 @@
 
 //! [`Runner`] and supporting elements
 
-use super::{AppData, GraphicsInstance, Platform, ProxyAction, Result, Shared};
 use crate::config::{Config, ConfigFactory};
 #[allow(unused)] use crate::event::ConfigCx;
+use crate::runner::graphics::GraphicsInstance;
+use crate::runner::{AppData, Platform, ProxyAction, Result, Shared};
 use crate::theme::Theme;
 use crate::window::{WindowId, WindowIdFactory};
 use std::cell::RefCell;

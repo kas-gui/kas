@@ -10,7 +10,7 @@ use kas::cast::Cast;
 use kas::draw::color::Rgba;
 use kas::draw::{DrawIface, DrawSharedImpl, WindowCommon};
 use kas::geom::Size;
-use kas::runner::{PresentResult, RunError, WindowSurface};
+use kas::runner::graphics::{PresentResult, RunError, WindowSurface};
 use kas::winit::window::Window;
 use std::time::Instant;
 use wgpu::rwh::HasWindowHandle;

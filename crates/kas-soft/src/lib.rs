@@ -22,9 +22,8 @@ pub use draw::{Draw, Shared};
 use kas::cast::Cast;
 use kas::draw::{SharedState, WindowCommon, color};
 use kas::geom::Size;
-use kas::runner::{
-    Error, GraphicsFeatures, GraphicsInstance, PresentResult, RunError, WindowSurface,
-};
+use kas::runner::Error;
+use kas::runner::graphics::*;
 use kas::winit::event_loop::OwnedDisplayHandle;
 use kas::winit::window::Window;
 use softbuffer::Context;

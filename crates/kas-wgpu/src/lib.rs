@@ -25,7 +25,7 @@ mod shaded_theme;
 mod surface;
 
 use crate::draw::{CustomPipeBuilder, DrawPipe};
-use kas::runner::{self, RunError};
+use kas::runner::graphics::{GraphicsFeatures, GraphicsInstance, RunError};
 
 pub use draw_shaded::{DrawShaded, DrawShadedImpl};
 pub use options::Options;
@@ -65,7 +65,7 @@ impl<CB: CustomPipeBuilder> Instance<CB> {
     }
 }
 
-impl<CB: CustomPipeBuilder> runner::GraphicsInstance for Instance<CB> {
+impl<CB: CustomPipeBuilder> GraphicsInstance for Instance<CB> {
     type Shared = DrawPipe<CB::Pipe>;
 
     type Surface = surface::Surface<CB::Pipe>;
@@ -73,7 +73,7 @@ impl<CB: CustomPipeBuilder> runner::GraphicsInstance for Instance<CB> {
     fn new_shared(
         &mut self,
         surface: Option<&Self::Surface>,
-        features: runner::GraphicsFeatures,
+        features: GraphicsFeatures,
     ) -> Result<Self::Shared, RunError> {
         DrawPipe::new(
             &self.instance,

@@ -18,7 +18,7 @@ use kas::config::RasterConfig;
 use kas::draw::color::Rgba;
 use kas::draw::*;
 use kas::geom::{Quad, Size, Vec2};
-use kas::runner::{GraphicsFeatures, RunError};
+use kas::runner::graphics::{GraphicsFeatures, RunError};
 use kas::text;
 
 impl<C: CustomPipe> DrawPipe<C> {
