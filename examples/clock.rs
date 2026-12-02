@@ -52,10 +52,10 @@ mod Clock {
             self.core.set_rect(Rect { pos, size });
 
             let text_size = Size(size.0, size.1 / 4);
-            let text_height = text_size.1 as f32;
+            let font_size = text_size.1 as f32;
 
-            self.date.set_font_size(text_height * 0.5);
-            self.time.set_font_size(text_height * 0.7);
+            self.date.set_scaled_font_size(font_size * 0.5);
+            self.time.set_scaled_font_size(font_size * 0.7);
 
             let time_pos = pos + Offset(0, size.1 * 5 / 8);
             let date_pos = pos + Offset(0, size.1 / 8);

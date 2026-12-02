@@ -9,6 +9,7 @@ use super::{EventConfig, EventConfigMsg, EventWindowConfig};
 use super::{FontConfig, FontConfigMsg, ThemeConfig, ThemeConfigMsg};
 use crate::ConfigAction;
 use crate::config::Shortcuts;
+use crate::text::fonts;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 use std::cell::{Ref, RefCell};
@@ -180,15 +181,11 @@ impl WindowConfig {
 
     /// Set standard font size
     ///
-    /// Units: logical (unscaled) pixels per Em.
-    ///
-    /// To convert to Points, multiply by three quarters.
-    ///
     /// NOTE: this is currently the only supported run-time update to font configuration.
-    pub fn set_font_size(&self, pt_size: f32) -> ConfigAction {
+    pub fn set_font_size(&self, size: fonts::PxSize) -> ConfigAction {
         if let Ok(mut c) = self.config.try_borrow_mut() {
             c.is_dirty = true;
-            c.font.set_size(pt_size)
+            c.font.set_size(size)
         } else {
             ConfigAction::empty()
         }

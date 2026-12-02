@@ -29,7 +29,7 @@ fn main() -> kas::runner::Result<()> {
     env_logger::init();
 
     let mut app = kas::runner::Runner::new(())?;
-    let _ = app.config_mut().font.set_size(24.0);
+    let _ = app.config_mut().font.set_size(PxSize::from_px(24.0));
     app.with(counter(), "Counter", Properties::dialog_defaults())
         .run()
 }

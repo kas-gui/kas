@@ -7,9 +7,10 @@
 
 use crate::Layout;
 use crate::cast::{Cast, CastTo, Ceil};
+use crate::event::EventState;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules, Stretch};
-use crate::text::fonts::FontSelector;
+use crate::text::fonts::{FontSelector, PxSize};
 use crate::text::format::FontToken;
 use crate::text::*;
 use crate::theme::{DrawCx, SizeCx, TextClass};
@@ -22,9 +23,10 @@ use std::num::NonZeroUsize;
 /// -   A [`FontSelector`]
 /// -   Type-setting configuration. Values have reasonable defaults:
 ///     -   The font is derived from the [`TextClass`] by [`Self::configure`],
-///         otherwise using [`FontSelector::default()`].
+///         otherwise using default settings.
 ///     -   The font size is derived from the [`TextClass`] by
-///         [`Self::configure`], otherwise using a default size of 16px.
+///         [`Self::configure`]; in other cases it is required to call
+///         [`Self::set_font_size`] or [`Self::set_scaled_font_size`].
 ///     -   Default text direction and alignment is inferred from the text.
 ///
 /// This struct tracks the
@@ -224,6 +226,23 @@ impl ConfiguredForme {
         self.dpem
     }
 
+    /// Set the font size
+    ///
+    /// Typically, [`Self::configure`] is called to set the font size from
+    /// the [`TextClass`] and configuration. This method sets the font size
+    /// directly.
+    ///
+    /// Note that effect tokens may further affect the font size.
+    ///
+    /// It is necessary to [`prepare`] the text after calling this.
+    ///
+    /// [`prepare`]: super::Text::prepare
+    #[inline]
+    pub fn set_font_size(&mut self, cx: &EventState, size: PxSize) {
+        let dpem = size.as_dpem(cx.config.scale_factor());
+        self.set_scaled_font_size(dpem);
+    }
+
     /// Set the font size (pixels)
     ///
     /// Typically, [`Self::configure`] is called to set the font size from
@@ -240,21 +259,11 @@ impl ConfiguredForme {
     ///
     /// [`prepare`]: super::Text::prepare
     #[inline]
-    pub fn set_font_size(&mut self, dpem: f32) {
+    pub fn set_scaled_font_size(&mut self, dpem: f32) {
         if dpem != self.dpem {
             self.dpem = dpem;
             self.set_max_status(Status::Empty);
         }
-    }
-
-    /// Set font size
-    ///
-    /// This is an alternative to [`Self::set_font_size`]. It is assumed
-    /// that 72 Points = 1 Inch and the base screen resolution is 96 DPI.
-    /// (Note: MacOS uses a different definition where 1 Point = 1 Pixel.)
-    #[inline]
-    pub fn set_font_size_pt(&mut self, pt_size: f32, scale_factor: f32) {
-        self.set_font_size(pt_size * scale_factor * (96.0 / 72.0));
     }
 
     /// Get the base text direction
