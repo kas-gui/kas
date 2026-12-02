@@ -277,7 +277,7 @@ impl State {
     ) {
         use ab_glyph::Font;
 
-        let face_store = fonts::library().get_face_store(face_id);
+        let face_store = fonts::library().get_face(face_id);
 
         for glyph in glyphs {
             let desc = SpriteDescriptor::new(&self.config, face_id, glyph, dpem);
@@ -286,15 +286,18 @@ impl State {
             }
 
             let (mut x, y) = desc.fractional_position(&self.config);
-            if self.sb_align && desc.dpem(&self.config) >= self.config.subpixel_threshold {
-                let sf = face_store.face_ref().scale_by_dpem(dpem);
+            if self.sb_align && desc.dpem() >= self.config.subpixel_threshold {
+                let sf = face_store.scale_by_dpem(dpem);
                 x -= sf.h_side_bearing(glyph.id);
             }
 
             let font = face_store.ab_glyph();
             let scale = dpem * font.height_unscaled() / font.units_per_em().unwrap();
+            let Ok(id) = u16::try_from(glyph.id.to_u32()) else {
+                continue;
+            };
             let glyph = ab_glyph::Glyph {
-                id: ab_glyph::GlyphId(glyph.id.0),
+                id: ab_glyph::GlyphId(id),
                 scale: scale.into(),
                 position: ab_glyph::point(x, y),
             };
@@ -307,7 +310,7 @@ impl State {
             let bounds = outline.px_bounds();
             let offset: (i32, i32) = (bounds.min.x.cast_to(Trunc), bounds.min.y.cast_to(Trunc));
             let size = bounds.max - bounds.min;
-            let size = (u32::conv_to(Trunc, size.x), u32::conv_trunc(size.y));
+            let size = (u32::conv_to(Trunc, size.x), u32::conv_to(Trunc, size.y));
             if size.0 == 0 || size.1 == 0 {
                 // Ignore this common error
                 self.glyphs.insert(desc, Sprite::default());
@@ -320,7 +323,7 @@ impl State {
                 data[usize::conv((y * size.0) + x)] = (c * 256.0) as u8;
             });
 
-            let Ok(alloc) = allocator.alloc_a(size) else {
+            let Ok(alloc) = allocator.alloc_mask(size) else {
                 log::warn!("raster_glyphs failed: unable to allocate");
                 self.glyphs.insert(desc, Sprite::default());
                 continue;
@@ -328,7 +331,7 @@ impl State {
 
             self.prepare.push(UnpreparedSprite {
                 atlas: alloc.atlas,
-                color: false,
+                ty: SpriteType::Mask,
                 origin: alloc.origin,
                 size,
                 data,
@@ -336,8 +339,7 @@ impl State {
 
             self.glyphs.insert(desc, Sprite {
                 atlas: alloc.atlas,
-                color: false,
-                valid: true,
+                ty: Some(SpriteType::Mask),
                 size: Vec2(size.0.cast(), size.1.cast()),
                 offset: Vec2(offset.0.cast(), offset.1.cast()),
                 tex_quad: alloc.tex_quad,
