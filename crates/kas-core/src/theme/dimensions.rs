@@ -18,6 +18,7 @@ use crate::config::WindowConfig;
 use crate::dir::{Direction, Directional};
 use crate::geom::{Rect, Size, Vec2};
 use crate::layout::{AlignPair, FrameRules, Margins, SizeRules, Stretch};
+use crate::text::fonts;
 
 crate::impl_scope! {
     /// Parameterisation of [`Scaled`]
@@ -90,8 +91,8 @@ crate::impl_scope! {
 pub struct Scaled {
     /// Scale factor
     pub scale: f32,
-    base_dpem: f32,
-    class_dpem: LinearMap<TextClass, f32>,
+    font_size: fonts::Size,
+    class_size: LinearMap<TextClass, fonts::Size>,
     pub mark_line: f32,
     pub diagonal_mark_line: f32,
     pub min_line_len_em: f32,
@@ -132,8 +133,8 @@ impl Scaled {
 
         Scaled {
             scale,
-            base_dpem: font.base_dpem(scale),
-            class_dpem: font.non_default_dpem(scale).collect(),
+            font_size: font.font_size(scale),
+            class_size: font.non_default_size(scale).collect(),
             mark_line,
             diagonal_mark_line: mark_line / f32::sqrt(2.0),
             min_line_len_em: 8.0,
@@ -184,7 +185,7 @@ impl Window {
     pub fn update(&mut self, dims: &Unscaled, config: &WindowConfig) -> Option<ActionResize> {
         let old_dims = self.dims.clone();
         self.dims = Scaled::new(dims, config);
-        (old_dims.scale != self.dims.scale || old_dims.base_dpem != self.dims.base_dpem)
+        (old_dims.scale != self.dims.scale || old_dims.font_size != self.dims.font_size)
             .then_some(ActionResize)
     }
 
@@ -194,19 +195,17 @@ impl Window {
     }
 
     /// Get the default font size for `class`
-    ///
-    /// Units are physical pixels per Em.
-    pub fn dpem(&self, class: TextClass) -> f32 {
+    pub fn font_size(&self, class: TextClass) -> fonts::Size {
         self.dims
-            .class_dpem
+            .class_size
             .get(&class)
             .cloned()
-            .unwrap_or(self.dims.base_dpem)
+            .unwrap_or(self.dims.font_size)
     }
 
     /// Get the `(min, ideal)` line length for text which wraps
-    pub fn wrapped_line_len(&self, _: TextClass, dpem: f32) -> (i32, i32) {
-        let min: i32 = (self.dims.min_line_len_em * dpem).cast_to(Nearest);
+    pub fn wrapped_line_len(&self, _: TextClass, size: fonts::Size) -> (i32, i32) {
+        let min: i32 = (size.dpem() * self.dims.min_line_len_em).cast_to(Nearest);
         (min, 2 * min)
     }
 
@@ -224,7 +223,7 @@ impl Window {
         } else {
             self.dims.min_line_len_em
         };
-        (self.dpem(class) * factor).cast_to(Ceil)
+        (self.font_size(class).dpem() * factor).cast_to(Ceil)
     }
 
     /// The length of the grip (draggable handle) on a scroll bar or slider
@@ -248,7 +247,9 @@ impl Window {
             MarginStyle::Huge => Margins::splat(self.dims.m_huge),
             MarginStyle::Text => Margins::hv_splat(self.dims.m_text),
             MarginStyle::Px(px) => Margins::splat(u16::conv_to(Nearest, px * self.dims.scale)),
-            MarginStyle::Em(em) => Margins::splat(u16::conv_to(Nearest, em * self.dims.base_dpem)),
+            MarginStyle::Em(em) => {
+                Margins::splat(u16::conv_to(Nearest, em * self.dims.font_size.dpem()))
+            }
         }
     }
 

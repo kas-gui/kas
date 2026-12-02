@@ -10,7 +10,7 @@ use crate::cast::{Cast, CastTo, Ceil};
 use crate::event::EventState;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules, Stretch};
-use crate::text::fonts::{FontSelector, PxSize};
+use crate::text::fonts::{FontSelector, PxSize, Size};
 use crate::text::format::FontToken;
 use crate::text::*;
 use crate::theme::{DrawCx, SizeCx, TextClass};
@@ -35,7 +35,7 @@ use std::num::NonZeroUsize;
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
     font: FontSelector,
-    dpem: f32,
+    size: Size,
     class: TextClass,
     wrap: bool,
     /// Alignment (`horiz`, `vert`)
@@ -122,7 +122,7 @@ impl ConfiguredForme {
     pub fn new(wrap: bool) -> Self {
         ConfiguredForme {
             font: FontSelector::default(),
-            dpem: 16.0,
+            size: Size::from_dpem(f32::NAN),
             class: TextClass::Standard,
             wrap,
             align: Default::default(),
@@ -140,7 +140,7 @@ impl ConfiguredForme {
         self
     }
 
-    /// Set the font and font size (dpem) according to configuration
+    /// Set the font selector and size according to configuration
     ///
     /// Font selection depends on the [`TextClass`], [theme configuration] and
     /// the loaded [fonts][crate::text::fonts]. Font size depends on the
@@ -153,10 +153,10 @@ impl ConfiguredForme {
     /// [theme configuration]: crate::config::ThemeConfig
     pub fn configure(&mut self, cx: &SizeCx) {
         let font = cx.config().font().get_font_selector(self.class);
-        let dpem = cx.dpem(self.class);
-        if font != self.font || dpem != self.dpem {
+        let size = cx.font_size(self.class);
+        if font != self.font || size != self.size {
             self.font = font;
-            self.dpem = dpem;
+            self.size = size;
             self.set_max_status(Status::Empty);
         }
     }
@@ -220,10 +220,10 @@ impl ConfiguredForme {
         }
     }
 
-    /// Get the font size (pixels)
+    /// Get the font size
     #[inline]
-    pub fn font_size(&self) -> f32 {
-        self.dpem
+    pub fn font_size(&self) -> Size {
+        self.size
     }
 
     /// Set the font size
@@ -239,11 +239,11 @@ impl ConfiguredForme {
     /// [`prepare`]: super::Text::prepare
     #[inline]
     pub fn set_font_size(&mut self, cx: &EventState, size: PxSize) {
-        let dpem = size.as_dpem(cx.config.scale_factor());
-        self.set_scaled_font_size(dpem);
+        let size = size.scale_by(cx.config.scale_factor());
+        self.set_scaled_font_size(size);
     }
 
-    /// Set the font size (pixels)
+    /// Set the font size (pre-scaled)
     ///
     /// Typically, [`Self::configure`] is called to set the font size from
     /// the [`TextClass`] and configuration. This method sets the font size
@@ -251,17 +251,13 @@ impl ConfiguredForme {
     ///
     /// Note that effect tokens may further affect the font size.
     ///
-    /// To calculate this from text size in Points, use `dpem = dpp * pt_size`
-    /// where the dots-per-point is usually `dpp = scale_factor * 96.0 / 72.0`
-    /// on PC platforms, or `dpp = 1` on MacOS (or 2 for retina displays).
-    ///
     /// It is necessary to [`prepare`] the text after calling this.
     ///
     /// [`prepare`]: super::Text::prepare
     #[inline]
-    pub fn set_scaled_font_size(&mut self, dpem: f32) {
-        if dpem != self.dpem {
-            self.dpem = dpem;
+    pub fn set_scaled_font_size(&mut self, size: Size) {
+        if size != self.size {
+            self.size = size;
             self.set_max_status(Status::Empty);
         }
     }
@@ -372,11 +368,11 @@ impl ConfiguredForme {
     /// # Example
     ///
     /// ```rust
-    /// # use kas_core::text::{ConfiguredForme, format::FontToken};
+    /// # use kas_core::text::{ConfiguredForme, format::FontToken, fonts};
     /// let mut forme = ConfiguredForme::new(true);
     /// forme.prepare_runs("Hello world", std::iter::once(FontToken {
     ///     start: 0,
-    ///     dpem: 16.0,
+    ///     size: fonts::Size::from_dpem(16.0),
     ///     font: Default::default(),
     /// }));
     /// forme.prepare_wrap();

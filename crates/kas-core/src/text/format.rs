@@ -8,11 +8,11 @@
 use std::num::NonZeroU32;
 use std::ops::Range;
 
-use super::fonts::FontSelector;
 use crate::data_transfer::{DataTransferSend, PlainUtf8Transfer};
 use crate::draw::color::{Rgba, Rgba8Srgb};
 use crate::theme::ColorsLinear;
 pub use kas_text::FontToken;
+use kas_text::fonts::{FontSelector, Size};
 
 #[cfg(feature = "markdown")] mod markdown;
 #[cfg(feature = "markdown")] pub use markdown::Markdown;
@@ -174,18 +174,18 @@ pub trait FormattableText: std::cmp::PartialEq {
     /// These tokens are used to select the font and font size.
     /// Each text object has a configured
     /// [font size][super::ConfiguredForme::set_font_size] and [`FontSelector`]; these
-    /// values are passed as a reference (`dpem` and `font`).
+    /// values are passed as a reference (`size` and `font`).
     ///
     /// The iterator is expected to yield a stream of tokens such that
     /// [`FontToken::start`] values are strictly increasing, less than
     /// `self.as_str().len()` and at `char` boundaries (i.e. an index value
     /// returned by [`str::char_indices`]. In case the returned iterator is
     /// empty or the first [`FontToken::start`] value is greater than zero the
-    /// reference `dpem` and `font` values are used.
+    /// reference `size` and `font` values are used.
     ///
     /// Any changes to the result of this method require full re-preparation of
     /// text since this affects run breaking and font resolution.
-    fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken>;
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken>;
 
     /// Return the sequence of color effect tokens
     ///
@@ -244,9 +244,9 @@ impl FormattableText for str {
     }
 
     #[inline]
-    fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken> {
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
         let start = 0;
-        std::iter::once(FontToken { start, dpem, font })
+        std::iter::once(FontToken { start, size, font })
     }
 }
 
@@ -257,9 +257,9 @@ impl FormattableText for String {
     }
 
     #[inline]
-    fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken> {
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
         let start = 0;
-        std::iter::once(FontToken { start, dpem, font })
+        std::iter::once(FontToken { start, size, font })
     }
 }
 
@@ -268,8 +268,8 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
         F::as_str(self)
     }
 
-    fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken> {
-        F::font_tokens(self, dpem, font)
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
+        F::font_tokens(self, size, font)
     }
 
     fn color_tokens(&self) -> &[(u32, Colors)] {

@@ -21,7 +21,7 @@ use kas::draw::color::Rgba;
 use kas::event::TimerId;
 use kas::geom::{Quad, Vec2};
 use kas::prelude::*;
-use kas::text::Text;
+use kas::text::{Text, fonts};
 
 const TIMER: TimerId = TimerId::new(0, true);
 
@@ -52,7 +52,7 @@ mod Clock {
             self.core.set_rect(Rect { pos, size });
 
             let text_size = Size(size.0, size.1 / 4);
-            let font_size = text_size.1 as f32;
+            let font_size = fonts::Size::from_dpem(text_size.1 as f32);
 
             self.date.set_scaled_font_size(font_size * 0.5);
             self.time.set_scaled_font_size(font_size * 0.7);

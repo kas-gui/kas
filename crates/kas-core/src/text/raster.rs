@@ -21,7 +21,7 @@ use kas::config::RasterConfig;
 use kas::draw::alloc::{AllocError, Allocation};
 use kas::draw::{PassId, color::Rgba};
 use kas::geom::{Quad, Vec2};
-use kas_text::fonts::{self, FaceId};
+use kas_text::fonts::{self, FaceId, Size};
 use kas_text::{Forme, Glyph, GlyphId};
 use rustc_hash::FxHashMap as HashMap;
 use swash::zeno::Format;
@@ -118,8 +118,8 @@ impl SpriteDescriptor {
     /// Choose a sub-pixel precision multiplier based on scale (pixels per Em)
     ///
     /// Must return an integer between 1 and 16.
-    fn sub_pixel_x_steps(config: &Config, dpem: f32) -> u8 {
-        if dpem < config.subpixel_threshold {
+    fn sub_pixel_x_steps(config: &Config, size: Size) -> u8 {
+        if size.dpem() < config.subpixel_threshold {
             config.subpixel_x_steps
         } else {
             1
@@ -127,7 +127,7 @@ impl SpriteDescriptor {
     }
 
     /// Construct
-    pub fn new(config: &Config, face: FaceId, glyph: Glyph, dpem: f32) -> Self {
+    pub fn new(config: &Config, face: FaceId, glyph: Glyph, size: Size) -> Self {
         let face: u16 = face.get().cast();
         // Input GlyphId is 32-bit. We can only store 16 bits here.
         let glyph_id: u32 = if glyph.id.to_u32() <= 0xFFFF {
@@ -136,9 +136,9 @@ impl SpriteDescriptor {
             GlyphId::NOTDEF.to_u32()
         };
 
-        let steps = Self::sub_pixel_x_steps(config, dpem);
+        let steps = Self::sub_pixel_x_steps(config, size);
         let mult = f32::conv(steps);
-        let dpem = u32::conv_to(Trunc, dpem * SCALE_STEPS + 0.5);
+        let dpem = u32::conv_to(Trunc, size.dpem() * SCALE_STEPS + 0.5);
         let x_off = u8::conv_to(Trunc, glyph.position.0.fract() * mult) % steps;
         // y-offset serves little purpose since we don't support vertical text
         // and kas-text already rounds the v-caret to the nearest pixel.
@@ -163,10 +163,10 @@ impl SpriteDescriptor {
         ((self.0 & 0x0000_0000_FFFF_0000) >> 16).cast()
     }
 
-    /// Get scale (pixels per Em)
-    pub fn dpem(self) -> f32 {
+    /// Get font scale
+    pub fn size(self) -> Size {
         let dpem_steps = ((self.0 & 0x00FF_FFFF_0000_0000) >> 32) as u32;
-        f32::conv(dpem_steps) / SCALE_STEPS
+        Size::from_dpem(f32::conv(dpem_steps) / SCALE_STEPS)
     }
 
     /// Get fractional position
@@ -175,7 +175,7 @@ impl SpriteDescriptor {
     /// spacing at small font sizes. Returns the `(x, y)` offsets in the range
     /// `0.0 ≤ x < 1.0` (and the same for `y`).
     pub fn fractional_position(self, config: &Config) -> (f32, f32) {
-        let mult = 1.0 / f32::conv(Self::sub_pixel_x_steps(config, self.dpem()));
+        let mult = 1.0 / f32::conv(Self::sub_pixel_x_steps(config, self.size()));
         let x_steps = ((self.0 & 0x0F00_0000_0000_0000) >> 56) as u8;
         let x = f32::conv(x_steps) * mult;
         let y = 0.0;
@@ -272,7 +272,7 @@ impl State {
         &mut self,
         allocator: &mut dyn SpriteAllocator,
         face_id: FaceId,
-        dpem: f32,
+        size: Size,
         glyphs: &mut dyn Iterator<Item = Glyph>,
     ) {
         use ab_glyph::Font;
@@ -280,19 +280,19 @@ impl State {
         let face_store = fonts::library().get_face(face_id);
 
         for glyph in glyphs {
-            let desc = SpriteDescriptor::new(&self.config, face_id, glyph, dpem);
+            let desc = SpriteDescriptor::new(&self.config, face_id, glyph, size);
             if self.glyphs.contains_key(&desc) {
                 continue;
             }
 
             let (mut x, y) = desc.fractional_position(&self.config);
-            if self.sb_align && desc.dpem() >= self.config.subpixel_threshold {
-                let sf = face_store.scale_by_dpem(dpem);
+            if self.sb_align && desc.size().dpem() >= self.config.subpixel_threshold {
+                let sf = face_store.scale_by(size);
                 x -= sf.h_side_bearing(glyph.id);
             }
 
             let font = face_store.ab_glyph();
-            let scale = dpem * font.height_unscaled() / font.units_per_em().unwrap();
+            let scale = face_store.dpu(size).0 * font.height_unscaled();
             let Ok(id) = u16::try_from(glyph.id.to_u32()) else {
                 continue;
             };
@@ -352,7 +352,7 @@ impl State {
         &mut self,
         allocator: &mut dyn SpriteAllocator,
         face_id: FaceId,
-        dpem: f32,
+        size: Size,
         glyphs: &mut dyn Iterator<Item = Glyph>,
     ) {
         use swash::scale::{Render, Source, StrikeWith, image::Content};
@@ -365,7 +365,7 @@ impl State {
         let mut scaler = self
             .scale_cx
             .builder(font)
-            .size(dpem)
+            .size(size.dpem())
             .hint(self.hint)
             .variations(
                 synthesis
@@ -393,10 +393,10 @@ impl State {
             .skew()
             .map(|angle| Transform::skew(Angle::from_degrees(angle), Angle::ZERO));
         // Faux bold:
-        let embolden = if synthesis.embolden() { dpem * 0.02 } else { 0.0 };
+        let embolden = if synthesis.embolden() { size.dpem() * 0.02 } else { 0.0 };
 
         for glyph in glyphs {
-            let desc = SpriteDescriptor::new(&self.config, face_id, glyph, dpem);
+            let desc = SpriteDescriptor::new(&self.config, face_id, glyph, size);
             if self.glyphs.contains_key(&desc) {
                 continue;
             }
@@ -503,13 +503,13 @@ impl State {
         &mut self,
         allocator: &mut dyn SpriteAllocator,
         face_id: FaceId,
-        dpem: f32,
+        size: Size,
         mut glyphs: impl Iterator<Item = Glyph>,
     ) {
         match self.rasterer {
             #[cfg(feature = "ab_glyph")]
-            Rasterer::AbGlyph => self.raster_ab_glyph(allocator, face_id, dpem, &mut glyphs),
-            Rasterer::Swash => self.raster_swash(allocator, face_id, dpem, &mut glyphs),
+            Rasterer::AbGlyph => self.raster_ab_glyph(allocator, face_id, size, &mut glyphs),
+            Rasterer::Swash => self.raster_swash(allocator, face_id, size, &mut glyphs),
         }
     }
 
@@ -526,13 +526,13 @@ impl State {
     ) {
         for run in text.runs::<()>(pos.into(), &[]) {
             let face = run.face_id();
-            let dpem = run.dpem();
+            let size = run.size();
             for glyph in run.glyphs() {
-                let desc = SpriteDescriptor::new(&self.config, face, glyph, dpem);
+                let desc = SpriteDescriptor::new(&self.config, face, glyph, size);
                 let sprite = match self.glyphs.get(&desc) {
                     Some(sprite) => sprite,
                     None => {
-                        self.raster_glyphs(allocator, face, dpem, run.glyphs());
+                        self.raster_glyphs(allocator, face, size, run.glyphs());
                         match self.glyphs.get(&desc) {
                             Some(sprite) => sprite,
                             None => continue,
@@ -572,13 +572,13 @@ impl State {
 
         for run in text.runs(pos.into(), tokens) {
             let face = run.face_id();
-            let dpem = run.dpem();
+            let size = run.size();
             let for_glyph = |glyph: Glyph, token: Colors| {
-                let desc = SpriteDescriptor::new(&self.config, face, glyph, dpem);
+                let desc = SpriteDescriptor::new(&self.config, face, glyph, size);
                 let sprite = match self.glyphs.get(&desc) {
                     Some(sprite) => sprite,
                     None => {
-                        self.raster_glyphs(allocator, face, dpem, run.glyphs());
+                        self.raster_glyphs(allocator, face, size, run.glyphs());
                         match self.glyphs.get(&desc) {
                             Some(sprite) => sprite,
                             None => return,

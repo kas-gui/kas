@@ -11,7 +11,7 @@
 
 use crate::cast::Conv;
 use crate::event::Key;
-use crate::text::fonts::FontSelector;
+use crate::text::fonts::{FontSelector, Size};
 use crate::text::format::{Decoration, DecorationType, FontToken, FormattableText};
 
 /// An access key string
@@ -102,10 +102,10 @@ impl FormattableText for AccessString {
     }
 
     #[inline]
-    fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken> {
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
         std::iter::once(FontToken {
             start: 0,
-            dpem,
+            size,
             font,
         })
     }

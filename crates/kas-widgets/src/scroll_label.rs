@@ -373,7 +373,7 @@ mod ScrollText {
             let mut rules = self.text.size_rules(cx, axis);
             let _ = self.vert_bar.size_rules(cx, axis);
             if axis.is_vertical() {
-                let dpem = cx.dpem(self.text.text.class());
+                let dpem = cx.font_size(self.text.text.class()).dpem();
                 rules.reduce_min_to((dpem * 4.0).cast_to(Ceil));
             }
             rules.with_stretch(Stretch::Low)

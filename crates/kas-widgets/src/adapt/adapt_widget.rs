@@ -211,7 +211,7 @@ pub trait AdaptWidget: Widget + Sized {
     fn with_min_size_em(self, w: f32, h: f32) -> Reserve<Self> {
         let size = Vec2(w, h);
         Reserve::new(self, move |cx: &SizeCx, axis: AxisInfo| {
-            let size = size.extract(axis) * cx.dpem(TextClass::Standard);
+            let size = size.extract(axis) * cx.font_size(TextClass::Standard).dpem();
             SizeRules::fixed(size.cast_to(Ceil))
         })
     }

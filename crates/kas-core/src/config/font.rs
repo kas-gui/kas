@@ -7,7 +7,7 @@
 
 use crate::ConfigAction;
 use crate::theme::TextClass;
-use kas_text::fonts::{FontSelector, PxSize};
+use kas_text::fonts::{FontSelector, PxSize, Size};
 use std::collections::BTreeMap;
 
 /// A message which may be used to update [`FontConfig`]
@@ -132,16 +132,16 @@ impl FontConfig {
     ///
     /// Units: physical pixels per Em.
     #[inline]
-    pub fn base_dpem(&self, scale_factor: f32) -> f32 {
-        self.size.as_dpem(scale_factor)
+    pub fn font_size(&self, scale_factor: f32) -> Size {
+        self.size.scale_by(scale_factor)
     }
 
-    /// Get the (class, dpem) map for non-default font sizes
-    pub(crate) fn non_default_dpem(
+    /// Get the (class, size) map for non-default font sizes
+    pub(crate) fn non_default_size(
         &self,
         scale_factor: f32,
-    ) -> impl Iterator<Item = (TextClass, f32)> {
-        std::iter::once((TextClass::Small, self.size.as_dpem(scale_factor) * 0.8))
+    ) -> impl Iterator<Item = (TextClass, Size)> {
+        std::iter::once((TextClass::Small, (self.size * 0.8).scale_by(scale_factor)))
     }
 
     /// Get a [`FontSelector`] for `class`

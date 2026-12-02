@@ -25,7 +25,7 @@ use kas::event::{
 use kas::geom::{Rect, Vec2};
 use kas::layout::{AlignHints, AxisInfo, SizeRules};
 use kas::prelude::*;
-use kas::text::fonts::FontSelector;
+use kas::text::fonts::{self, FontSelector};
 use kas::text::{CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status, format};
 use kas::theme::{Background, DrawCx, SizeCx, TextClass};
 use kas::util::UndoStack;
@@ -149,7 +149,7 @@ pub struct Common {
     id: Id,
     colors: SchemeColors,
     font: FontSelector,
-    dpem: f32,
+    font_size: fonts::Size,
     default_line_break: LineBreakBytes,
     direction: Direction,
     wrap: bool,
@@ -172,7 +172,7 @@ impl Common {
             id: Id::default(),
             colors: SchemeColors::default(),
             font: FontSelector::default(),
-            dpem: 16.0,
+            font_size: fonts::Size::from_dpem(16.0),
             default_line_break: LineBreakBytes::LF,
             direction: Direction::Auto,
             wrap,
@@ -194,10 +194,10 @@ impl Common {
     pub fn configure(&mut self, cx: &SizeCx, id: Id) -> Option<ActionResetStatus> {
         self.id = id;
         let font = cx.config().font().get_font_selector(TextClass::Editor);
-        let dpem = cx.dpem(TextClass::Editor);
-        if font != self.font || dpem != self.dpem {
+        let size = cx.font_size(TextClass::Editor);
+        if font != self.font || size != self.font_size {
             self.font = font;
-            self.dpem = dpem;
+            self.font_size = size;
             Some(ActionResetStatus)
         } else {
             None
@@ -809,7 +809,7 @@ impl Part {
         self.highlight.highlight(&self.text, highlighter);
 
         let text = self.text.as_str();
-        let font_tokens = self.highlight.font_tokens(common.dpem, common.font);
+        let font_tokens = self.highlight.font_tokens(common.font_size, common.font);
         match self.status {
             Status::Empty => self
                 .forme
@@ -833,7 +833,7 @@ impl Part {
         let rules = if axis.is_horizontal() {
             let mut bound = 0i32;
             if common.wrap {
-                let (min, ideal) = cx.wrapped_line_len(TextClass::Editor, common.dpem);
+                let (min, ideal) = cx.wrapped_line_len(TextClass::Editor, common.font_size);
                 if self.status >= Status::Shaped {
                     bound = self.forme.measure_width(ideal.cast()).cast_to(Ceil);
                 }
@@ -2265,7 +2265,7 @@ impl Common {
                 }
 
                 // TODO: page height should be an input?
-                let mut line_height = self.dpem;
+                let mut line_height = self.font_size.dpem();
                 if let Some(line) = c_part.forme.lines().next() {
                     line_height = line.bottom() - line.top();
                 }

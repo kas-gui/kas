@@ -169,9 +169,9 @@ impl<T: FormattableText> Text<T> {
     #[inline]
     fn prepare_runs(&mut self) {
         if self.status() < Status::Shaped {
-            let (dpem, font) = (self.font_size(), self.font());
+            let (size, font) = (self.font_size(), self.font());
             self.inner
-                .prepare_runs(self.text.as_str(), self.text.font_tokens(dpem, font));
+                .prepare_runs(self.text.as_str(), self.text.font_tokens(size, font));
         }
     }
 
