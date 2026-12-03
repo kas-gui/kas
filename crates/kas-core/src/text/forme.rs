@@ -35,7 +35,7 @@ use std::num::NonZeroUsize;
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
     font: FontSelector,
-    size: Size,
+    pub(super) size: Size,
     class: TextClass,
     wrap: bool,
     /// Alignment (`horiz`, `vert`)
@@ -61,7 +61,8 @@ impl Layout for ConfiguredForme {
     fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
         let rules = if axis.is_horizontal() {
             if self.wrap() {
-                let (min, ideal) = cx.wrapped_line_len(self.class(), self.font_size());
+                debug_assert!(self.size.is_valid(), "call configure() before sizing!");
+                let (min, ideal) = cx.wrapped_line_len(self.class(), self.size);
                 let bound: i32 = self
                     .measure_width(ideal.cast())
                     .map(|b| b.cast_to(Ceil))
@@ -218,12 +219,6 @@ impl ConfiguredForme {
             self.font = font;
             self.set_max_status(Status::Empty);
         }
-    }
-
-    /// Get the font size
-    #[inline]
-    pub fn font_size(&self) -> Size {
-        self.size
     }
 
     /// Set the font size

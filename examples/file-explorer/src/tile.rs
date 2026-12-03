@@ -90,6 +90,10 @@ mod TextTile {
 
     impl Events for Self {
         type Data = String;
+
+        fn configure(&mut self, cx: &mut ConfigCx) {
+            self.text.configure(&cx.size_cx());
+        }
     }
 
     impl Self {
