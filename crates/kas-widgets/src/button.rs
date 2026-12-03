@@ -176,5 +176,14 @@ mod Button {
         {
             Button::new_msg(AccessLabel::new(label), msg)
         }
+
+        /// Set text class (inline)
+        ///
+        /// Default: `TextClass::Label`
+        #[inline]
+        pub fn with_class(mut self, class: TextClass) -> Self {
+            self.inner.set_class(class);
+            self
+        }
     }
 }

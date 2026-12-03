@@ -12,7 +12,7 @@ mod event;
 pub use event::{EventConfig, EventConfigMsg, EventWindowConfig, MousePan};
 
 mod font;
-pub use font::{FontConfig, FontConfigMsg, RasterConfig, SubpixelMode};
+pub use font::{FontClass, FontConfig, FontConfigMsg, RasterConfig, SubpixelMode};
 
 mod factory;
 pub use factory::*;

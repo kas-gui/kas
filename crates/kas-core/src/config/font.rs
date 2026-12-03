@@ -11,7 +11,7 @@ use kas_text::fonts::{
     FamilySelector, FamilySet, FontSelector, FontSize, FontStyle, FontWeight, FontWidth,
     GenericFamily, PxSize, Resolver, Size, library,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, btree_map};
 
 /// A message which may be used to update [`FontConfig`]
 #[derive(Clone, Debug)]
@@ -227,6 +227,24 @@ impl FontConfig {
             ConfigAction::THEME
         } else {
             ConfigAction::empty()
+        }
+    }
+
+    /// Add a new font class
+    ///
+    /// If an existing specification of `class` is found then `spec` is ignored.
+    /// This allows user preferences loaded from configuration files to persist.
+    pub fn add_class(&mut self, class: TextClass, spec: FontClass) -> ConfigAction {
+        match self.classes.entry(class) {
+            btree_map::Entry::Vacant(entry) => entry.insert(spec),
+            _ => return ConfigAction::empty(),
+        };
+
+        if self.fonts.is_empty() {
+            ConfigAction::empty()
+        } else {
+            self.init();
+            ConfigAction::THEME
         }
     }
 }
