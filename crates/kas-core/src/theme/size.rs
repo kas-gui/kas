@@ -10,6 +10,7 @@ use crate::dir::{Direction, Directional};
 use crate::event::{CanRedraw, EventState};
 use crate::geom::Rect;
 use crate::layout::{AlignPair, FrameRules, LogicalBuilder, Margins, SizeRules};
+use crate::text::fonts;
 use crate::theme::dimensions::Window;
 use std::ops::{Deref, DerefMut};
 
@@ -78,23 +79,15 @@ impl<'a> SizeCx<'a> {
     }
 
     /// Get the default font size for `class`
-    ///
-    /// Units are physical pixels per font Em.
-    ///
-    /// The Em is a unit of typography (variously defined as the point-size of
-    /// the font, the height of the font or the width of an upper-case `M`).
-    ///
-    /// This method returns the size of 1 Em in physical pixels, derived from
-    /// the font size in use by the theme and the screen's scale factor.
     #[inline]
-    pub fn dpem(&self, class: TextClass) -> f32 {
-        self.w.dpem(class)
+    pub fn font_size(&self, class: TextClass) -> fonts::Size {
+        self.w.font_size(class)
     }
 
     /// Get the `(min, ideal)` line length for text which wraps
     #[inline]
-    pub fn wrapped_line_len(&self, class: TextClass, dpem: f32) -> (i32, i32) {
-        self.w.wrapped_line_len(class, dpem)
+    pub fn wrapped_line_len(&self, class: TextClass, size: fonts::Size) -> (i32, i32) {
+        self.w.wrapped_line_len(class, size)
     }
 
     /// The smallest reasonable size for a visible (non-frame) component

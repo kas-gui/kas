@@ -67,19 +67,18 @@ impl<T: FormattableText> Layout for Text<T> {
 impl<T: FormattableText> Text<T> {
     /// Construct from a text model
     ///
+    /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
+    ///
     /// This struct must be made ready for usage by calling [`Text::prepare`].
     #[inline]
-    pub fn new(text: T, class: TextClass, wrap: bool) -> Self {
+    pub fn new(text: T, wrap: bool) -> Self {
         Text {
-            inner: ConfiguredForme::new(class, wrap),
+            inner: ConfiguredForme::new(wrap),
             text,
         }
     }
 
     /// Set text class (inline)
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
         self.set_class(class);
@@ -170,9 +169,9 @@ impl<T: FormattableText> Text<T> {
     #[inline]
     fn prepare_runs(&mut self) {
         if self.status() < Status::Shaped {
-            let (dpem, font) = (self.font_size(), self.font());
+            let (size, font) = (self.inner.size, self.font());
             self.inner
-                .prepare_runs(self.text.as_str(), self.text.font_tokens(dpem, font));
+                .prepare_runs(self.text.as_str(), self.text.font_tokens(size, font));
         }
     }
 

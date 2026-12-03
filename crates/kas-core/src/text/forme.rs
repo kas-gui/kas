@@ -7,9 +7,10 @@
 
 use crate::Layout;
 use crate::cast::{Cast, CastTo, Ceil};
+use crate::event::EventState;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules, Stretch};
-use crate::text::fonts::FontSelector;
+use crate::text::fonts::{FontSelector, PxSize, Size};
 use crate::text::format::FontToken;
 use crate::text::*;
 use crate::theme::{DrawCx, SizeCx, TextClass};
@@ -22,9 +23,10 @@ use std::num::NonZeroUsize;
 /// -   A [`FontSelector`]
 /// -   Type-setting configuration. Values have reasonable defaults:
 ///     -   The font is derived from the [`TextClass`] by [`Self::configure`],
-///         otherwise using [`FontSelector::default()`].
+///         otherwise using default settings.
 ///     -   The font size is derived from the [`TextClass`] by
-///         [`Self::configure`], otherwise using a default size of 16px.
+///         [`Self::configure`]; in other cases it is required to call
+///         [`Self::set_font_size`] or [`Self::set_scaled_font_size`].
 ///     -   Default text direction and alignment is inferred from the text.
 ///
 /// This struct tracks the
@@ -33,7 +35,7 @@ use std::num::NonZeroUsize;
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
     font: FontSelector,
-    dpem: f32,
+    pub(super) size: Size,
     class: TextClass,
     wrap: bool,
     /// Alignment (`horiz`, `vert`)
@@ -59,7 +61,8 @@ impl Layout for ConfiguredForme {
     fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
         let rules = if axis.is_horizontal() {
             if self.wrap() {
-                let (min, ideal) = cx.wrapped_line_len(self.class(), self.font_size());
+                debug_assert!(self.size.is_valid(), "call configure() before sizing!");
+                let (min, ideal) = cx.wrapped_line_len(self.class(), self.size);
                 let bound: i32 = self
                     .measure_width(ideal.cast())
                     .map(|b| b.cast_to(Ceil))
@@ -114,12 +117,14 @@ impl Layout for ConfiguredForme {
 
 impl ConfiguredForme {
     /// Construct a new instance
+    ///
+    /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
     #[inline]
-    pub fn new(class: TextClass, wrap: bool) -> Self {
+    pub fn new(wrap: bool) -> Self {
         ConfiguredForme {
             font: FontSelector::default(),
-            dpem: 16.0,
-            class,
+            size: Size::from_dpem(f32::NAN),
+            class: TextClass::Standard,
             wrap,
             align: Default::default(),
             direction: Direction::default(),
@@ -130,16 +135,13 @@ impl ConfiguredForme {
     }
 
     /// Set text class (inline)
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
         self.class = class;
         self
     }
 
-    /// Set the font and font size (dpem) according to configuration
+    /// Set the font selector and size according to configuration
     ///
     /// Font selection depends on the [`TextClass`], [theme configuration] and
     /// the loaded [fonts][crate::text::fonts]. Font size depends on the
@@ -152,10 +154,10 @@ impl ConfiguredForme {
     /// [theme configuration]: crate::config::ThemeConfig
     pub fn configure(&mut self, cx: &SizeCx) {
         let font = cx.config().font().get_font_selector(self.class);
-        let dpem = cx.dpem(self.class);
-        if font != self.font || dpem != self.dpem {
+        let size = cx.font_size(self.class);
+        if font != self.font || size != self.size {
             self.font = font;
-            self.dpem = dpem;
+            self.size = size;
             self.set_max_status(Status::Empty);
         }
     }
@@ -177,9 +179,6 @@ impl ConfiguredForme {
     /// Set text class
     ///
     /// This controls line-wrapping, font and font size selection.
-    ///
-    /// `TextClass::Edit(false)` has special handling: line wrapping is disabled
-    /// and the width of self is set to that of the text.
     #[inline]
     pub fn set_class(&mut self, class: TextClass) {
         self.class = class;
@@ -222,13 +221,7 @@ impl ConfiguredForme {
         }
     }
 
-    /// Get the font size (pixels)
-    #[inline]
-    pub fn font_size(&self) -> f32 {
-        self.dpem
-    }
-
-    /// Set the font size (pixels)
+    /// Set the font size
     ///
     /// Typically, [`Self::configure`] is called to set the font size from
     /// the [`TextClass`] and configuration. This method sets the font size
@@ -236,29 +229,32 @@ impl ConfiguredForme {
     ///
     /// Note that effect tokens may further affect the font size.
     ///
-    /// To calculate this from text size in Points, use `dpem = dpp * pt_size`
-    /// where the dots-per-point is usually `dpp = scale_factor * 96.0 / 72.0`
-    /// on PC platforms, or `dpp = 1` on MacOS (or 2 for retina displays).
+    /// It is necessary to [`prepare`] the text after calling this.
+    ///
+    /// [`prepare`]: super::Text::prepare
+    #[inline]
+    pub fn set_font_size(&mut self, cx: &EventState, size: PxSize) {
+        let size = size.scale_by(cx.config.scale_factor());
+        self.set_scaled_font_size(size);
+    }
+
+    /// Set the font size (pre-scaled)
+    ///
+    /// Typically, [`Self::configure`] is called to set the font size from
+    /// the [`TextClass`] and configuration. This method sets the font size
+    /// directly.
+    ///
+    /// Note that effect tokens may further affect the font size.
     ///
     /// It is necessary to [`prepare`] the text after calling this.
     ///
     /// [`prepare`]: super::Text::prepare
     #[inline]
-    pub fn set_font_size(&mut self, dpem: f32) {
-        if dpem != self.dpem {
-            self.dpem = dpem;
+    pub fn set_scaled_font_size(&mut self, size: Size) {
+        if size != self.size {
+            self.size = size;
             self.set_max_status(Status::Empty);
         }
-    }
-
-    /// Set font size
-    ///
-    /// This is an alternative to [`Self::set_font_size`]. It is assumed
-    /// that 72 Points = 1 Inch and the base screen resolution is 96 DPI.
-    /// (Note: MacOS uses a different definition where 1 Point = 1 Pixel.)
-    #[inline]
-    pub fn set_font_size_pt(&mut self, pt_size: f32, scale_factor: f32) {
-        self.set_font_size(pt_size * scale_factor * (96.0 / 72.0));
     }
 
     /// Get the base text direction
@@ -367,12 +363,11 @@ impl ConfiguredForme {
     /// # Example
     ///
     /// ```rust
-    /// # use kas_core::text::{ConfiguredForme, format::FontToken};
-    /// # use kas_core::theme::TextClass;
-    /// let mut forme = ConfiguredForme::new(TextClass::Standard, true);
+    /// # use kas_core::text::{ConfiguredForme, format::FontToken, fonts};
+    /// let mut forme = ConfiguredForme::new(true);
     /// forme.prepare_runs("Hello world", std::iter::once(FontToken {
     ///     start: 0,
-    ///     dpem: 16.0,
+    ///     size: fonts::Size::from_dpem(16.0),
     ///     font: Default::default(),
     /// }));
     /// forme.prepare_wrap();

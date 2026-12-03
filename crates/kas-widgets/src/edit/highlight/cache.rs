@@ -8,7 +8,7 @@
 use super::*;
 use kas::cast::Cast;
 use kas::text::LineRanges;
-use kas::text::fonts::{FontSelector, FontStyle, FontWeight};
+use kas::text::fonts::{FontSelector, FontStyle, FontWeight, Size};
 use kas::text::format::{Colors, Decoration, FontToken};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -104,10 +104,10 @@ impl Cache {
         }
     }
 
-    pub fn font_tokens(&self, dpem: f32, font: FontSelector) -> impl Iterator<Item = FontToken> {
+    pub fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
         self.fonts.iter().map(move |fmt| FontToken {
             start: fmt.start,
-            dpem,
+            size,
             font: FontSelector {
                 family: font.family,
                 weight: fmt.weight,

@@ -90,6 +90,10 @@ mod TextTile {
 
     impl Events for Self {
         type Data = String;
+
+        fn configure(&mut self, cx: &mut ConfigCx) {
+            self.text.configure(&cx.size_cx());
+        }
     }
 
     impl Self {
@@ -108,7 +112,7 @@ mod TextTile {
 
             Ok(TextTile {
                 core: Default::default(),
-                text: kas::text::Text::new(text, TextClass::Small, true),
+                text: kas::text::Text::new(text, true).with_class(TextClass::Small),
             })
         }
     }

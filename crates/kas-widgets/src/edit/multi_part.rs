@@ -409,7 +409,7 @@ mod Inner {
         fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
             let (min, mut ideal): (i32, i32);
             if axis.is_horizontal() {
-                let dpem = cx.dpem(TextClass::Editor);
+                let dpem = cx.font_size(TextClass::Editor).dpem();
                 min = (self.width.0 * dpem).cast_to(Ceil);
                 ideal = (self.width.1 * dpem).cast_to(Ceil);
             } else if let Some(width) = axis.other()

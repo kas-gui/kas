@@ -237,7 +237,7 @@ mod SpinBox {
                 core: Default::default(),
                 edit: EditBoxCore::new(SpinGuard::new(range, Box::new(state_fn)))
                     .with_width_em(3.0, 8.0),
-                unit: Text::new("".to_string(), TextClass::Label, false),
+                unit: Text::new("".to_string(), false).with_class(TextClass::Label),
                 b_up: MarkButton::new_msg(
                     MarkStyle::Chevron(Direction::Up),
                     "Increment",

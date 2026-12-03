@@ -49,7 +49,7 @@ mod AccessLabel {
             AccessLabel {
                 core: Default::default(),
                 target: Default::default(),
-                text: Text::new(text.into(), TextClass::Label, true),
+                text: Text::new(text.into(), true).with_class(TextClass::Label),
             }
         }
 

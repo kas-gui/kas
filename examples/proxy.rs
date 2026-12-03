@@ -15,7 +15,6 @@ use std::time::{Duration, Instant};
 use kas::draw::color::Rgba;
 use kas::prelude::*;
 use kas::text::Text;
-use kas::theme::TextClass;
 
 #[derive(Debug)]
 struct SetColor(Rgba);
@@ -61,7 +60,7 @@ mod ColourSquare {
             ColourSquare {
                 core: Default::default(),
                 color: None,
-                loading_text: Text::new("Loading...", TextClass::Label, false),
+                loading_text: Text::new("Loading...", false),
             }
         }
     }

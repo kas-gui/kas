@@ -6,16 +6,16 @@
 //! Font configuration
 
 use crate::ConfigAction;
-use crate::text::fonts::FontSelector;
 use crate::theme::TextClass;
+use kas_text::fonts::{FontSelector, PxSize, Size};
 use std::collections::BTreeMap;
 
 /// A message which may be used to update [`FontConfig`]
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum FontConfigMsg {
-    /// Standard font size, in units of pixels-per-Em
-    Size(f32),
+    /// Standard font size
+    Size(PxSize),
 }
 
 /// Font configuration
@@ -24,7 +24,7 @@ pub enum FontConfigMsg {
 pub struct FontConfig {
     /// Standard font size, in units of pixels-per-Em
     #[cfg_attr(feature = "serde", serde(default = "defaults::size"))]
-    size: f32,
+    size: PxSize,
 
     /// Standard fonts
     ///
@@ -128,18 +128,20 @@ impl Default for RasterConfig {
 
 /// Getters
 impl FontConfig {
-    /// Get font size
+    /// Get the base font size
     ///
-    /// Units: logical (unscaled) pixels per Em.
-    ///
-    /// To convert to Points, multiply by three quarters.
+    /// Units: physical pixels per Em.
     #[inline]
-    pub fn get_dpem(&self, class: TextClass) -> f32 {
-        if class != TextClass::Small {
-            self.size
-        } else {
-            self.size * 0.8
-        }
+    pub fn font_size(&self, scale_factor: f32) -> Size {
+        self.size.scale_by(scale_factor)
+    }
+
+    /// Get the (class, size) map for non-default font sizes
+    pub(crate) fn non_default_size(
+        &self,
+        scale_factor: f32,
+    ) -> impl Iterator<Item = (TextClass, Size)> {
+        std::iter::once((TextClass::Small, (self.size * 0.8).scale_by(scale_factor)))
     }
 
     /// Get a [`FontSelector`] for `class`
@@ -152,13 +154,9 @@ impl FontConfig {
 /// Setters
 impl FontConfig {
     /// Set standard font size
-    ///
-    /// Units: logical (unscaled) pixels per Em.
-    ///
-    /// To convert to Points, multiply by three quarters.
-    pub fn set_size(&mut self, pt_size: f32) -> ConfigAction {
-        if self.size != pt_size {
-            self.size = pt_size;
+    pub fn set_size(&mut self, size: PxSize) -> ConfigAction {
+        if self.size != size {
+            self.size = size;
             ConfigAction::THEME
         } else {
             ConfigAction::empty()
@@ -179,12 +177,11 @@ impl FontConfig {
 }
 
 mod defaults {
+    use super::*;
     use kas_text::fonts::FamilySelector;
 
-    use super::*;
-
-    pub fn size() -> f32 {
-        16.0
+    pub fn size() -> PxSize {
+        PxSize::from_px(16.0)
     }
 
     pub fn fonts() -> BTreeMap<TextClass, FontSelector> {

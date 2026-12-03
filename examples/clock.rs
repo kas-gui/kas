@@ -21,8 +21,7 @@ use kas::draw::color::Rgba;
 use kas::event::TimerId;
 use kas::geom::{Quad, Vec2};
 use kas::prelude::*;
-use kas::text::Text;
-use kas::theme::TextClass;
+use kas::text::{Text, fonts};
 
 const TIMER: TimerId = TimerId::new(0, true);
 
@@ -53,10 +52,10 @@ mod Clock {
             self.core.set_rect(Rect { pos, size });
 
             let text_size = Size(size.0, size.1 / 4);
-            let text_height = text_size.1 as f32;
+            let font_size = fonts::Size::from_dpem(text_size.1 as f32);
 
-            self.date.set_font_size(text_height * 0.5);
-            self.time.set_font_size(text_height * 0.7);
+            self.date.set_scaled_font_size(font_size * 0.5);
+            self.time.set_scaled_font_size(font_size * 0.7);
 
             let time_pos = pos + Offset(0, size.1 * 5 / 8);
             let date_pos = pos + Offset(0, size.1 / 8);
@@ -149,8 +148,8 @@ mod Clock {
             Clock {
                 core: Default::default(),
                 now: Local::now(),
-                date: Text::new("0000-00-00".to_string(), TextClass::Label, false),
-                time: Text::new("00:00:00".to_string(), TextClass::Label, false),
+                date: Text::new("0000-00-00".to_string(), false),
+                time: Text::new("00:00:00".to_string(), false),
             }
         }
     }

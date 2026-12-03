@@ -44,7 +44,7 @@ jobs:
       - name: Test kas-core
         run: |
           cargo test --manifest-path crates/kas-core/Cargo.toml --features minimal
-          cargo test --manifest-path crates/kas-core/Cargo.toml --features nightly
+          cargo test --manifest-path crates/kas-core/Cargo.toml --features nightly,ab_glyph
       - name: Test kas-widgets
         run: |
           cargo test --manifest-path crates/kas-widgets/Cargo.toml --features kas/wayland

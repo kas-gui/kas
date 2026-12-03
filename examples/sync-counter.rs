@@ -7,6 +7,7 @@
 //!
 //! Each window shares the counter, but has its own increment step.
 
+use kas::text::fonts::PxSize;
 use kas::widgets::{AdaptWidget, Button, Label, Slider, column, format_label, row};
 
 #[derive(Clone, Debug)]
@@ -60,7 +61,7 @@ fn main() -> kas::runner::Result<()> {
     let props = kas::window::Properties::dialog_defaults();
 
     let mut runner = kas::runner::Runner::new(count)?;
-    let _ = runner.config_mut().font.set_size(24.0);
+    let _ = runner.config_mut().font.set_size(PxSize::from_px(24.0));
     runner
         .with_boxed(counter(), "Counter 1", props.clone())
         .with_boxed(counter(), "Counter 2", props)
