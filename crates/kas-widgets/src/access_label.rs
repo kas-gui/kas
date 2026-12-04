@@ -135,7 +135,7 @@ mod AccessLabel {
                 && draw.access_key(&self.target, key)
             {
                 // Stop on first successful binding and draw
-                if let Ok(forme) = self.text.forme() {
+                if let Ok(forme) = self.text.forme_if_ready() {
                     let rect = self.text.rect();
                     draw.decorate_text(rect.pos, rect, forme, decoration);
                 }

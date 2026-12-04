@@ -67,7 +67,7 @@ mod ScrollTextCore {
         }
 
         fn draw_with_offset(&self, mut draw: DrawCx, rect: Rect, offset: Offset) {
-            let Ok(forme) = self.text.forme() else {
+            let Ok(forme) = self.text.forme_if_ready() else {
                 return;
             };
 
@@ -293,7 +293,7 @@ mod ScrollTextCore {
                         }
 
                         let rel_pos = (coord - self.rect().pos).cast();
-                        let cursor = self.text.unchecked_forme().text_index_nearest(rel_pos);
+                        let cursor = self.text.forme_unchecked().text_index_nearest(rel_pos);
                         let anchor = if clear { cursor } else { self.selection.anchor };
 
                         let range = CursorRange::from(anchor..cursor);
@@ -309,7 +309,7 @@ mod ScrollTextCore {
                     }
                     TextInputAction::PressMove { coord, repeats } => {
                         let rel_pos = (coord - self.rect().pos).cast();
-                        let index = self.text.unchecked_forme().text_index_nearest(rel_pos);
+                        let index = self.text.forme_unchecked().text_index_nearest(rel_pos);
 
                         TextInput::adjust_range(
                             self.text.as_str(),

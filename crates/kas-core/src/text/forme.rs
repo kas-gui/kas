@@ -17,20 +17,19 @@ use std::num::NonZeroUsize;
 
 /// A [`Forme`] plus configuration and state tracking
 ///
-/// This struct contains:
-/// -   A [`Forme`]
-/// -   A [`FontSelector`]
-/// -   Type-setting configuration. Values have reasonable defaults:
-///     -   The font is derived from the [`TextClass`] by [`Self::configure`],
-///         otherwise using default settings.
-///     -   The font size is derived from the [`TextClass`] by
-///         [`Self::configure`]; in other cases it is required to call
-///         [`Self::set_font_size`] or [`Self::set_scaled_font_size`].
-///     -   Default text direction and alignment is inferred from the text.
+/// Fonts are specified through the [`TextClass`] and/or via direct
+/// specification using the `set_font*` methods.
 ///
-/// This struct tracks the
-/// [state of preparation][Forme#status-of-preparation], but is unable to
-/// perform the first step of preparation (run-breaking) by itself.
+/// Usage:
+/// -   Construct with [`Self::new`]
+/// -   Optionally, assign a [`TextClass`] and/or font properties (`set_font*`)
+/// -   Call [`Self::configure`]
+/// -   Call [`Self::prepare_runs`] or [`Self::prepare_runs_with_tokens`]
+/// -   Call [`Layout`] methods like usual
+///
+/// If the text changes, call [`Self::require_reprepare`] then `prepare_runs*`,
+/// then call [`Self::prepare_wrap`] or [`Self::set_rect`] or perform a resize
+/// to take account of the new text's size requirements.
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
     pub(super) font: FontSelector,
@@ -112,7 +111,7 @@ impl Layout for ConfiguredForme {
     /// Text color and decorations are not present here; derivative types will
     /// likely need their own implementation of this method.
     fn draw(&self, mut draw: DrawCx) {
-        if let Ok(forme) = self.forme() {
+        if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
             draw.text(rect.pos, rect, forme, &[]);
         }
@@ -152,7 +151,7 @@ impl ConfiguredForme {
 
     /// Configure font properties
     ///
-    /// If font properties have been set via the `set_font_*` methods, those
+    /// If font properties have been set via the `set_font*` methods, those
     /// properties are used; other properties are derived from the [`TextClass`]
     /// (see also [theme configuration]).
     ///
@@ -192,7 +191,7 @@ impl ConfiguredForme {
 
     /// Force full repreparation of text
     ///
-    /// This may be required after calling [`Text::text_mut`](super::Text::text_mut).
+    /// This should be called if the text changes.
     #[inline]
     pub fn require_reprepare(&mut self) {
         self.set_max_status(Status::Empty);
@@ -246,7 +245,8 @@ impl ConfiguredForme {
     ///
     /// Note that effect tokens may still affect font selection.
     ///
-    /// It is necessary to call [`Self::prepare_runs`] after calling this.
+    /// It is necessary to call [`Self::prepare_runs`] or
+    /// [`Self::prepare_runs_with_tokens`] after calling this.
     #[inline]
     pub fn set_scaled_font_size(&mut self, size: Size) {
         if size != self.size {
@@ -381,15 +381,15 @@ impl ConfiguredForme {
         }
     }
 
-    /// Get the status of preparation
+    /// Check whether it is required to (re)prepare runs
     #[inline]
-    pub fn status(&self) -> Status {
-        self.status
+    pub fn needs_run_preparation(&self) -> bool {
+        self.status < Status::Shaped
     }
 
     /// Check whether the status is at least `status`
     #[inline]
-    pub fn check_status(&self, status: Status) -> Result<(), NotReady> {
+    fn check_status(&self, status: Status) -> Result<(), NotReady> {
         if self.status >= status { Ok(()) } else { Err(NotReady) }
     }
 
@@ -405,22 +405,41 @@ impl ConfiguredForme {
     /// repeated. The internally-tracked status is set to the minimum of
     /// `status` and its previous value.
     #[inline]
-    pub fn set_max_status(&mut self, status: Status) {
+    fn set_max_status(&mut self, status: Status) {
         self.status = self.status.min(status);
     }
 
     /// Set status
     #[inline]
-    pub(crate) fn set_status(&mut self, status: Status) {
+    fn set_status(&mut self, status: Status) {
         self.status = status;
     }
 
     /// Prepare text: perform run-breaking and shaping
     ///
-    /// This method advances the [status of preparation](Self::status) from
-    /// [`Status::Empty`] to [`Status::Shaped`].
-    /// This is the slowest step of text preparation and requires access to the
-    /// `text` and `font_tokens`.
+    /// Since this work is expensive, internal status tracking is used to avoid
+    /// unnecessarily repeating it. Call [`Self::require_reprepare`] before this
+    /// method if the `text` has changed.
+    pub fn prepare_runs(&mut self, text: &str) {
+        if self.status >= Status::Shaped {
+            return;
+        }
+
+        let direction = self.direction();
+        let (font, size) = (self.font, self.size);
+        self.forme_mut_unchecked()
+            .set_text(text, direction)
+            .with_font(.., font, size)
+            .expect("no suitable font found");
+
+        self.set_status(Status::Shaped);
+    }
+
+    /// Prepare text: perform run-breaking and shaping using the given tokens
+    ///
+    /// Since this work is expensive, internal status tracking is used to avoid
+    /// unnecessarily repeating it. Call [`Self::require_reprepare`] before this
+    /// method if the `text` has changed.
     ///
     /// The `font_tokens` iterator must not be empty and the first token yielded
     /// must have [`FontToken::start`] == 0. (Failure to do so will result in an
@@ -431,7 +450,7 @@ impl ConfiguredForme {
     /// ```rust
     /// # use kas_core::text::{ConfiguredForme, format::FontToken, fonts};
     /// let mut forme = ConfiguredForme::new(true);
-    /// forme.prepare_runs("Hello world", std::iter::once(FontToken {
+    /// forme.prepare_runs_with_tokens("Hello world", std::iter::once(FontToken {
     ///     start: 0,
     ///     size: fonts::Size::from_dpem(16.0),
     ///     font: Default::default(),
@@ -439,72 +458,81 @@ impl ConfiguredForme {
     /// forme.prepare_wrap();
     /// // forme is now ready
     /// ```
-    pub fn prepare_runs(&mut self, text: &str, font_tokens: impl Iterator<Item = FontToken>) {
-        let direction = self.direction();
-        match self.status() {
-            Status::Empty => self
-                .unchecked_forme_mut()
-                .set_text(text, direction)
-                .with_tokens(font_tokens, false)
-                .expect("no suitable font found"),
-            _ => return,
+    pub fn prepare_runs_with_tokens(
+        &mut self,
+        text: &str,
+        font_tokens: impl Iterator<Item = FontToken>,
+    ) {
+        if self.status >= Status::Shaped {
+            return;
         }
+
+        let direction = self.direction();
+        self.forme_mut_unchecked()
+            .set_text(text, direction)
+            .with_tokens(font_tokens, false)
+            .expect("no suitable font found");
 
         self.set_status(Status::Shaped);
     }
 
     /// Prepare text: perform line wrapping and alignment
     ///
-    /// If the initial [status](Self::status) is less than [`Status::Shaped`],
-    /// this method returns `Err(NotReady)`. Otherwise, this method performs
-    /// line-wrapping and alignment (if required), advancing the status to
-    /// [`Status::Ready`].
+    /// It is required to call [`Self::prepare_runs`] or
+    /// [`Self::prepare_runs_with_tokens`] at least once before this method;
+    /// if this has not been done then this method will return `Err(NotReady)`.
+    ///
+    /// This method performs line-wrapping and alignment as required (using
+    /// internal status tracking). After it succeeds, [`Self::is_prepared`]
+    /// will return `true`.
+    ///
+    /// This method is called automatically by [`Self::set_rect`].
     pub fn prepare_wrap(&mut self) -> Result<(), NotReady> {
-        if self.status() < Status::Shaped {
+        if self.status < Status::Shaped {
             return Err(NotReady);
         }
         let align = self.align();
 
-        if self.status() == Status::Shaped {
+        if self.status == Status::Shaped {
             let align_width = self.rect.size.0.cast();
             let wrap_width = if !self.wrap() { f32::INFINITY } else { align_width };
-            self.unchecked_forme_mut()
+            self.forme_mut_unchecked()
                 .prepare_lines(wrap_width, align_width, align.0);
         }
 
-        if self.status() <= Status::Wrapped {
+        if self.status <= Status::Wrapped {
             let h = self.rect.size.1.cast();
-            self.unchecked_forme_mut().vertically_align(h, align.1);
+            self.forme_mut_unchecked().vertically_align(h, align.1);
         }
 
         self.set_status(Status::Ready);
         Ok(())
     }
 
-    /// Read the [`Forme`], without checking status
-    #[inline]
-    pub fn unchecked_forme(&self) -> &Forme {
-        &self.forme
-    }
-
-    /// Write to the [`Forme`], without checking status
-    #[inline]
-    pub fn unchecked_forme_mut(&mut self) -> &mut Forme {
-        &mut self.forme
-    }
-
     /// Read the [`Forme`], if fully prepared
     #[inline]
-    pub fn forme(&self) -> Result<&Forme, NotReady> {
+    pub fn forme_if_ready(&self) -> Result<&Forme, NotReady> {
         self.check_status(Status::Ready)?;
-        Ok(self.unchecked_forme())
+        Ok(self.forme_unchecked())
     }
 
     /// Read the [`Forme`], if at least wrapped
     #[inline]
-    pub fn wrapped_forme(&self) -> Result<&Forme, NotReady> {
+    pub fn forme_if_wrapped(&self) -> Result<&Forme, NotReady> {
         self.check_status(Status::Wrapped)?;
-        Ok(self.unchecked_forme())
+        Ok(self.forme_unchecked())
+    }
+
+    /// Get read access to the [`Forme`] regardless of status
+    #[inline]
+    pub fn forme_unchecked(&self) -> &Forme {
+        &self.forme
+    }
+
+    /// Get write access to the [`Forme`] regardless of status
+    #[inline]
+    pub fn forme_mut_unchecked(&mut self) -> &mut Forme {
+        &mut self.forme
     }
 
     /// Offset prepared content to avoid left-overhangs
@@ -529,7 +557,7 @@ impl ConfiguredForme {
     /// Alignment and size do affect the result.
     #[inline]
     pub fn bounding_box(&self) -> Result<(Vec2, Vec2), NotReady> {
-        let (tl, br) = self.wrapped_forme()?.bounding_box();
+        let (tl, br) = self.forme_if_wrapped()?.bounding_box();
         Ok((tl.into(), br.into()))
     }
 
@@ -538,13 +566,13 @@ impl ConfiguredForme {
     /// See [`Forme::num_lines`].
     #[inline]
     pub fn num_lines(&self) -> Result<usize, NotReady> {
-        Ok(self.wrapped_forme()?.num_lines())
+        Ok(self.forme_if_wrapped()?.num_lines())
     }
 
     /// Get line properties
     #[inline]
     pub fn get_line(&self, index: usize) -> Result<Option<&Line>, NotReady> {
-        Ok(self.wrapped_forme()?.get_line(index))
+        Ok(self.forme_if_wrapped()?.get_line(index))
     }
 
     /// Iterate over line properties
@@ -552,7 +580,7 @@ impl ConfiguredForme {
     /// [Requires status][Self#status-of-preparation]: lines have been wrapped.
     #[inline]
     pub fn lines(&self) -> Result<impl Iterator<Item = &Line>, NotReady> {
-        Ok(self.wrapped_forme()?.lines())
+        Ok(self.forme_if_wrapped()?.lines())
     }
 
     /// Find the line containing text `index`
@@ -564,7 +592,7 @@ impl ConfiguredForme {
         &self,
         index: usize,
     ) -> Result<Option<(usize, std::ops::Range<usize>)>, NotReady> {
-        Ok(self.wrapped_forme()?.find_line(index))
+        Ok(self.forme_if_wrapped()?.find_line(index))
     }
 
     /// Get the directionality of the current line
@@ -572,7 +600,7 @@ impl ConfiguredForme {
     /// See [`Forme::line_is_rtl`].
     #[inline]
     pub fn line_is_rtl(&self, line: usize) -> Result<Option<bool>, NotReady> {
-        Ok(self.wrapped_forme()?.line_is_rtl(line))
+        Ok(self.forme_if_wrapped()?.line_is_rtl(line))
     }
 
     /// Find the text index for the glyph nearest the given `pos`
@@ -580,7 +608,7 @@ impl ConfiguredForme {
     /// See [`Forme::text_index_nearest`].
     #[inline]
     pub fn text_index_nearest(&self, pos: Vec2) -> Result<usize, NotReady> {
-        Ok(self.forme()?.text_index_nearest(pos.into()))
+        Ok(self.forme_if_ready()?.text_index_nearest(pos.into()))
     }
 
     /// Find the text index nearest horizontal-coordinate `x` on `line`
@@ -588,7 +616,7 @@ impl ConfiguredForme {
     /// See [`Forme::line_index_nearest`].
     #[inline]
     pub fn line_index_nearest(&self, line: usize, x: f32) -> Result<Option<usize>, NotReady> {
-        Ok(self.wrapped_forme()?.line_index_nearest(line, x))
+        Ok(self.forme_if_wrapped()?.line_index_nearest(line, x))
     }
 
     /// Measure required width, up to some `max_width`
@@ -625,7 +653,7 @@ impl ConfiguredForme {
     ///
     /// See [`Forme::text_glyph_pos`].
     pub fn text_glyph_pos(&self, index: usize) -> Result<MarkerPosIter, NotReady> {
-        Ok(self.forme()?.text_glyph_pos(index))
+        Ok(self.forme_if_ready()?.text_glyph_pos(index))
     }
 }
 
