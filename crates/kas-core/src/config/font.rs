@@ -94,7 +94,7 @@ pub struct FontConfig {
     classes: BTreeMap<TextClass, FontClass>,
 
     /// Compiled font selectors
-    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(feature = "serde", serde(skip))]
     fonts: BTreeMap<TextClass, FontSelector>,
 
     /// Text glyph rastering settings

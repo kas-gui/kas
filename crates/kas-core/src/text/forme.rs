@@ -185,7 +185,7 @@ impl ConfiguredForme {
         if font != self.font || size != self.size {
             self.font = font;
             self.size = size;
-            self.set_max_status(Status::Empty);
+            self.require_reprepare();
         }
     }
 
@@ -194,7 +194,7 @@ impl ConfiguredForme {
     /// This should be called if the text changes.
     #[inline]
     pub fn require_reprepare(&mut self) {
-        self.set_max_status(Status::Empty);
+        self.status = Status::Empty;
     }
 
     /// Get text class
@@ -235,6 +235,7 @@ impl ConfiguredForme {
     #[inline]
     pub fn set_font_size(&mut self, size: FontSize) {
         self.font_size = Some(size);
+        self.require_reprepare();
     }
 
     /// Set the font size (pre-scaled)
@@ -269,6 +270,7 @@ impl ConfiguredForme {
         self.persist_width = true;
         self.persist_weight = true;
         self.persist_style = true;
+        self.require_reprepare();
     }
 
     /// Set the font family
@@ -282,6 +284,7 @@ impl ConfiguredForme {
     pub fn set_font_family(&mut self, family: FamilySelector) {
         self.font.family = family;
         self.persist_family = true;
+        self.require_reprepare();
     }
 
     /// Set the font weight
@@ -295,6 +298,7 @@ impl ConfiguredForme {
     pub fn set_font_weight(&mut self, weight: FontWeight) {
         self.font.weight = weight;
         self.persist_weight = true;
+        self.require_reprepare();
     }
 
     /// Set the font width
@@ -308,6 +312,7 @@ impl ConfiguredForme {
     pub fn set_font_width(&mut self, width: FontWidth) {
         self.font.width = width;
         self.persist_width = true;
+        self.require_reprepare();
     }
 
     /// Set the font style
@@ -321,6 +326,7 @@ impl ConfiguredForme {
     pub fn set_font_style(&mut self, style: FontStyle) {
         self.font.style = style;
         self.persist_style = true;
+        self.require_reprepare();
     }
 
     /// Get the base text direction
@@ -338,7 +344,7 @@ impl ConfiguredForme {
     pub fn set_direction(&mut self, direction: Direction) {
         if direction != self.direction {
             self.direction = direction;
-            self.set_max_status(Status::Empty);
+            self.require_reprepare();
         }
     }
 
@@ -661,5 +667,7 @@ impl ConfiguredForme {
 #[test]
 fn sizes() {
     use std::mem::size_of;
-    assert_eq!(size_of::<ConfiguredForme>(), 256);
+    // NOTE: The size of ConfiguredForme is measured as 256 bytes on 64-bit
+    // Linux, 264 bits on macOS and Windows.
+    assert_eq!(size_of::<ConfiguredForme>(), size_of::<Forme>() + 56);
 }
