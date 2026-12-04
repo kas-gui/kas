@@ -122,6 +122,29 @@ impl Color {
     }
 }
 
+/// Convert from RGBA sRGB
+///
+/// This will resolve to the default theme color if `color.a() == 0`.
+impl From<Rgba8Srgb> for Color {
+    #[inline]
+    fn from(color: Rgba8Srgb) -> Self {
+        Self::from_rgba_srgb(color)
+    }
+}
+
+/// Convert from RGBA
+///
+/// Note that this converts to [`Rgba8Srgb`] internally, thus some color
+/// information may be lost.
+///
+/// This will resolve to the default theme color if `color.a() == 0`.
+impl From<Rgba> for Color {
+    #[inline]
+    fn from(color: Rgba) -> Self {
+        Self::from_rgba(color)
+    }
+}
+
 /// Effect formatting marker: text and background color
 ///
 /// By default, this uses the theme's text color without a background.
