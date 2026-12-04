@@ -32,9 +32,11 @@ use std::num::NonZeroUsize;
 /// to take account of the new text's size requirements.
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
+    forme: Forme,
+    rect: Rect,
     pub(super) font: FontSelector,
-    pub(super) size: Size,
     class: TextClass,
+    pub(super) size: Size,
     font_size: Option<FontSize>,
     persist_family: bool,
     persist_weight: bool,
@@ -49,9 +51,6 @@ pub struct ConfiguredForme {
     align: (Align, Align),
     direction: Direction,
     status: Status,
-
-    rect: Rect,
-    forme: Forme,
 }
 
 impl Layout for ConfiguredForme {
@@ -667,7 +666,5 @@ impl ConfiguredForme {
 #[test]
 fn sizes() {
     use std::mem::size_of;
-    // NOTE: The size of ConfiguredForme is measured as 256 bytes on 64-bit
-    // Linux, 264 bits on macOS and Windows.
-    assert_eq!(size_of::<ConfiguredForme>(), size_of::<Forme>() + 56);
+    assert_eq!(size_of::<ConfiguredForme>(), 256);
 }
