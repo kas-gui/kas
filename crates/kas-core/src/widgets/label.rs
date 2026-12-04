@@ -9,10 +9,10 @@ use super::adapt::MapAny;
 use crate::event::ConfigCx;
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::Text;
-use crate::text::format::FormattableText;
+use crate::text::{Text, fonts, format::FormattableText};
 use crate::theme::{SizeCx, TextClass};
 use crate::{Events, Layout, Role, RoleCx, Tile};
+use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
 use kas_macros::impl_self;
 use std::fmt::Debug;
 
@@ -63,7 +63,8 @@ mod Label {
 
         /// Set text class
         ///
-        /// Default: [`TextClass::Label`]
+        /// By default, all font properties are derived from this `class`.
+        /// The default class is [`TextClass::Label`].
         #[inline]
         pub fn set_class(&mut self, class: TextClass) {
             self.text.set_class(class);
@@ -71,10 +72,88 @@ mod Label {
 
         /// Set text class (inline)
         ///
-        /// Default: [`TextClass::Label`]
+        /// By default, all font properties are derived from this `class`.
+        /// The default class is [`TextClass::Label`].
         #[inline]
         pub fn with_class(mut self, class: TextClass) -> Self {
             self.text.set_class(class);
+            self
+        }
+
+        /// Set the font size
+        #[inline]
+        pub fn set_font_size(&mut self, size: FontSize) {
+            self.text.set_font_size(size);
+        }
+
+        /// Set the font size (inline)
+        #[inline]
+        pub fn with_font_size(mut self, size: FontSize) -> Self {
+            self.text.set_font_size(size);
+            self
+        }
+
+        /// Set the font family
+        ///
+        /// Generic font families may be specified directly, e.g.
+        /// [`FamilySelector::MONOSPACE`]. Selectors for other font families may
+        /// be constructed using the [`Resolver`](kas::text::fonts::Resolver),
+        /// but it may be preferable to instead
+        /// [add a custom `TextClass`](kas::config::FontConfig::add_class).
+        #[inline]
+        pub fn set_font_family(&mut self, family: FamilySelector) {
+            self.text.set_font_family(family);
+        }
+
+        /// Set the font family (inline)
+        ///
+        /// Generic font families may be specified directly, e.g.
+        /// [`FamilySelector::MONOSPACE`]. Selectors for other font families may
+        /// be constructed using the [`Resolver`](kas::text::fonts::Resolver),
+        /// but it may be preferable to instead
+        /// [add a custom `TextClass`](kas::config::FontConfig::add_class).
+        #[inline]
+        pub fn with_font_family(mut self, family: FamilySelector) -> Self {
+            self.text.set_font_family(family);
+            self
+        }
+
+        /// Set the font weight
+        #[inline]
+        pub fn set_font_weight(&mut self, weight: FontWeight) {
+            self.text.set_font_weight(weight);
+        }
+
+        /// Set the font weight (inline)
+        #[inline]
+        pub fn with_font_weight(mut self, weight: FontWeight) -> Self {
+            self.text.set_font_weight(weight);
+            self
+        }
+
+        /// Set the font width
+        #[inline]
+        pub fn set_font_width(&mut self, width: FontWidth) {
+            self.text.set_font_width(width);
+        }
+
+        /// Set the font width (inline)
+        #[inline]
+        pub fn with_font_width(mut self, width: FontWidth) -> Self {
+            self.text.set_font_width(width);
+            self
+        }
+
+        /// Set the font style
+        #[inline]
+        pub fn set_font_style(&mut self, style: FontStyle) {
+            self.text.set_font_style(style);
+        }
+
+        /// Set the font style (inline)
+        #[inline]
+        pub fn with_font_style(mut self, style: FontStyle) -> Self {
+            self.text.set_font_style(style);
             self
         }
 
