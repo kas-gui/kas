@@ -5,7 +5,7 @@
 
 //! Theme-applied Text element
 
-use super::format::{Colors, Decoration, FormattableText};
+use super::format::{Color, Colors, DecoratedString, Decoration, FormattableText};
 use super::*;
 use crate::cast::Cast;
 use crate::draw::color::Rgba;
@@ -259,8 +259,29 @@ impl<T: FormattableText> Text<T> {
     }
 }
 
-/// Text editing operations
 impl Text<String> {
+    /// Use the specified text colors
+    ///
+    /// This is a convenience method. Construct a [`DecoratedString`]
+    /// directly for more control.
+    pub fn with_colors(self, colors: Colors) -> Text<DecoratedString> {
+        Text {
+            inner: self.inner,
+            text: DecoratedString::from(self.text).with_colors(colors),
+        }
+    }
+
+    /// Use the specified text foreground color
+    ///
+    /// This is a convenience method. Construct a [`DecoratedString`]
+    /// directly for more control.
+    pub fn with_color(self, color: Color) -> Text<DecoratedString> {
+        Text {
+            inner: self.inner,
+            text: DecoratedString::from(self.text).with_color(color),
+        }
+    }
+
     /// Insert a `text` at the given position
     ///
     /// This may be used to edit the raw text instead of replacing it.

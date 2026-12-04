@@ -9,7 +9,8 @@ use super::adapt::MapAny;
 use crate::event::ConfigCx;
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::{Text, fonts, format::FormattableText};
+use crate::text::format::{Color, Colors, DecoratedString, FormattableText};
+use crate::text::{Text, fonts};
 use crate::theme::{SizeCx, TextClass};
 use crate::{Events, Layout, Role, RoleCx, Tile};
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
@@ -194,6 +195,30 @@ mod Label {
         /// Get text contents
         pub fn as_str(&self) -> &str {
             self.text.as_str()
+        }
+    }
+
+    impl Label<String> {
+        /// Use the specified text colors
+        ///
+        /// This is a convenience method. Construct a [`DecoratedString`]
+        /// directly for more control.
+        pub fn with_colors(self, colors: Colors) -> Label<DecoratedString> {
+            Label {
+                core: self.core,
+                text: self.text.with_colors(colors),
+            }
+        }
+
+        /// Use the specified text foreground color
+        ///
+        /// This is a convenience method. Construct a [`DecoratedString`]
+        /// directly for more control.
+        pub fn with_color(self, color: Color) -> Label<DecoratedString> {
+            Label {
+                core: self.core,
+                text: self.text.with_color(color),
+            }
         }
     }
 
