@@ -7,6 +7,7 @@
 
 use std::time::{Duration, Instant};
 
+use kas::config::FontClass;
 use kas::event::TimerId;
 use kas::prelude::*;
 use kas::widgets::{Button, format_label, row};
@@ -27,13 +28,20 @@ struct Timer {
     last: Option<Instant>,
 }
 
+const L: TextClass = TextClass::from_str("large").unwrap();
+const XL: TextClass = TextClass::from_str("x-large").unwrap();
+
 const TIMER: TimerId = TimerId::new(0, true);
 
 fn make_ui() -> impl Widget<Data = ()> {
     let ui = row![
-        format_label!(timer: &Timer, "{}.{:03}", timer.elapsed.as_secs(), timer.elapsed.subsec_millis()),
-        Button::label_msg("&reset", MsgReset).map_any(),
-        Button::label_msg("&start / &stop", MsgStart).map_any(),
+        format_label!(timer: &Timer, "{}.{:03}", timer.elapsed.as_secs(), timer.elapsed.subsec_millis()).with_class(XL),
+        Button::label_msg("&reset", MsgReset)
+            .with_class(L)
+            .map_any(),
+        Button::label_msg("&start / &stop", MsgStart)
+            .with_class(L)
+            .map_any(),
     ];
 
     ui.with_state(Timer::default())
@@ -69,7 +77,14 @@ fn main() -> kas::runner::Result<()> {
     };
 
     let mut app = kas::runner::Runner::new(())?;
-    let _ = app.config_mut().font.set_size(PxSize::from_px(24.0));
+    let _ = app.config_mut().font.add_class(L, FontClass {
+        size: PxSize::from_px(24.0).into(),
+        ..Default::default()
+    });
+    let _ = app.config_mut().font.add_class(XL, FontClass {
+        size: PxSize::from_px(32.0).into(),
+        ..Default::default()
+    });
     let _ = app.config_mut().theme.set_active_scheme("dark");
     app.with(make_ui(), "Stopwatch", props)
         .run_with(Theme::new())

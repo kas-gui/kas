@@ -133,7 +133,7 @@ impl Scaled {
 
         Scaled {
             scale,
-            font_size: font.font_size(scale),
+            font_size: font.base_size().scale_by(scale),
             class_size: font.non_default_size(scale).collect(),
             mark_line,
             diagonal_mark_line: mark_line / f32::sqrt(2.0),
@@ -185,7 +185,9 @@ impl Window {
     pub fn update(&mut self, dims: &Unscaled, config: &WindowConfig) -> Option<ActionResize> {
         let old_dims = self.dims.clone();
         self.dims = Scaled::new(dims, config);
-        (old_dims.scale != self.dims.scale || old_dims.font_size != self.dims.font_size)
+        (old_dims.scale != self.dims.scale
+            || old_dims.font_size != self.dims.font_size
+            || old_dims.class_size != self.dims.class_size)
             .then_some(ActionResize)
     }
 

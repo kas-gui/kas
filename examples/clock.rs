@@ -56,6 +56,7 @@ mod Clock {
 
             self.date.set_scaled_font_size(font_size * 0.5);
             self.time.set_scaled_font_size(font_size * 0.7);
+            // Note: prepare() gets called by the TIMER callback
 
             let time_pos = pos + Offset(0, size.1 * 5 / 8);
             let date_pos = pos + Offset(0, size.1 / 8);
@@ -120,6 +121,8 @@ mod Clock {
 
         fn configure(&mut self, cx: &mut ConfigCx) {
             cx.request_timer(self.id(), TIMER, Duration::ZERO);
+            self.date.configure(&cx.size_cx());
+            self.time.configure(&cx.size_cx());
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
@@ -148,8 +151,8 @@ mod Clock {
             Clock {
                 core: Default::default(),
                 now: Local::now(),
-                date: Text::new("0000-00-00".to_string(), false),
-                time: Text::new("00:00:00".to_string(), false),
+                date: Text::new(String::new(), false),
+                time: Text::new(String::new(), false),
             }
         }
     }

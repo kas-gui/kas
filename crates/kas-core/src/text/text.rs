@@ -5,7 +5,7 @@
 
 //! Theme-applied Text element
 
-use super::format::{Colors, Decoration, FormattableText};
+use super::format::{Color, Colors, DecoratedString, Decoration, FormattableText};
 use super::*;
 use crate::cast::Cast;
 use crate::draw::color::Rgba;
@@ -55,7 +55,7 @@ impl<T: FormattableText> Layout for Text<T> {
 
     #[inline]
     fn draw(&self, mut draw: DrawCx) {
-        if let Ok(forme) = self.forme() {
+        if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
             let tokens = self.color_tokens();
             draw.text(rect.pos, rect, forme, tokens);
@@ -118,7 +118,7 @@ impl<T: FormattableText> Text<T> {
         }
 
         self.text = text;
-        self.set_max_status(Status::Empty);
+        self.require_reprepare();
         true
     }
 
@@ -168,10 +168,11 @@ impl<T: FormattableText> Text<T> {
 
     #[inline]
     fn prepare_runs(&mut self) {
-        if self.status() < Status::Shaped {
-            let (size, font) = (self.inner.size, self.font());
+        if self.needs_run_preparation() {
+            let (size, font) = (self.inner.size, self.font);
+            // TODO(specialization): call prepare_runs if T is str or String
             self.inner
-                .prepare_runs(self.text.as_str(), self.text.font_tokens(size, font));
+                .prepare_runs_with_tokens(self.text.as_str(), self.text.font_tokens(size, font));
         }
     }
 
@@ -186,7 +187,7 @@ impl<T: FormattableText> Text<T> {
     /// The return value is unaffected by alignment and wrap configuration.
     pub fn measure_width(&mut self, max_width: f32) -> f32 {
         self.prepare_runs();
-        self.unchecked_forme().measure_width(max_width)
+        self.forme_unchecked().measure_width(max_width)
     }
 
     /// Measure required vertical height, wrapping as configured
@@ -197,7 +198,7 @@ impl<T: FormattableText> Text<T> {
     /// modify `self`.
     pub fn measure_height(&mut self, wrap_width: f32, max_lines: Option<NonZeroUsize>) -> f32 {
         self.prepare_runs();
-        self.unchecked_forme().measure_height(wrap_width, max_lines)
+        self.forme_unchecked().measure_height(wrap_width, max_lines)
     }
 
     /// Prepare text for display, as necessary
@@ -232,7 +233,7 @@ impl<T: FormattableText> Text<T> {
     /// This is typically called after updating a `Text` object in a widget.
     pub fn reprepare_action(&mut self, cx: &mut ConfigCx) {
         if self.prepare() {
-            let (tl, br) = self.unchecked_forme().bounding_box();
+            let (tl, br) = self.forme_unchecked().bounding_box();
             let bounds: Vec2 = self.rect().size.cast();
             if tl.0 < 0.0 || tl.1 < 0.0 || br.0 > bounds.0 || br.1 > bounds.1 {
                 cx.resize();
@@ -246,7 +247,7 @@ impl<T: FormattableText> Text<T> {
     /// The given `color` is used, ignoring [`Self::color_tokens`]
     /// Decorations are inferred from [`Text::decorations`].
     pub fn draw_with_color(&self, mut draw: DrawCx, color: Rgba) {
-        if let Ok(forme) = self.forme() {
+        if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
             let tokens = [(0, format::Colors {
                 foreground: format::Color::from_rgba(color),
@@ -258,8 +259,29 @@ impl<T: FormattableText> Text<T> {
     }
 }
 
-/// Text editing operations
 impl Text<String> {
+    /// Use the specified text colors
+    ///
+    /// This is a convenience method. Construct a [`DecoratedString`]
+    /// directly for more control.
+    pub fn with_colors(self, colors: Colors) -> Text<DecoratedString> {
+        Text {
+            inner: self.inner,
+            text: DecoratedString::from(self.text).with_colors(colors),
+        }
+    }
+
+    /// Use the specified text foreground color
+    ///
+    /// This is a convenience method. Construct a [`DecoratedString`]
+    /// directly for more control.
+    pub fn with_color(self, color: Color) -> Text<DecoratedString> {
+        Text {
+            inner: self.inner,
+            text: DecoratedString::from(self.text).with_color(color),
+        }
+    }
+
     /// Insert a `text` at the given position
     ///
     /// This may be used to edit the raw text instead of replacing it.
@@ -270,7 +292,7 @@ impl Text<String> {
     #[inline]
     pub fn insert_str(&mut self, index: usize, text: &str) {
         self.text.insert_str(index, text);
-        self.set_max_status(Status::Empty);
+        self.require_reprepare();
     }
 
     /// Replace a section of text
@@ -285,7 +307,7 @@ impl Text<String> {
     #[inline]
     pub fn replace_range(&mut self, range: std::ops::Range<usize>, replace_with: &str) {
         self.text.replace_range(range, replace_with);
-        self.set_max_status(Status::Empty);
+        self.require_reprepare();
     }
 
     /// Replace the whole text
@@ -295,6 +317,6 @@ impl Text<String> {
     #[inline]
     pub fn set_string(&mut self, text: String) {
         self.text = text;
-        self.set_max_status(Status::Empty);
+        self.require_reprepare();
     }
 }

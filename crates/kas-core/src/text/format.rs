@@ -11,6 +11,7 @@ use std::ops::Range;
 use crate::data_transfer::{DataTransferSend, PlainUtf8Transfer};
 use crate::draw::color::{Rgba, Rgba8Srgb};
 use crate::theme::ColorsLinear;
+use kas_macros::autoimpl;
 pub use kas_text::FontToken;
 use kas_text::fonts::{FontSelector, Size};
 
@@ -18,7 +19,7 @@ use kas_text::fonts::{FontSelector, Size};
 #[cfg(feature = "markdown")] pub use markdown::Markdown;
 
 /// Rgba or theme-provided color value
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Color(NonZeroU32);
 
@@ -107,7 +108,7 @@ impl Color {
 /// Effect formatting marker: text and background color
 ///
 /// By default, this uses the theme's text color without a background.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Colors {
     /// The default text color
@@ -131,7 +132,7 @@ impl Colors {
 }
 
 /// Decoration types
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum DecorationType {
     /// No decoration
@@ -144,7 +145,7 @@ pub enum DecorationType {
 }
 
 /// Decoration styles
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum LineStyle {
     /// A single solid line
@@ -153,7 +154,7 @@ pub enum LineStyle {
 }
 
 /// Effect formatting marker: strikethrough and underline decorations
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Decoration {
     /// Type of decoration
@@ -282,6 +283,112 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
 
     fn as_data_transfer(&self, range: Range<usize>) -> Box<dyn DataTransferSend> {
         F::as_data_transfer(self, range)
+    }
+}
+
+/// A [`String`] with decorations
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[autoimpl(Deref, DerefMut using self.text)]
+pub struct DecoratedString {
+    text: String,
+    colors: [(u32, Colors); 1],
+    decoration: [(u32, Decoration); 1],
+}
+
+impl<S: ToString> From<S> for DecoratedString {
+    fn from(s: S) -> Self {
+        DecoratedString {
+            text: s.to_string(),
+            ..Default::default()
+        }
+    }
+}
+
+impl DecoratedString {
+    /// Set text colors
+    pub fn set_colors(&mut self, colors: Colors) {
+        self.colors[0].1 = colors;
+    }
+
+    /// Set the text foreground color
+    pub fn set_color(&mut self, color: Color) {
+        self.colors[0].1.foreground = color;
+    }
+
+    /// Set the text background color
+    pub fn set_background_color(&mut self, color: Color) {
+        self.colors[0].1.background = Some(color);
+    }
+
+    /// Set the decoration
+    pub fn set_decoration(&mut self, decoration: Decoration) {
+        self.decoration[0].1 = decoration;
+    }
+
+    /// Set the decoration type
+    pub fn set_decoration_type(&mut self, dec: DecorationType) {
+        self.decoration[0].1.dec = dec;
+    }
+
+    /// Set the decoration line style
+    pub fn set_decoration_style(&mut self, style: LineStyle) {
+        self.decoration[0].1.style = style;
+    }
+
+    /// Set the decoration color
+    pub fn set_decoration_color(&mut self, color: Color) {
+        self.decoration[0].1.color = color;
+    }
+
+    /// Set text colors (inline)
+    pub fn with_colors(mut self, colors: Colors) -> Self {
+        self.colors[0].1 = colors;
+        self
+    }
+
+    /// Set the text foreground color (inline)
+    pub fn with_color(mut self, color: Color) -> Self {
+        self.colors[0].1.foreground = color;
+        self
+    }
+
+    /// Set the text background color (inline)
+    pub fn with_background_color(mut self, color: Color) -> Self {
+        self.colors[0].1.background = Some(color);
+        self
+    }
+
+    /// Set decoration: underline (inline)
+    pub fn with_underline(mut self) -> Self {
+        self.decoration[0].1.dec = DecorationType::Underline;
+        self
+    }
+
+    /// Set decoration: strike-through (inline)
+    pub fn with_strikethrough(mut self) -> Self {
+        self.decoration[0].1.dec = DecorationType::Strikethrough;
+        self
+    }
+}
+
+impl FormattableText for DecoratedString {
+    #[inline]
+    fn as_str(&self) -> &str {
+        &self.text
+    }
+
+    #[inline]
+    fn font_tokens(&self, size: Size, font: FontSelector) -> impl Iterator<Item = FontToken> {
+        let start = 0;
+        std::iter::once(FontToken { start, size, font })
+    }
+
+    fn color_tokens(&self) -> &[(u32, Colors)] {
+        &self.colors
+    }
+
+    fn decorations(&self) -> &[(u32, Decoration)] {
+        &self.decoration
     }
 }
 

@@ -35,6 +35,9 @@ pub(crate) struct ActionClose;
 
 bitflags! {
     /// Action: configuration data updates must be applied
+    ///
+    /// This value may be ignored when adjusting configuration before the UI has
+    /// been started.
     #[must_use]
     #[derive(Copy, Clone, Debug, Default)]
     pub struct ConfigAction: u32 {

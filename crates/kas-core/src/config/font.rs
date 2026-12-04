@@ -7,8 +7,11 @@
 
 use crate::ConfigAction;
 use crate::theme::TextClass;
-use kas_text::fonts::{FontSelector, PxSize, Size};
-use std::collections::BTreeMap;
+use kas_text::fonts::{
+    FamilySelector, FamilySet, FontSelector, FontSize, FontStyle, FontWeight, FontWidth,
+    GenericFamily, PxSize, Resolver, Size, library,
+};
+use std::collections::{BTreeMap, btree_map};
 
 /// A message which may be used to update [`FontConfig`]
 #[derive(Clone, Debug)]
@@ -18,20 +21,80 @@ pub enum FontConfigMsg {
     Size(PxSize),
 }
 
+/// Font class properties
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct FontClass {
+    /// Font size
+    ///
+    /// If unspecified, the base font size is used.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "is_default"))]
+    pub size: FontSize,
+    /// Font family
+    ///
+    /// If unspecified, [`GenericFamily::SystemUi`] is used.
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default = "defaults::empty_set",
+            skip_serializing_if = "FamilySet::is_empty"
+        )
+    )]
+    pub families: FamilySet,
+    /// Font weight
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "is_default"))]
+    pub weight: FontWeight,
+    /// Font width
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "is_default"))]
+    pub width: FontWidth,
+    /// Font style
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "is_default"))]
+    pub style: FontStyle,
+}
+
+impl Default for FontClass {
+    fn default() -> Self {
+        FontClass {
+            size: Default::default(),
+            families: FamilySet::EMPTY,
+            weight: Default::default(),
+            width: Default::default(),
+            style: Default::default(),
+        }
+    }
+}
+
+impl FontClass {
+    fn as_selector(&self, resolver: &mut Resolver) -> FontSelector {
+        let family = if self.families.is_empty() {
+            FamilySelector::SYSTEM_UI
+        } else {
+            self.families.resolve_as_selector(resolver)
+        };
+
+        FontSelector {
+            family,
+            weight: self.weight,
+            width: self.width,
+            style: self.style,
+        }
+    }
+}
+
 /// Font configuration
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct FontConfig {
-    /// Standard font size, in units of pixels-per-Em
+    /// Base font size, in units of pixels-per-Em
     #[cfg_attr(feature = "serde", serde(default = "defaults::size"))]
     size: PxSize,
 
-    /// Standard fonts
-    ///
-    /// Changing this at run-time is not currently supported.
-    ///
-    /// TODO: read/write support.
-    #[cfg_attr(feature = "serde", serde(default = "defaults::fonts"))]
+    /// Font classes
+    #[cfg_attr(feature = "serde", serde(default = "defaults::classes"))]
+    classes: BTreeMap<TextClass, FontClass>,
+
+    /// Compiled font selectors
+    #[cfg_attr(feature = "serde", serde(skip))]
     fonts: BTreeMap<TextClass, FontSelector>,
 
     /// Text glyph rastering settings
@@ -45,7 +108,8 @@ impl Default for FontConfig {
     fn default() -> Self {
         FontConfig {
             size: defaults::size(),
-            fonts: defaults::fonts(),
+            classes: defaults::classes(),
+            fonts: Default::default(),
             raster: Default::default(),
         }
     }
@@ -129,11 +193,18 @@ impl Default for RasterConfig {
 /// Getters
 impl FontConfig {
     /// Get the base font size
-    ///
-    /// Units: physical pixels per Em.
     #[inline]
-    pub fn font_size(&self, scale_factor: f32) -> Size {
-        self.size.scale_by(scale_factor)
+    pub fn base_size(&self) -> PxSize {
+        self.size
+    }
+
+    /// Get the font size for the given class
+    #[inline]
+    pub fn font_size(&self, class: TextClass) -> PxSize {
+        self.classes
+            .get(&class)
+            .map(|desc| desc.size.as_px(self.size))
+            .unwrap_or(self.size)
     }
 
     /// Get the (class, size) map for non-default font sizes
@@ -141,7 +212,10 @@ impl FontConfig {
         &self,
         scale_factor: f32,
     ) -> impl Iterator<Item = (TextClass, Size)> {
-        std::iter::once((TextClass::Small, (self.size * 0.8).scale_by(scale_factor)))
+        self.classes.iter().filter_map(move |(class, desc)| {
+            (desc.size != FontSize::default())
+                .then_some((*class, desc.size.scale_by(self.size, scale_factor)))
+        })
     }
 
     /// Get a [`FontSelector`] for `class`
@@ -162,12 +236,37 @@ impl FontConfig {
             ConfigAction::empty()
         }
     }
+
+    /// Add a new font class
+    ///
+    /// If an existing specification of `class` is found then `spec` is ignored.
+    /// This allows user preferences loaded from configuration files to persist.
+    pub fn add_class(&mut self, class: TextClass, spec: FontClass) -> ConfigAction {
+        match self.classes.entry(class) {
+            btree_map::Entry::Vacant(entry) => entry.insert(spec),
+            _ => return ConfigAction::empty(),
+        };
+
+        if self.fonts.is_empty() {
+            ConfigAction::empty()
+        } else {
+            self.init();
+            ConfigAction::THEME
+        }
+    }
 }
 
 /// Other functions
 impl FontConfig {
     /// Apply config effects which only happen on startup
-    pub(super) fn init(&self) {}
+    pub(super) fn init(&mut self) {
+        let mut resolver = library().resolver();
+        self.fonts = self
+            .classes
+            .iter()
+            .map(|(k, v)| (*k, v.as_selector(&mut resolver)))
+            .collect();
+    }
 
     /// Get raster config
     #[inline]
@@ -176,19 +275,42 @@ impl FontConfig {
     }
 }
 
+#[cfg(feature = "serde")]
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 mod defaults {
     use super::*;
-    use kas_text::fonts::FamilySelector;
 
     pub fn size() -> PxSize {
         PxSize::from_px(16.0)
     }
 
-    pub fn fonts() -> BTreeMap<TextClass, FontSelector> {
+    #[cfg(feature = "serde")]
+    pub fn empty_set() -> FamilySet {
+        FamilySet::EMPTY
+    }
+
+    pub fn classes() -> BTreeMap<TextClass, FontClass> {
         let list = [
-            (TextClass::Serif, FamilySelector::SERIF.into()),
-            (TextClass::SansSerif, FamilySelector::SANS_SERIF.into()),
-            (TextClass::Monospace, FamilySelector::MONOSPACE.into()),
+            (TextClass::Standard, FontClass::default()),
+            (TextClass::Small, FontClass {
+                size: FontSize::Relative(0.8),
+                ..FontClass::default()
+            }),
+            (TextClass::Serif, FontClass {
+                families: GenericFamily::Serif.into(),
+                ..FontClass::default()
+            }),
+            (TextClass::SansSerif, FontClass {
+                families: GenericFamily::SansSerif.into(),
+                ..FontClass::default()
+            }),
+            (TextClass::Monospace, FontClass {
+                families: GenericFamily::Monospace.into(),
+                ..FontClass::default()
+            }),
         ];
         list.into_iter().collect()
     }

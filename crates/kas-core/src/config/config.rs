@@ -121,7 +121,7 @@ impl WindowConfig {
         let base = self.config.borrow();
         self.scale_factor = scale_factor;
         self.kinetic_decay_sub = base.event.kinetic_decay_sub * scale_factor;
-        let dpem = base.font.font_size(scale_factor).dpem();
+        let dpem = base.font.base_size().scale_by(scale_factor).dpem();
         self.scroll_dist = base.event.scroll_dist_em * dpem;
         self.pan_dist_thresh = base.event.pan_dist_thresh * scale_factor;
         self.double_click_dist_thresh = base.event.double_click_dist_thresh * scale_factor;
