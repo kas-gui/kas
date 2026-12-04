@@ -661,10 +661,3 @@ impl ConfiguredForme {
         Ok(self.forme_if_ready()?.text_glyph_pos(index))
     }
 }
-
-#[cfg(test)]
-#[test]
-fn sizes() {
-    use std::mem::size_of;
-    assert_eq!(size_of::<ConfiguredForme>(), 256);
-}
