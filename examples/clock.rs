@@ -21,7 +21,7 @@ use kas::draw::color::Rgba;
 use kas::event::TimerId;
 use kas::geom::{Quad, Vec2};
 use kas::prelude::*;
-use kas::text::{Text, fonts};
+use kas::text::{Color, Text, fonts};
 
 const TIMER: TimerId = TimerId::new(0, true);
 
@@ -70,8 +70,8 @@ mod Clock {
             let colors = cx.colors();
             let col_back = Rgba::ga(0.0, 0.5);
             let col_face = colors.accent_soft.desaturate(0.6);
-            let col_time = Rgba::grey(1.0);
-            let col_date = Rgba::grey(0.8);
+            let col_time = Color::WHITE;
+            let col_date = Color::grey(231);
             let col_hands = colors.accent_soft;
             let col_secs = colors.accent;
 

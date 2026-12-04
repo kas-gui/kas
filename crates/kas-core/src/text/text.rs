@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::cast::Cast;
-use crate::draw::color::Rgba;
 use crate::event::ConfigCx;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules};
@@ -245,11 +244,11 @@ impl<T: FormattableText> Text<T> {
     ///
     /// The given `color` is used, ignoring [`Self::color_tokens`]
     /// Decorations are inferred from [`Text::decorations`].
-    pub fn draw_with_color(&self, mut draw: DrawCx, color: Rgba) {
+    pub fn draw_with_color(&self, mut draw: DrawCx, color: text::Color) {
         if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
             let tokens = [(0, Colors {
-                foreground: Color::from_rgba(color),
+                foreground: color,
                 ..Default::default()
             })];
             draw.text(rect.pos, rect, forme, &tokens);
