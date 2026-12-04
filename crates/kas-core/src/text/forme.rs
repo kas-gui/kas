@@ -7,13 +7,12 @@
 
 use crate::Layout;
 use crate::cast::{Cast, CastTo, Ceil};
-use crate::event::EventState;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules, Stretch};
-use crate::text::fonts::{FontSelector, PxSize, Size};
 use crate::text::format::FontToken;
 use crate::text::*;
 use crate::theme::{DrawCx, SizeCx, TextClass};
+use fonts::{FamilySelector, FontSelector, FontSize, FontStyle, FontWeight, FontWidth, Size};
 use std::num::NonZeroUsize;
 
 /// A [`Forme`] plus configuration and state tracking
@@ -34,9 +33,14 @@ use std::num::NonZeroUsize;
 /// perform the first step of preparation (run-breaking) by itself.
 #[derive(Clone, Debug)]
 pub struct ConfiguredForme {
-    font: FontSelector,
+    pub(super) font: FontSelector,
     pub(super) size: Size,
     class: TextClass,
+    font_size: Option<FontSize>,
+    persist_family: bool,
+    persist_weight: bool,
+    persist_width: bool,
+    persist_style: bool,
     wrap: bool,
     /// Alignment (`horiz`, `vert`)
     ///
@@ -125,6 +129,11 @@ impl ConfiguredForme {
             font: FontSelector::default(),
             size: Size::from_dpem(f32::NAN),
             class: TextClass::Standard,
+            font_size: None,
+            persist_family: false,
+            persist_weight: false,
+            persist_width: false,
+            persist_style: false,
             wrap,
             align: Default::default(),
             direction: Direction::default(),
@@ -141,20 +150,39 @@ impl ConfiguredForme {
         self
     }
 
-    /// Set the font selector and size according to configuration
+    /// Configure font properties
     ///
-    /// Font selection depends on the [`TextClass`], [theme configuration] and
-    /// the loaded [fonts][crate::text::fonts]. Font size depends on the
-    /// [`TextClass`], [theme configuration] and scale factor.
+    /// If font properties have been set via the `set_font_*` methods, those
+    /// properties are used; other properties are derived from the [`TextClass`]
+    /// (see also [theme configuration]).
     ///
-    /// Alternatively, one may call [`Self::set_font`] and
-    /// [`Self::set_font_size`] or use the default values (without respecting
-    /// [theme configuration]).
+    /// It is required to call this method.
     ///
     /// [theme configuration]: crate::config::ThemeConfig
     pub fn configure(&mut self, cx: &SizeCx) {
-        let font = cx.config().font().get_font_selector(self.class);
-        let size = cx.font_size(self.class);
+        let mut font = cx.config().font().get_font_selector(self.class);
+        if self.persist_family {
+            font.family = self.font.family;
+        }
+        if self.persist_weight {
+            font.weight = self.font.weight;
+        }
+        if self.persist_width {
+            font.width = self.font.width;
+        }
+        if self.persist_style {
+            font.style = self.font.style;
+        }
+        let size = if let Some(font_size) = self.font_size {
+            let config = cx.config();
+            let px = match font_size {
+                FontSize::Absolute(px) => px,
+                FontSize::Relative(rel) => config.font().font_size(self.class) * rel,
+            };
+            px.scale_by(config.scale_factor())
+        } else {
+            cx.font_size(self.class)
+        };
         if font != self.font || size != self.size {
             self.font = font;
             self.size = size;
@@ -196,65 +224,103 @@ impl ConfiguredForme {
         self.wrap = wrap;
     }
 
-    /// Get the font selector
-    #[inline]
-    pub fn font(&self) -> FontSelector {
-        self.font
-    }
-
-    /// Set the font selector
-    ///
-    /// Typically, [`Self::configure`] is called to set the font selector from
-    /// the [`TextClass`] and configuration. This method sets the font selector
-    /// directly.
-    ///
-    /// Note that effect tokens may further affect the font selector.
-    ///
-    /// It is necessary to [`prepare`] the text after calling this.
-    ///
-    /// [`prepare`]: super::Text::prepare
-    #[inline]
-    pub fn set_font(&mut self, font: FontSelector) {
-        if font != self.font {
-            self.font = font;
-            self.set_max_status(Status::Empty);
-        }
-    }
-
     /// Set the font size
     ///
-    /// Typically, [`Self::configure`] is called to set the font size from
-    /// the [`TextClass`] and configuration. This method sets the font size
-    /// directly.
+    /// The given `size` is used instead of that derived from the
+    /// [`TextClass`]. If the size is relative, the class-specific size is
+    /// scaled.
     ///
-    /// Note that effect tokens may further affect the font size.
+    /// Note that effect tokens may still affect font selection.
     ///
-    /// It is necessary to [`prepare`] the text after calling this.
-    ///
-    /// [`prepare`]: super::Text::prepare
+    /// It is necessary to call [`Self::configure`] after calling this.
     #[inline]
-    pub fn set_font_size(&mut self, cx: &EventState, size: PxSize) {
-        let size = size.scale_by(cx.config.scale_factor());
-        self.set_scaled_font_size(size);
+    pub fn set_font_size(&mut self, size: FontSize) {
+        self.font_size = Some(size);
     }
 
     /// Set the font size (pre-scaled)
     ///
-    /// Typically, [`Self::configure`] is called to set the font size from
-    /// the [`TextClass`] and configuration. This method sets the font size
-    /// directly.
+    /// This may be called after [`Self::configure`] to set a precise
+    /// font size (in physical pixels). Its effect is overwritten by
+    /// [`Self::configure`].
     ///
-    /// Note that effect tokens may further affect the font size.
+    /// Note that effect tokens may still affect font selection.
     ///
-    /// It is necessary to [`prepare`] the text after calling this.
-    ///
-    /// [`prepare`]: super::Text::prepare
+    /// It is necessary to call [`Self::prepare_runs`] after calling this.
     #[inline]
     pub fn set_scaled_font_size(&mut self, size: Size) {
         if size != self.size {
             self.size = size;
-            self.set_max_status(Status::Empty);
+            self.require_reprepare();
         }
+    }
+
+    /// Set all font properties (except size)
+    ///
+    /// The given `font` properties are used instead of those derived from the
+    /// [`TextClass`].
+    ///
+    /// Note that effect tokens may still affect font selection.
+    ///
+    /// It is necessary to call [`Self::configure`] after calling this.
+    pub fn set_font(&mut self, font: FontSelector) {
+        self.font = font;
+        self.persist_family = true;
+        self.persist_width = true;
+        self.persist_weight = true;
+        self.persist_style = true;
+    }
+
+    /// Set the font family
+    ///
+    /// The given `family` is used instead of that derived from the
+    /// [`TextClass`].
+    ///
+    /// Note that effect tokens may still affect font selection.
+    ///
+    /// It is necessary to call [`Self::configure`] after calling this.
+    pub fn set_font_family(&mut self, family: FamilySelector) {
+        self.font.family = family;
+        self.persist_family = true;
+    }
+
+    /// Set the font weight
+    ///
+    /// The given `weight` is used instead of that derived from the
+    /// [`TextClass`].
+    ///
+    /// Note that effect tokens may still affect font selection.
+    ///
+    /// It is necessary to call [`Self::configure`] after calling this.
+    pub fn set_font_weight(&mut self, weight: FontWeight) {
+        self.font.weight = weight;
+        self.persist_weight = true;
+    }
+
+    /// Set the font width
+    ///
+    /// The given `width` is used instead of that derived from the
+    /// [`TextClass`].
+    ///
+    /// Note that effect tokens may still affect font selection.
+    ///
+    /// It is necessary to call [`Self::configure`] after calling this.
+    pub fn set_font_width(&mut self, width: FontWidth) {
+        self.font.width = width;
+        self.persist_width = true;
+    }
+
+    /// Set the font style
+    ///
+    /// The given `style` is used instead of that derived from the
+    /// [`TextClass`].
+    ///
+    /// Note that effect tokens may still affect font selection.
+    ///
+    /// It is necessary to call [`Self::configure`] after calling this.
+    pub fn set_font_style(&mut self, style: FontStyle) {
+        self.font.style = style;
+        self.persist_style = true;
     }
 
     /// Get the base text direction
@@ -561,4 +627,11 @@ impl ConfiguredForme {
     pub fn text_glyph_pos(&self, index: usize) -> Result<MarkerPosIter, NotReady> {
         Ok(self.forme()?.text_glyph_pos(index))
     }
+}
+
+#[cfg(test)]
+#[test]
+fn sizes() {
+    use std::mem::size_of;
+    assert_eq!(size_of::<ConfiguredForme>(), 256);
 }

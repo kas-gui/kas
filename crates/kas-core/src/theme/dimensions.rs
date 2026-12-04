@@ -133,7 +133,7 @@ impl Scaled {
 
         Scaled {
             scale,
-            font_size: font.font_size(scale),
+            font_size: font.base_size().scale_by(scale),
             class_size: font.non_default_size(scale).collect(),
             mark_line,
             diagonal_mark_line: mark_line / f32::sqrt(2.0),

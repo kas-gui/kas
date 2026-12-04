@@ -193,11 +193,18 @@ impl Default for RasterConfig {
 /// Getters
 impl FontConfig {
     /// Get the base font size
-    ///
-    /// Units: physical pixels per Em.
     #[inline]
-    pub fn font_size(&self, scale_factor: f32) -> Size {
-        self.size.scale_by(scale_factor)
+    pub fn base_size(&self) -> PxSize {
+        self.size
+    }
+
+    /// Get the font size for the given class
+    #[inline]
+    pub fn font_size(&self, class: TextClass) -> PxSize {
+        self.classes
+            .get(&class)
+            .map(|desc| desc.size.as_px(self.size))
+            .unwrap_or(self.size)
     }
 
     /// Get the (class, size) map for non-default font sizes
