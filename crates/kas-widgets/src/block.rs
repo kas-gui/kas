@@ -145,4 +145,19 @@ impl Block {
             }
         })
     }
+
+    /// Draw a circle in self
+    ///
+    /// Note: this does not merge with other draw operations. Use
+    /// [`Self::with_draw_fn`] instead where required.
+    pub fn with_circle(self, color: Rgba) -> Self {
+        self.with_draw_fn(move |mut cx, mut rect| {
+            if let Some(draw) = cx.draw_rounded() {
+                let size = Size::splat(rect.size.0.min(rect.size.1));
+                rect.pos += (rect.size - size) / 2;
+                rect.size = size;
+                draw.circle(rect.cast(), 0.0, color);
+            }
+        })
+    }
 }
