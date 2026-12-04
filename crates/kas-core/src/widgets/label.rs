@@ -9,7 +9,7 @@ use super::adapt::MapAny;
 use crate::event::ConfigCx;
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::format::{Color, Colors, DecoratedString, FormattableText};
+use crate::text::{Color, Colors, DecoratedString, FormattableText};
 use crate::text::{Text, fonts};
 use crate::theme::{SizeCx, TextClass};
 use crate::{Events, Layout, Role, RoleCx, Tile};

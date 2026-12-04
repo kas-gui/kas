@@ -11,7 +11,7 @@ use crate::draw::color::Rgba;
 use crate::draw::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState};
 use crate::geom::{Offset, Quad, Rect, Vec2};
 use crate::runner::graphics::WindowCommon;
-use crate::text::{Forme, format};
+use crate::text::{self, Forme};
 use crate::theme::ColorsLinear;
 use std::any::Any;
 use std::time::Instant;
@@ -131,8 +131,8 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         theme: &ColorsLinear,
         col: Rgba,
     ) {
-        let tokens = [(0, format::Colors {
-            foreground: format::Color::from_rgba(col),
+        let tokens = [(0, text::Colors {
+            foreground: text::Color::from_rgba(col),
             ..Default::default()
         })];
         self.text(pos, bounding_box, text, theme, &tokens);
@@ -273,7 +273,7 @@ pub trait Draw {
         bounding_box: Quad,
         text: &Forme,
         theme: &ColorsLinear,
-        tokens: &[(u32, format::Colors)],
+        tokens: &[(u32, text::Colors)],
     ) {
         self.shared
             .draw
@@ -291,7 +291,7 @@ pub trait Draw {
         bounding_box: Quad,
         text: &Forme,
         theme: &ColorsLinear,
-        decorations: &[(u32, format::Decoration)],
+        decorations: &[(u32, text::Decoration)],
     ) {
         self.shared.draw.decorate_text(
             self.draw,

@@ -12,7 +12,7 @@
 use crate::cast::Conv;
 use crate::event::Key;
 use crate::text::fonts::{FontSelector, Size};
-use crate::text::format::{Decoration, DecorationType, FontToken, FormattableText};
+use crate::text::{Decoration, DecorationType, FontToken, FormattableText};
 
 /// An access key string
 ///

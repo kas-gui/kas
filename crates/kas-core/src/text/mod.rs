@@ -15,13 +15,14 @@ pub use kas_text::{
     MarkerPosIter, NotReady, Status, Vec2, fonts,
 };
 
-pub mod format;
+mod format;
 mod forme;
 pub mod raster;
 mod selection;
 mod string;
 mod text;
 
+pub use format::*;
 pub use forme::ConfiguredForme;
 pub use selection::CursorRange;
 pub use string::AccessString;

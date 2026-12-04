@@ -13,8 +13,8 @@ use crate::draw::{Draw, DrawIface, DrawRounded, DrawShared, DrawSharedImpl, Imag
 use crate::event::EventState;
 #[allow(unused)] use crate::event::{Command, ConfigCx};
 use crate::geom::{Coord, Offset, Rect};
-#[allow(unused)] use crate::text::format::FormattableText;
-use crate::text::{Forme, format};
+#[allow(unused)] use crate::text::FormattableText;
+use crate::text::{self, Forme};
 use crate::theme::dimensions::Window;
 use crate::theme::{ColorsLinear, FrameStyle, MarkStyle, SelectionStyle, SizeCx};
 use crate::{Id, Tile, autoimpl};
@@ -279,14 +279,14 @@ impl<'a> DrawCx<'a> {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`format::Colors`] if no such `i` exists.
+    /// default value of [`text::Colors`] if no such `i` exists.
     ///
     /// This method does not draw decorations; see also [`Self::decorate_text`].
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
     #[inline]
-    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, format::Colors)]) {
+    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, text::Colors)]) {
         if cfg!(debug_assertions) {
             let mut i = 0;
             for (start, _) in tokens {
@@ -308,7 +308,7 @@ impl<'a> DrawCx<'a> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        decorations: &[(u32, format::Decoration)],
+        decorations: &[(u32, text::Decoration)],
     ) {
         if cfg!(debug_assertions) {
             let mut i = 0;
@@ -332,7 +332,7 @@ impl<'a> DrawCx<'a> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<format::Color>,
+        color: Option<text::Color>,
     ) {
         self.h.text_cursor(&self.id, pos, rect, text, byte, color);
     }
@@ -492,7 +492,7 @@ pub trait ThemeDraw {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`format::Colors`] if no such `i` exists.
+    /// default value of [`text::Colors`] if no such `i` exists.
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
@@ -502,7 +502,7 @@ pub trait ThemeDraw {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        tokens: &[(u32, format::Colors)],
+        tokens: &[(u32, text::Colors)],
     );
 
     /// Draw text decorations (e.g. underlines)
@@ -516,7 +516,7 @@ pub trait ThemeDraw {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        decorations: &[(u32, format::Decoration)],
+        decorations: &[(u32, text::Decoration)],
     );
 
     /// Draw an edit marker at the given `byte` index on this `text`
@@ -529,7 +529,7 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<format::Color>,
+        color: Option<text::Color>,
     );
 
     /// Draw UI element: check box

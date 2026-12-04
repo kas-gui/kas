@@ -86,7 +86,7 @@ impl Methods {
                 pos: Coord,
                 rect: Rect,
                 text: &Forme,
-                tokens: &[(u32, ::kas::text::format::Colors)],
+                tokens: &[(u32, ::kas::text::Colors)],
             ) {
                 (#base).text(id, pos, rect, text, tokens);
             }
@@ -97,7 +97,7 @@ impl Methods {
                 pos: Coord,
                 rect: Rect,
                 text: &Forme,
-                decorations: &[(u32, ::kas::text::format::Decoration)],
+                decorations: &[(u32, ::kas::text::Decoration)],
             ) {
                 (#base).decorate_text(id, pos, rect, text, decorations);
             }
@@ -109,7 +109,7 @@ impl Methods {
                 rect: Rect,
                 text: &Forme,
                 byte: usize,
-                color: Option<::kas::text::format::Color>,
+                color: Option<::kas::text::Color>,
             ) {
                 (#base).text_cursor(id, pos, rect, text, byte, color);
             }

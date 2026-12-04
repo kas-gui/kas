@@ -5,7 +5,6 @@
 
 //! Theme-applied Text element
 
-use super::format::{Color, Colors, DecoratedString, Decoration, FormattableText};
 use super::*;
 use crate::cast::Cast;
 use crate::draw::color::Rgba;
@@ -249,8 +248,8 @@ impl<T: FormattableText> Text<T> {
     pub fn draw_with_color(&self, mut draw: DrawCx, color: Rgba) {
         if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
-            let tokens = [(0, format::Colors {
-                foreground: format::Color::from_rgba(color),
+            let tokens = [(0, Colors {
+                foreground: Color::from_rgba(color),
                 ..Default::default()
             })];
             draw.text(rect.pos, rect, forme, &tokens);

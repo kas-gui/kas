@@ -7,7 +7,7 @@
 
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
 use kas::prelude::*;
-use kas::text::{self, fonts, format::FormattableText};
+use kas::text::{self, FormattableText, fonts};
 use kas::theme::TextClass;
 
 // NOTE: Text maintains a copy of the (formatted) string internally. Most

@@ -271,7 +271,7 @@ fn widgets() -> Page<AppData> {
 }
 
 fn editor() -> Page<AppData> {
-    use kas::text::format::Markdown;
+    use kas::text::Markdown;
 
     #[derive(Clone, Debug)]
     struct MsgDirection;
@@ -715,7 +715,7 @@ fn canvas() -> Page<AppData> {
 }
 
 fn config() -> Page<AppData> {
-    let desc = kas::text::format::Markdown::new(
+    let desc = kas::text::Markdown::new(
         "\
 Event configuration editor
 ================

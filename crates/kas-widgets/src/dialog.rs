@@ -16,7 +16,7 @@
 use crate::edit::Editor;
 use crate::{AccessLabel, Button, EditBox, Filler, ScrollLabel};
 use kas::prelude::*;
-use kas::text::format::FormattableText;
+use kas::text::FormattableText;
 use kas::window::Properties;
 use std::error::Error;
 use std::fmt::Write;
