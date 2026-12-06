@@ -14,7 +14,7 @@
 //! for usage by graphics backends like `kas-wgpu` and `kas-soft`.
 
 use crate::config::SubpixelMode;
-use crate::text::format::{Color, Colors, Decoration, DecorationType, LineStyle};
+use crate::text::{Color, Colors, Decoration, DecorationType, LineStyle};
 use crate::theme::ColorsLinear;
 use kas::cast::{Trunc, traits::*};
 use kas::config::RasterConfig;

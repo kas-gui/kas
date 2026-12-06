@@ -47,13 +47,30 @@ impl Color {
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
 
+    /// Opaque white
+    pub const WHITE: Self = Self::grey(255);
+    /// Opaque black
+    pub const BLACK: Self = Self::grey(0);
+
+    /// Construct from opaque R-G-B
+    ///
+    /// Values should be between 0 and 255 with sRGB gamma scaling.
+    pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
+        Self::from_rgba_srgb(Rgba8Srgb::rgb(r, g, b))
+    }
+
+    /// Construct from grey-scale
+    pub const fn grey(s: u8) -> Self {
+        Self::from_rgba_srgb(Rgba8Srgb::rgb(s, s, s))
+    }
+
     /// Use an RGBA sRGB color
     ///
     /// This will resolve to the default theme color if `color.a() == 0`.
     #[inline]
-    pub fn from_rgba_srgb(color: Rgba8Srgb) -> Self {
+    pub const fn from_rgba_srgb(color: Rgba8Srgb) -> Self {
         if color.a() == 0 {
-            return Self::default();
+            return Self::DEFAULT;
         }
         Color(NonZeroU32::new(u32::from_ne_bytes(color.0)).unwrap())
     }
@@ -102,6 +119,29 @@ impl Color {
         } else {
             theme.edit_bg
         }
+    }
+}
+
+/// Convert from RGBA sRGB
+///
+/// This will resolve to the default theme color if `color.a() == 0`.
+impl From<Rgba8Srgb> for Color {
+    #[inline]
+    fn from(color: Rgba8Srgb) -> Self {
+        Self::from_rgba_srgb(color)
+    }
+}
+
+/// Convert from RGBA
+///
+/// Note that this converts to [`Rgba8Srgb`] internally, thus some color
+/// information may be lost.
+///
+/// This will resolve to the default theme color if `color.a() == 0`.
+impl From<Rgba> for Color {
+    #[inline]
+    fn from(color: Rgba) -> Self {
+        Self::from_rgba(color)
     }
 }
 

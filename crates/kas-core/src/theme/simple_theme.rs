@@ -16,7 +16,7 @@ use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
 use crate::geom::*;
-use crate::text::{Forme, format};
+use crate::text::{self, Forme};
 use crate::theme::dimensions as dim;
 use crate::theme::{Background, FrameStyle, MarkStyle};
 use crate::theme::{ColorsLinear, InputState, Theme};
@@ -355,7 +355,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        tokens: &[(u32, format::Colors)],
+        tokens: &[(u32, text::Colors)],
     ) {
         // NOTE: id is passed to allow usage of self.cols.text_disabled if self.ev.is_disabled(id).
         // We could do this by passing the pair (text, text_invert) instead of self.cols.
@@ -371,7 +371,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        decorations: &[(u32, format::Decoration)],
+        decorations: &[(u32, text::Decoration)],
     ) {
         // NOTE: see above note on usage of self.cols.text_disabled.
         let _ = id;
@@ -388,7 +388,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<format::Color>,
+        color: Option<text::Color>,
     ) {
         if self.ev.window_has_focus() && !self.w.anim.text_cursor(&mut self.draw, id, byte) {
             return;

@@ -11,6 +11,8 @@ use crate::geom::{Quad, Vec2};
 
 /// Extended draw interface for [`DrawIface`] providing rounded drawing
 ///
+/// If this backend is unavailable some features may not draw as intended.
+///
 /// All methods draw some feature.
 #[crate::split_impl(for<'a, DS: DrawSharedImpl> DrawIface<'a, DS> where DS::Draw: DrawRoundedImpl)]
 pub trait DrawRounded: Draw {

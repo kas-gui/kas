@@ -9,7 +9,7 @@ use super::{ActionRestart, SchemeColors, Token};
 use kas::draw::color::Rgba8Srgb;
 use kas::event::ConfigCx;
 use kas::text::fonts::FontWeight;
-use kas::text::format::{Color, DecorationType};
+use kas::text::{Color, DecorationType};
 use std::sync::OnceLock;
 use syntect::highlighting::{
     FontStyle, HighlightState, Highlighter, RangedHighlightIterator, Theme, ThemeSet,

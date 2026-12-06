@@ -129,8 +129,7 @@ impl Block {
 
     /// Fill self with a background color, with rounded corners
     ///
-    /// (The rounded corners are backend-dependent: not all drawing backends
-    /// support them.)
+    /// (Rounded corners require [`DrawCx::draw_rounded`] support.)
     ///
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
@@ -142,6 +141,23 @@ impl Block {
                 draw.rounded_rect(quad, radius, color);
             } else {
                 cx.draw().rect(quad, color)
+            }
+        })
+    }
+
+    /// Draw a circle in self
+    ///
+    /// (Requires [`DrawCx::draw_rounded`] support.)
+    ///
+    /// Note: this does not merge with other draw operations. Use
+    /// [`Self::with_draw_fn`] instead where required.
+    pub fn with_circle(self, color: Rgba) -> Self {
+        self.with_draw_fn(move |mut cx, mut rect| {
+            if let Some(draw) = cx.draw_rounded() {
+                let size = Size::splat(rect.size.0.min(rect.size.1));
+                rect.pos += (rect.size - size) / 2;
+                rect.size = size;
+                draw.circle(rect.cast(), 0.0, color);
             }
         })
     }

@@ -9,7 +9,7 @@ use super::*;
 use kas::cast::Cast;
 use kas::text::LineRanges;
 use kas::text::fonts::{FontSelector, FontStyle, FontWeight, Size};
-use kas::text::format::{Colors, Decoration, FontToken};
+use kas::text::{Colors, Decoration, FontToken};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Fmt {

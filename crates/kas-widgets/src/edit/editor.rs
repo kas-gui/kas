@@ -26,7 +26,7 @@ use kas::geom::{Rect, Vec2};
 use kas::layout::{AlignHints, AxisInfo, SizeRules};
 use kas::prelude::*;
 use kas::text::fonts::{self, FontSelector};
-use kas::text::{CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status, format};
+use kas::text::{self, CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status};
 use kas::theme::{Background, DrawCx, SizeCx, TextClass};
 use kas::util::UndoStack;
 use kas::{Layout, autoimpl};
@@ -978,7 +978,7 @@ impl Part {
         };
 
         let color_tokens = self.highlight.color_tokens();
-        let default_colors = format::Colors {
+        let default_colors = text::Colors {
             foreground: common.colors.foreground,
             background: None,
         };
@@ -998,7 +998,7 @@ impl Part {
             let r0 = if range.start > 0 { 0 } else { 1 };
             &buf[r0..]
         } else {
-            let set_selection_colors = |c: &mut format::Colors| {
+            let set_selection_colors = |c: &mut text::Colors| {
                 if c.foreground == common.colors.foreground {
                     c.foreground = common.colors.selection_foreground;
                 }
@@ -1072,8 +1072,8 @@ impl Part {
         {
             let tokens = [
                 Default::default(),
-                (edit_range.start, format::Decoration {
-                    dec: format::DecorationType::Underline,
+                (edit_range.start, text::Decoration {
+                    dec: text::DecorationType::Underline,
                     ..Default::default()
                 }),
                 (edit_range.end, Default::default()),

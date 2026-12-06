@@ -345,7 +345,7 @@ impl Rgba8Srgb {
 
     /// Construct from opaque R-G-B
     ///
-    /// Values should be between 0 and 1 on a linear scale.
+    /// Values should be between 0 and 255 with sRGB gamma scaling.
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self([r, g, b, 255])
     }

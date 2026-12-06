@@ -186,7 +186,7 @@ impl DrawSharedImpl for Shared {
         bb: Quad,
         text: &text::Forme,
         theme: &ColorsLinear,
-        tokens: &[(u32, text::format::Colors)],
+        tokens: &[(u32, text::Colors)],
     ) {
         let time = std::time::Instant::now();
         self.text.text(
@@ -213,7 +213,7 @@ impl DrawSharedImpl for Shared {
         bb: Quad,
         text: &text::Forme,
         theme: &ColorsLinear,
-        decorations: &[(u32, text::format::Decoration)],
+        decorations: &[(u32, text::Decoration)],
     ) {
         let time = std::time::Instant::now();
         self.text

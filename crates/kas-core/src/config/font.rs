@@ -8,8 +8,8 @@
 use crate::ConfigAction;
 use crate::theme::TextClass;
 use kas_text::fonts::{
-    FamilySelector, FamilySet, FontSelector, FontSize, FontStyle, FontWeight, FontWidth,
-    GenericFamily, PxSize, Resolver, Size, library,
+    FamilyName, FamilySelector, FamilySet, FontSelector, FontSize, FontStyle, FontWeight,
+    FontWidth, GenericFamily, PxSize, Resolver, Size, library,
 };
 use std::collections::{BTreeMap, btree_map};
 
@@ -60,6 +60,69 @@ impl Default for FontClass {
             weight: Default::default(),
             width: Default::default(),
             style: Default::default(),
+        }
+    }
+}
+
+impl From<FontSize> for FontClass {
+    fn from(size: FontSize) -> Self {
+        FontClass {
+            size,
+            ..Default::default()
+        }
+    }
+}
+
+impl From<PxSize> for FontClass {
+    fn from(size: PxSize) -> Self {
+        FontClass {
+            size: size.into(),
+            ..Default::default()
+        }
+    }
+}
+
+impl From<FamilySet> for FontClass {
+    fn from(families: FamilySet) -> Self {
+        FontClass {
+            families,
+            ..Default::default()
+        }
+    }
+}
+
+impl From<FamilyName> for FontClass {
+    fn from(name: FamilyName) -> Self {
+        FontClass {
+            families: name.into(),
+            ..Default::default()
+        }
+    }
+}
+
+impl From<FontWeight> for FontClass {
+    fn from(weight: FontWeight) -> Self {
+        FontClass {
+            weight,
+            ..Default::default()
+        }
+    }
+}
+
+impl From<FontWidth> for FontClass {
+    fn from(width: FontWidth) -> Self {
+        FontClass {
+            width,
+            ..Default::default()
+        }
+    }
+}
+
+impl From<FontStyle> for FontClass {
+    fn from(style: FontStyle) -> Self {
+        FontClass {
+            style,
+            ..Default::default()
         }
     }
 }

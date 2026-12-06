@@ -9,7 +9,6 @@ use crate::Layout;
 use crate::cast::{Cast, CastTo, Ceil};
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules, Stretch};
-use crate::text::format::FontToken;
 use crate::text::*;
 use crate::theme::{DrawCx, SizeCx, TextClass};
 use fonts::{FamilySelector, FontSelector, FontSize, FontStyle, FontWeight, FontWidth, Size};
@@ -453,7 +452,7 @@ impl ConfiguredForme {
     /// # Example
     ///
     /// ```rust
-    /// # use kas_core::text::{ConfiguredForme, format::FontToken, fonts};
+    /// # use kas_core::text::{ConfiguredForme, FontToken, fonts};
     /// let mut forme = ConfiguredForme::new(true);
     /// forme.prepare_runs_with_tokens("Hello world", std::iter::once(FontToken {
     ///     start: 0,
