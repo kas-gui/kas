@@ -129,8 +129,7 @@ impl Block {
 
     /// Fill self with a background color, with rounded corners
     ///
-    /// (The rounded corners are backend-dependent: not all drawing backends
-    /// support them.)
+    /// (Rounded corners require [`DrawCx::draw_rounded`] support.)
     ///
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
@@ -147,6 +146,8 @@ impl Block {
     }
 
     /// Draw a circle in self
+    ///
+    /// (Requires [`DrawCx::draw_rounded`] support.)
     ///
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
