@@ -23,7 +23,7 @@ pub use with_label::{WithHiddenLabel, WithLabel};
 #[allow(unused)] use kas::event::{ConfigCx, EventCx};
 use kas::layout::{AxisInfo, SizeRules, Stretch};
 use kas::theme::{DrawCx, SizeCx};
-use kas::{Id, Layout, Widget, impl_self};
+use kas::{Events, Layout, Widget, impl_self};
 
 #[impl_self]
 mod WithStretch {
@@ -109,13 +109,8 @@ mod DrawIf {
         }
     }
 
-    impl Widget for Self {
-        fn _configure(&mut self, cx: &mut ConfigCx, data: &Self::Data, id: Id) {
-            self.inner._configure(cx, data, id);
-            self.do_draw = (self.draw_if)(cx, data);
-        }
-        fn _update(&mut self, cx: &mut ConfigCx, data: &Self::Data) {
-            self.inner._update(cx, data);
+    impl Events for Self {
+        fn update(&mut self, cx: &mut ConfigCx, data: &<Self as Widget>::Data) {
             self.do_draw = (self.draw_if)(cx, data);
         }
     }
