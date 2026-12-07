@@ -216,6 +216,12 @@ pub trait AdaptWidget: Widget + Sized {
         })
     }
 
+    /// Construct a wrapper which conditionally draws the `inner` widget
+    #[must_use]
+    fn draw_if<C: Fn(&mut ConfigCx, &Self::Data) -> bool>(self, draw_if: C) -> DrawIf<Self, C> {
+        DrawIf::new(self, draw_if)
+    }
+
     /// Construct a wrapper widget adding a label
     ///
     /// Returns a wrapper around the input widget.
