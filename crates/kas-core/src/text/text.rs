@@ -167,10 +167,7 @@ impl<T: FormattableText> Text<T> {
     #[inline]
     fn prepare_runs(&mut self) {
         if self.needs_run_preparation() {
-            let (size, font) = (self.inner.size, self.font);
-            // TODO(specialization): call prepare_runs if T is str or String
-            self.inner
-                .prepare_runs_with_tokens(self.text.as_str(), self.text.font_tokens(size, font));
+            self.inner.prepare_runs(&self.text);
         }
     }
 
