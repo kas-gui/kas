@@ -140,6 +140,33 @@ impl ConfiguredForme {
         }
     }
 
+    /// Construct a new instance, copying all configurables from `template`
+    ///
+    /// All font settings are copied from `template`. If [`Self::configure`] was
+    /// called on the `template` it does not need to be called on the result.
+    ///
+    /// The glyph buffer of the new instance is empty, thus it is necessary to
+    /// call [`Self::prepare_runs`] on the result before other operations.
+    #[inline]
+    pub fn new_from_template(template: &Self) -> Self {
+        ConfiguredForme {
+            forme: Forme::default(),
+            rect: Rect::default(),
+            font: template.font,
+            class: template.class,
+            size: template.size,
+            font_size: template.font_size,
+            persist_family: template.persist_family,
+            persist_weight: template.persist_weight,
+            persist_width: template.persist_width,
+            persist_style: template.persist_style,
+            wrap: template.wrap,
+            align: template.align,
+            direction: template.direction,
+            status: Status::Empty,
+        }
+    }
+
     /// Set text class (inline)
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
