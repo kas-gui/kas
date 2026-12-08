@@ -22,9 +22,10 @@ syntect = ["dep:syntect"]
 [dependencies]
 log = "0.4"
 smallvec = "1.6.1"
-unicode-segmentation = "1.7"
 thiserror = "2.0.3"
 linear-map = "1.2.0"
+icu_properties = "2.4"
+icu_segmenter = "2.4"
 
 # We must rename this package since macros expect kas to be in scope:
 kas = { version = "0.17.0", package = "kas-core", path = "../kas-core" }
