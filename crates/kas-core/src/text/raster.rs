@@ -376,17 +376,17 @@ impl State {
             .build();
 
         let sources = &[
-            // TODO: Support coloured rendering? These can replace Source::Bitmap
             Source::ColorOutline(0),
             Source::ColorBitmap(StrikeWith::BestFit),
             Source::Bitmap(StrikeWith::BestFit),
             Source::Outline,
         ];
 
-        let mut format = self.config.subpixel_format;
-        if format != Format::Alpha && allocator.query_subpixel_rendering() == false {
-            format = Format::Alpha;
-        }
+        let format = if allocator.query_subpixel_rendering() {
+            self.config.subpixel_format
+        } else {
+            Format::Alpha
+        };
 
         // Faux italic skew:
         let transform = synthesis
