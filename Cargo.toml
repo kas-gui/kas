@@ -157,4 +157,4 @@ resolver = "2"
 
 [patch.crates-io.kas-text]
 git = "https://github.com/kas-gui/kas-text.git"
-rev = "ca207a7741eff6c7f39313698fbdf817442d39ae"
+rev = "d5de2921a066ce4c75cd30d1703a2f000a54670d"

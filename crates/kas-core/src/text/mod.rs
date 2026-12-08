@@ -12,7 +12,7 @@
 
 pub use kas_text::{
     Align, DPU, Direction, Forme, Line, LineBreakBytes, LineRanges, Lines, MarkerPos,
-    MarkerPosIter, NotReady, Status, Vec2, fonts,
+    MarkerPosIter, NotReady, RunForme, Status, Vec2, fonts,
 };
 
 mod format;
