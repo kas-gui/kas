@@ -2,5 +2,6 @@
 extend-ignore-re = ["Can\\&vas"]
 
 [default.extend-words]
-"ba" = "ba"
-"rasterer" = "rasterer"
+ba = "ba"
+configurables = "configurables"
+rasterer = "rasterer"
