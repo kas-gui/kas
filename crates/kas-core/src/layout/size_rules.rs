@@ -219,12 +219,6 @@ impl SizeRules {
         }
     }
 
-    /// Set `self = self.max(rhs);`
-    #[inline]
-    pub fn max_with(&mut self, rhs: Self) {
-        *self = self.max(rhs);
-    }
-
     /// Multiply the `(min, ideal)` size, including internal margins
     ///
     /// E.g. given `margin = margins.0 + margins.1` and factors `(2, 5)`, the
@@ -313,6 +307,19 @@ impl SizeRules {
     #[inline]
     pub fn reduce_min_to(&mut self, min: i32) {
         self.a = self.a.min(min);
+    }
+
+    /// Returns `SizeRules` whose size components are the maximum of `self`'s components and `size`
+    ///
+    /// The margins and scale factor are copied directly from `self`.
+    #[must_use]
+    pub fn max_with_scalar(self, size: i32) -> Self {
+        SizeRules {
+            a: self.a.max(size),
+            b: self.b.max(size),
+            m: self.m,
+            stretch: self.stretch,
+        }
     }
 
     /// Solve a sequence of rules with even distribution
