@@ -89,7 +89,7 @@ impl GraphicsBackend for DefaultBackend {
     type Instance = kas_soft::Instance;
     type DefaultTheme = SimpleTheme;
 
-    fn into_instance(mut self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
+    fn into_instance(self, display: OwnedDisplayHandle) -> Result<Self::Instance> {
         SoftBackend.into_instance(display)
     }
 }

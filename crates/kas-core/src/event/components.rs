@@ -10,9 +10,10 @@ use crate::cast::{Nearest, Trunc, traits::*};
 use crate::geom::{Coord, Offset, Rect, Size, Vec2};
 use crate::text::CursorRange;
 use crate::{ActionMoved, Id};
+use icu_segmenter::{GraphemeClusterSegmenter, WordSegmenter};
+use itertools::Itertools;
 use kas_macros::{autoimpl, impl_default};
 use std::time::Instant;
-use unicode_segmentation::UnicodeSegmentation;
 
 const TIMER_SELECT: TimerId = TimerId::new(1 << 60, true);
 const TIMER_KINETIC: TimerId = TimerId::new((1 << 60) + 1, true);
@@ -616,12 +617,15 @@ impl TextInput {
                 .unwrap_or(text.len());
         } else {
             'outer: {
-                let mut iter = text.unicode_word_indices();
-                for (start, word) in iter.by_ref() {
-                    if start <= range.anchor
-                        && let end = start + word.len()
-                        && range.anchor <= end
-                    {
+                let segmenter = WordSegmenter::new_auto(Default::default());
+                let mut iter = segmenter
+                    .segment_str(text)
+                    .iter_with_word_type()
+                    .tuple_windows()
+                    .filter(|(_, (_, segment_type))| segment_type.is_word_like())
+                    .map(|((i, _), (j, _))| (i, j));
+                for (start, end) in iter.by_ref() {
+                    if start <= range.anchor && range.anchor <= end {
                         range.anchor = start;
                         if range.cursor <= end {
                             range.cursor = end;
@@ -631,11 +635,8 @@ impl TextInput {
                     }
                 }
 
-                for (start, word) in iter {
-                    if start <= range.cursor
-                        && let end = start + word.len()
-                        && range.cursor <= end
-                    {
+                for (start, end) in iter {
+                    if start <= range.cursor && range.cursor <= end {
                         range.cursor = end;
                         break 'outer;
                     }
@@ -666,6 +667,10 @@ impl TextInput {
             }
         }
 
+        // TODO(opt): these don't currently impl DoubleEndedIterator; use when this is implemented
+        let graphemes = GraphemeClusterSegmenter::new();
+        let word_segmenter = WordSegmenter::new_auto(Default::default());
+
         if range.anchor <= range.cursor && range.anchor < index {
             range.cursor = if repeats <= 1 {
                 index
@@ -674,18 +679,16 @@ impl TextInput {
             {
                 line_range(index).map(|r| r.end).unwrap_or(text.len())
             } else {
-                let start = text[..index]
-                    .split_word_bound_indices()
-                    .next_back()
-                    .map(|(i, _)| i)
+                let start = graphemes
+                    .segment_str(&text[..index])
+                    .filter(|i| *i < index)
+                    .last()
                     .unwrap_or(0);
-
-                text[start..]
-                    .split_word_bound_indices()
-                    .find_map(|(i, _)| {
-                        let pos = start + i;
-                        (pos >= index).then_some(pos)
-                    })
+                let index_in_slice = index - start;
+                word_segmenter
+                    .segment_str(&text[start..])
+                    .find(|i| *i >= index_in_slice)
+                    .map(|i| i + start)
                     .unwrap_or(text.len())
             }
         } else if range.cursor <= range.anchor && index < range.anchor {
@@ -696,15 +699,17 @@ impl TextInput {
             {
                 line_range(index).map(|r| r.start).unwrap_or(0)
             } else {
-                let end = text[index..]
-                    .char_indices()
-                    .nth(1)
-                    .map(|(i, _)| index + i)
-                    .unwrap_or(text.len());
-                text[..end]
-                    .split_word_bound_indices()
-                    .rev()
-                    .find_map(|(i, _)| (i <= index).then_some(i))
+                let end = index
+                    + graphemes
+                        .segment_str(&text[index..])
+                        .skip(1)
+                        .next()
+                        .unwrap_or(0);
+                word_segmenter
+                    .segment_str(&text[..end])
+                    .filter(|i| *i <= index)
+                    .fuse()
+                    .last()
                     .unwrap_or(0)
             }
         }
