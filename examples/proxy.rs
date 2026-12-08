@@ -12,15 +12,15 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kas::draw::color::Rgba;
+use kas::draw::color::Rgb;
 use kas::prelude::*;
-use kas::text::Text;
+use kas::widgets::Label;
 
 #[derive(Debug)]
-struct SetColor(Rgba);
+struct SetColor(Rgb);
 
 struct AppData {
-    color: Option<Rgba>,
+    color: Option<Rgb>,
 }
 
 impl kas::runner::AppData for AppData {
@@ -41,62 +41,19 @@ fn main() -> kas::runner::Result<()> {
     let proxy = app.create_proxy();
     thread::spawn(move || generate_colors(proxy));
 
-    let widget = ColourSquare::new();
-    app.with(widget, "Async event demo", Properties::dialog_defaults())
+    let ui = Label::new("Loading...")
+        .map_any()
+        .align(AlignHints::CENTER)
+        .draw_if(|_, data: &AppData| data.color.is_none())
+        .contain_in_square(100.0)
+        .on_update(|cx, container, data| {
+            if let Some(c) = data.color {
+                container.set_background(cx, c.into());
+            }
+        });
+
+    app.with(ui, "Async event demo", Properties::dialog_defaults())
         .run()
-}
-
-#[impl_self]
-mod ColourSquare {
-    // A custom widget incorporating "Loading..." text, drawing and layout.
-    #[widget]
-    struct ColourSquare {
-        core: widget_core!(),
-        color: Option<Rgba>,
-        loading_text: Text<&'static str>,
-    }
-    impl Self {
-        fn new() -> Self {
-            ColourSquare {
-                core: Default::default(),
-                color: None,
-                loading_text: Text::new("Loading...", false),
-            }
-        }
-    }
-    impl Layout for ColourSquare {
-        fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
-            let _ = self.loading_text.size_rules(cx, axis);
-            cx.logical(100.0, 100.0).build(axis)
-        }
-
-        fn set_rect(&mut self, cx: &mut SizeCx, rect: Rect, hints: AlignHints) {
-            self.core.set_rect(rect);
-            self.loading_text
-                .set_rect(cx, rect, hints.combine(AlignHints::CENTER));
-        }
-
-        fn draw(&self, mut draw: DrawCx) {
-            if let Some(color) = self.color {
-                draw.draw().rect((self.rect()).cast(), color);
-            } else {
-                self.loading_text.draw(draw);
-            }
-        }
-    }
-    impl Events for ColourSquare {
-        type Data = AppData;
-
-        fn configure(&mut self, cx: &mut ConfigCx) {
-            self.loading_text.set_align((Align::Center, Align::Center));
-            self.loading_text.configure(&mut cx.size_cx());
-        }
-
-        fn update(&mut self, cx: &mut ConfigCx, data: &AppData) {
-            self.color = data.color;
-            cx.redraw();
-        }
-    }
 }
 
 fn generate_colors(mut proxy: kas::runner::Proxy) {
@@ -114,7 +71,7 @@ fn generate_colors(mut proxy: kas::runner::Proxy) {
             let k: f32 = (n + hue * 6.0) % 6.0;
             1.0 - k.min(4.0 - k).clamp(0.0, 1.0)
         };
-        let c = Rgba::rgb(f(5.0), f(3.0), f(1.0));
+        let c = Rgb::rgb(f(5.0), f(3.0), f(1.0));
 
         if proxy.push(SetColor(c)).is_err() {
             // Sending failed; we should quit

@@ -5,6 +5,8 @@
 
 //! Widget extension traits
 
+use crate::frame::Container;
+
 use super::*;
 #[allow(unused)] use kas::Events;
 use kas::Widget;
@@ -104,6 +106,18 @@ pub trait AdaptWidget: Widget + Sized {
     #[must_use]
     fn with_margin_style(self, style: MarginStyle) -> WithMarginStyle<Self> {
         WithMarginStyle::new(self, style)
+    }
+
+    /// Contain in a size allocation of at least `size` (virtual pixels)`
+    #[must_use]
+    fn contain_in(self, size: Vec2) -> Container<Self> {
+        Container::new(self, size)
+    }
+
+    /// Contain in a size allocation of at least `size` by `size` (virtual pixels)`
+    #[must_use]
+    fn contain_in_square(self, size: f32) -> Container<Self> {
+        Container::new(self, Vec2::splat(size))
     }
 
     /// Map data type via a function
