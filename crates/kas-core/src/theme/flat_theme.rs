@@ -194,7 +194,7 @@ where
 
     pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Background) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.cols.from_edit_bg(bg, state);
+        let col_bg = self.cols.input_from_bg(bg, state);
         if col_bg != self.cols.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32 * BG_SHRINK_FACTOR);
             self.draw.rect(inner, col_bg);
@@ -326,7 +326,7 @@ where
         match style {
             FrameStyle::None => {
                 let state = InputState::new_except_depress(self.ev, id);
-                let col = self.cols.from_bg(bg, state, false);
+                let col = self.cols.frame_from_bg(bg, state, false);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame => {
@@ -376,7 +376,7 @@ where
                 let outer = Quad::conv(rect);
                 let inner = outer.shrink(self.w.dims.button_frame as f32);
 
-                let col_bg = self.cols.from_bg(bg, state, false);
+                let col_bg = self.cols.frame_from_bg(bg, state, false);
                 let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
 
                 let shadow = match () {
@@ -395,7 +395,7 @@ where
                 let w = self.w.dims.button_frame as f32;
                 let inner = Quad::from_coords(outer.a + w, outer.b - Vec2(w, 0.0));
 
-                let col_bg = self.cols.from_bg(bg, state, false);
+                let col_bg = self.cols.frame_from_bg(bg, state, false);
                 let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
@@ -410,7 +410,7 @@ where
         let inner = outer.shrink(self.w.dims.button_frame as f32);
 
         let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
-        let col_bg = self.cols.from_edit_bg(Default::default(), state);
+        let col_bg = self.cols.input_from_bg(Default::default(), state);
 
         let shadow = match () {
             () if (self.cols.is_dark || state.disabled() || state.depress()) => ShadowStyle::None,
@@ -445,7 +445,7 @@ where
             self.draw.circle_2col(shadow_outer, col1, col2);
         }
 
-        let col_bg = self.cols.from_edit_bg(Default::default(), state);
+        let col_bg = self.cols.input_from_bg(Default::default(), state);
         self.draw.circle(outer, 0.0, col_bg);
 
         const F: f32 = 2.0 * (1.0 - BG_SHRINK_FACTOR); // match check box frame

@@ -131,12 +131,12 @@ pub struct Colors<C> {
     pub background: C,
     /// Colour for frames (not always used)
     pub frame: C,
-    /// Background colour of `EditBox`
-    pub edit_bg: C,
-    /// Background colour of `EditBox` (disabled state)
-    pub edit_bg_disabled: C,
-    /// Background colour of `EditBox` (error state)
-    pub edit_bg_error: C,
+    /// Background colour of an input field
+    pub input: C,
+    /// Background colour of an input field (disabled state)
+    pub input_disabled: C,
+    /// Background colour of an input field (error state)
+    pub input_error: C,
     /// Theme accent
     ///
     /// This should be a bold colour, used for small details.
@@ -180,9 +180,9 @@ impl From<&ColorsSrgb> for ColorsLinear {
             accent: col.accent.into(),
             accent_soft: col.accent_soft.into(),
             nav_focus: col.nav_focus.into(),
-            edit_bg: col.edit_bg.into(),
-            edit_bg_disabled: col.edit_bg_disabled.into(),
-            edit_bg_error: col.edit_bg_error.into(),
+            input: col.input.into(),
+            input_disabled: col.input_disabled.into(),
+            input_error: col.input_error.into(),
             text: col.text.into(),
             text_invert: col.text_invert.into(),
             text_disabled: col.text_disabled.into(),
@@ -206,9 +206,9 @@ impl From<&ColorsLinear> for ColorsSrgb {
             accent: col.accent.into(),
             accent_soft: col.accent_soft.into(),
             nav_focus: col.nav_focus.into(),
-            edit_bg: col.edit_bg.into(),
-            edit_bg_disabled: col.edit_bg_disabled.into(),
-            edit_bg_error: col.edit_bg_error.into(),
+            input: col.input.into(),
+            input_disabled: col.input_disabled.into(),
+            input_error: col.input_error.into(),
             text: col.text.into(),
             text_invert: col.text_invert.into(),
             text_disabled: col.text_disabled.into(),
@@ -232,9 +232,9 @@ impl ColorsSrgb {
         accent: Rgba8Srgb::parse("8347f2"),
         accent_soft: Rgba8Srgb::parse("B38DF9"),
         nav_focus: Rgba8Srgb::parse("7E3FF2"),
-        edit_bg: Rgba8Srgb::parse("FFFFFF"),
-        edit_bg_disabled: Rgba8Srgb::parse("DCDCDC"),
-        edit_bg_error: Rgba8Srgb::parse("FFBCBC"),
+        input: Rgba8Srgb::parse("FFFFFF"),
+        input_disabled: Rgba8Srgb::parse("DCDCDC"),
+        input_error: Rgba8Srgb::parse("FFBCBC"),
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
@@ -249,9 +249,9 @@ impl ColorsSrgb {
         accent: Rgba8Srgb::parse("F74C00"),
         accent_soft: Rgba8Srgb::parse("E77346"),
         nav_focus: Rgba8Srgb::parse("D03E00"),
-        edit_bg: Rgba8Srgb::parse("000000"),
-        edit_bg_disabled: Rgba8Srgb::parse("606060"),
-        edit_bg_error: Rgba8Srgb::parse("a06868"),
+        input: Rgba8Srgb::parse("000000"),
+        input_disabled: Rgba8Srgb::parse("606060"),
+        input_error: Rgba8Srgb::parse("a06868"),
         text: Rgba8Srgb::parse("FFFFFF"),
         text_invert: Rgba8Srgb::parse("000000"),
         text_disabled: Rgba8Srgb::parse("CBCBCB"),
@@ -266,9 +266,9 @@ impl ColorsSrgb {
         accent: Rgba8Srgb::parse("3fafd7"),
         accent_soft: Rgba8Srgb::parse("7CDAFF"),
         nav_focus: Rgba8Srgb::parse("3B697A"),
-        edit_bg: Rgba8Srgb::parse("FFFFFF"),
-        edit_bg_disabled: Rgba8Srgb::parse("DCDCDC"),
-        edit_bg_error: Rgba8Srgb::parse("FFBCBC"),
+        input: Rgba8Srgb::parse("FFFFFF"),
+        input_disabled: Rgba8Srgb::parse("DCDCDC"),
+        input_error: Rgba8Srgb::parse("FFBCBC"),
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
@@ -290,25 +290,26 @@ impl ColorsLinear {
         }
     }
 
-    /// Extract from [`Background`]
-    pub fn from_bg(&self, bg: Background, state: InputState, force_accent: bool) -> Rgba {
-        let use_accent = force_accent || state.depress() || state.nav_focus();
+    /// Get the color of a "frame" feature (e.g. button surface) from a [`Background`]
+    pub fn frame_from_bg(&self, bg: Background, state: InputState, force_accent: bool) -> Rgba {
         let col = match bg {
-            _ if state.disabled() => self.edit_bg_disabled,
-            Background::Default if use_accent => self.accent_soft,
+            _ if state.disabled() => self.input_disabled,
+            Background::Default if force_accent || state.depress() || state.nav_focus() => {
+                self.accent_soft
+            }
             Background::Default => self.background,
-            Background::Error => self.edit_bg_error,
+            Background::Error => self.input_error,
             Background::Rgb(rgb) => rgb.into(),
         };
         Self::adjust_for_state(col, state)
     }
 
-    /// Get colour of a text area, depending on state
-    pub fn from_edit_bg(&self, bg: Background, state: InputState) -> Rgba {
+    /// Get the color of an input field background from a [`Background`]
+    pub fn input_from_bg(&self, bg: Background, state: InputState) -> Rgba {
         let mut col = match bg {
-            _ if state.disabled() => self.edit_bg_disabled,
-            Background::Default => self.edit_bg,
-            Background::Error => self.edit_bg_error,
+            _ if state.disabled() => self.input_disabled,
+            Background::Default => self.input,
+            Background::Error => self.input_error,
             Background::Rgb(rgb) => rgb.into(),
         };
         if state.depress() {

@@ -253,7 +253,7 @@ where
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
                 let inner = outer.shrink(frame);
-                let col_bg = self.cols.from_bg(bg, state, true);
+                let col_bg = self.cols.frame_from_bg(bg, state, true);
 
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
@@ -266,7 +266,7 @@ where
             }
             FrameStyle::EditBox => {
                 let state = InputState::new_except_depress(self.ev, id);
-                let bg_col = self.cols.from_edit_bg(bg, state);
+                let bg_col = self.cols.input_from_bg(bg, state);
                 self.draw_edit_box(rect, bg_col, state.nav_focus());
             }
             FrameStyle::Window => {
@@ -290,7 +290,7 @@ where
 
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
-        let bg_col = self.cols.from_edit_bg(Default::default(), state);
+        let bg_col = self.cols.input_from_bg(Default::default(), state);
         let inner = self.draw_edit_box(rect, bg_col, state.nav_focus());
 
         self.as_flat()
@@ -301,7 +301,7 @@ where
         let state = InputState::new_all(self.ev, id);
         let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
 
-        let bg_col = self.cols.from_edit_bg(Default::default(), state);
+        let bg_col = self.cols.input_from_bg(Default::default(), state);
 
         let inner = self
             .draw_edit_box(rect, bg_col, state.nav_focus())
