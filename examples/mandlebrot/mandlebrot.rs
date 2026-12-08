@@ -11,8 +11,7 @@ use kas::draw::{DrawIface, PassId};
 use kas::event::{CursorIcon, GrabMode};
 use kas::geom::{Affine, DVec2, Linear, Vec2, Vec3};
 use kas::prelude::*;
-use kas::widgets::adapt::Reserve;
-use kas::widgets::{Label, Slider, Text, TitleBarButtons, format_label};
+use kas::widgets::{Label, Slider, Text, TextReservation, TitleBarButtons, format_label};
 use kas::window::Decorations;
 use kas_wgpu::draw::{CustomPipe, CustomPipeBuilder, CustomWindow, DrawCustom, DrawPipe};
 use kas_wgpu::wgpu;
@@ -450,7 +449,8 @@ mod MandlebrotUI {
         #[widget]
         buttons: TitleBarButtons,
         #[widget(&self.iters)]
-        iters_label: Reserve<Text<i32>>,
+        // NOTE: it would be nice to use impl Widget<Data = String> here
+        iters_label: TextReservation<i32, String, &'static str>,
         #[widget(&self.iters)]
         slider: Slider<i32, i32, kas::dir::Up>,
         #[widget(&self.iters)]
@@ -468,7 +468,7 @@ mod MandlebrotUI {
                 label: format_label!("{}"),
                 title: Label::new("Mandlebrot"),
                 buttons: Default::default(),
-                iters_label: format_label!("{}").with_min_size_em(3.0, 0.0),
+                iters_label: format_label!("{}").with_space_for("000"),
                 slider: Slider::up(0..=256, |_, iters| *iters).with_msg(|iters| iters),
                 mbrot,
                 iters: 64,

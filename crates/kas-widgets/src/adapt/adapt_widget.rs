@@ -5,15 +5,16 @@
 
 //! Widget extension traits
 
+use crate::frame::Container;
+
 use super::*;
 #[allow(unused)] use kas::Events;
 use kas::Widget;
-use kas::cast::{Cast, CastTo, Ceil};
 use kas::dir::Directional;
 use kas::geom::Vec2;
-use kas::layout::{self, AlignHints, AxisInfo, SizeRules};
+use kas::layout::{self, AlignHints};
 use kas::text::AccessString;
-use kas::theme::{MarginStyle, SizeCx, TextClass};
+use kas::theme::MarginStyle;
 use std::fmt::Debug;
 
 /// Provides `.map_any()`
@@ -107,6 +108,18 @@ pub trait AdaptWidget: Widget + Sized {
         WithMarginStyle::new(self, style)
     }
 
+    /// Contain in a size allocation of at least `size` (virtual pixels)`
+    #[must_use]
+    fn contain_in(self, size: Vec2) -> Container<Self> {
+        Container::new(self, size)
+    }
+
+    /// Contain in a size allocation of at least `size` by `size` (virtual pixels)`
+    #[must_use]
+    fn contain_in_square(self, size: f32) -> Container<Self> {
+        Container::new(self, Vec2::splat(size))
+    }
+
     /// Map data type via a function
     ///
     /// Returns a wrapper around the input widget.
@@ -188,32 +201,10 @@ pub trait AdaptWidget: Widget + Sized {
         AdaptEvents::new(self).on_messages(handler)
     }
 
-    /// Construct a wrapper, setting minimum size in pixels
-    ///
-    /// The input size is scaled by the scale factor.
-    ///
-    /// Returns a wrapper around the input widget.
+    /// Construct a wrapper which conditionally draws the `inner` widget
     #[must_use]
-    fn with_min_size_px(self, w: i32, h: i32) -> Reserve<Self> {
-        let size = Vec2(w.cast(), h.cast());
-        Reserve::new(self, move |cx: &SizeCx, axis: AxisInfo| {
-            let size = size.extract(axis) * cx.scale_factor();
-            SizeRules::fixed(size.cast_to(Ceil))
-        })
-    }
-
-    /// Construct a wrapper, setting minimum size in Em
-    ///
-    /// This depends on the size of the font for [`TextClass::Standard`].
-    ///
-    /// Returns a wrapper around the input widget.
-    #[must_use]
-    fn with_min_size_em(self, w: f32, h: f32) -> Reserve<Self> {
-        let size = Vec2(w, h);
-        Reserve::new(self, move |cx: &SizeCx, axis: AxisInfo| {
-            let size = size.extract(axis) * cx.font_size(TextClass::Standard).dpem();
-            SizeRules::fixed(size.cast_to(Ceil))
-        })
+    fn draw_if<C: Fn(&mut ConfigCx, &Self::Data) -> bool>(self, draw_if: C) -> DrawIf<Self, C> {
+        DrawIf::new(self, draw_if)
     }
 
     /// Construct a wrapper widget adding a label

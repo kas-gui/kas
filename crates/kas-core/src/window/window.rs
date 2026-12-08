@@ -289,7 +289,7 @@ mod Window {
             if matches!(cx.decorations, Decorations::Toolkit) {
                 let bar = self.title_bar.size_rules(cx, axis);
                 if axis.is_horizontal() {
-                    inner.max_with(bar);
+                    inner = inner.max(bar);
                 } else {
                     self.bar_h = bar.min_size();
                     self.bar_margin = bar.margins_i32().1.max(inner.margins_i32().0);

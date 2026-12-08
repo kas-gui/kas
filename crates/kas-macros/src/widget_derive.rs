@@ -8,13 +8,13 @@ use crate::widget_args::member;
 use impl_tools_lib::SimplePath;
 use impl_tools_lib::fields::{Fields, FieldsNamed, FieldsUnnamed};
 use impl_tools_lib::scope::{Scope, ScopeAttr, ScopeItem};
-use proc_macro_error3::{emit_error, emit_warning};
+use proc_macro_error3::emit_error;
 use proc_macro2::Span;
 use quote::{ToTokens, quote};
 use syn::ImplItem::{self, Verbatim};
 use syn::parse::{Error, Parse, ParseStream, Result};
 use syn::spanned::Spanned;
-use syn::{FnArg, MacroDelimiter, Meta, Pat, parse_quote, parse2};
+use syn::{FnArg, Ident, MacroDelimiter, Meta, Pat, parse_quote, parse2};
 
 #[allow(non_camel_case_types)]
 mod kw {
@@ -62,6 +62,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
 
     let mut layout_impl = None;
     let mut tile_impl = None;
+    let mut events_impl = None;
     let mut widget_impl = None;
 
     for (index, impl_) in scope.impls.iter().enumerate() {
@@ -84,7 +85,9 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                 || *path == parse_quote! { kas::Events }
                 || *path == parse_quote! { Events }
             {
-                emit_warning!(path, "Events impl is not used by #[derive_widget]");
+                if events_impl.is_none() {
+                    events_impl = Some(index);
+                }
             } else if *path == parse_quote! { ::kas::Widget }
                 || *path == parse_quote! { kas::Widget }
                 || *path == parse_quote! { Widget }
@@ -104,6 +107,88 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                     }
                 }
             }
+        }
+    }
+
+    // Note: these are spans of any method incompatible with the named Widget method
+    let mut configure_span = None;
+    let mut update_span = None;
+    let mut call_events_configure = None;
+    let mut call_events_post_configure = None;
+    let mut call_events_update = None;
+    if let Some(index) = events_impl
+        && let Some(syn::ItemImpl {
+            attrs,
+            modifiers,
+            unsafety,
+            impl_token,
+            generics,
+            trait_,
+            self_ty,
+            brace_token,
+            items,
+        }) = scope.impls.get_mut(index)
+    {
+        // Explicitly ignore some fields and test others:
+        let _ = (attrs, generics, self_ty, brace_token);
+        let mut any_error = false;
+        if let Some(span) = modifiers
+            .defaultness
+            .map(|tok| tok.span)
+            .or_else(|| modifiers.polarity.map(|tok| tok.span))
+            .or_else(|| (*modifiers != Default::default()).then_some(impl_token.span))
+            .or_else(|| unsafety.map(|tok| tok.span))
+        {
+            any_error = true;
+            emit_error!(
+                span,
+                "not supported: #[widget_derive] does not support modifiers on Events trait impl"
+            );
+        }
+
+        // Rename supported items:
+        for item in items.iter_mut() {
+            match item {
+                syn::ImplItem::Fn(item) if item.vis != syn::Visibility::Inherited => {
+                    any_error = true;
+                }
+                syn::ImplItem::Fn(item) if item.sig.ident == "configure" => {
+                    let ident = Ident::new("_events_configure", item.sig.ident.span());
+                    configure_span = Some(ident.span());
+                    call_events_configure = Some(quote! { self.#ident(cx); });
+                    item.sig.ident = ident;
+                }
+                syn::ImplItem::Fn(item) if item.sig.ident == "post_configure" => {
+                    let ident = Ident::new("_events_post_configure", item.sig.ident.span());
+                    configure_span = Some(ident.span());
+                    call_events_post_configure = Some(quote! { self.#ident(cx); });
+                    item.sig.ident = ident;
+                }
+                syn::ImplItem::Fn(item) if item.sig.ident == "update" => {
+                    let ident = Ident::new("_events_update", item.sig.ident.span());
+                    configure_span = Some(ident.span());
+                    update_span = Some(ident.span());
+                    call_events_update = Some(quote! { self.#ident(cx, data); });
+                    item.sig.ident = ident;
+                }
+                item => {
+                    any_error = true;
+                    emit_error!(
+                        item,
+                        "not supported: #[widget_derive] can only emulate the functionality of a subset of Events items",
+                    );
+                }
+            }
+        }
+
+        if !any_error {
+            // Remove "for trait" (make inherent):
+            *trait_ = None;
+
+            // Ensure trait Events is not reported as unused:
+            scope
+                .generated
+                .push(parse_quote! {fn _use_trait_events(_: &impl Events) {}});
         }
     }
 
@@ -467,7 +552,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             id: ::kas::Id,
         ) {
             #map_data
+            #call_events_configure
+            #call_events_update
             self.#inner._configure(cx, data, id);
+            #call_events_post_configure
         }
     };
     let fn_update = quote! {
@@ -477,6 +565,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             data: &Self::Data,
         ) {
             #map_data
+            #call_events_update
             self.#inner._update(cx, data);
         }
     };
@@ -520,10 +609,17 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
 
         if !has_item("_configure") {
             widget_impl.items.push(Verbatim(fn_configure));
+        } else if let Some(span) = configure_span {
+            emit_error!(span, "incompatible with fn Widget::_configure");
         }
 
         if !has_item("_update") {
             widget_impl.items.push(Verbatim(fn_update));
+        } else if let Some(span) = update_span {
+            emit_error!(
+                span,
+                "fn Events::update is incompatible with fn Widget::_update"
+            );
         }
 
         if !has_item("_send") {

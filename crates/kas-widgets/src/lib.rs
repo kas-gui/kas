@@ -119,4 +119,4 @@ pub use spin_box::{SpinBox, SpinValue};
 pub use splitter::Splitter;
 pub use stack::{Page, Stack};
 pub use tab_stack::{BoxTabStack, Tab, TabStack};
-pub use text::Text;
+pub use text::{Text, TextReservation};

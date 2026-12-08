@@ -17,13 +17,13 @@ pub use adapt_cx::{AdaptConfigCx, AdaptEventCx};
 pub use adapt_events::AdaptEvents;
 pub use adapt_widget::*;
 #[doc(inline)] pub use kas::widgets::adapt::*;
-pub use reserve::{Reserve, WithMarginStyle};
+pub use reserve::WithMarginStyle;
 pub use with_label::{WithHiddenLabel, WithLabel};
 
 #[allow(unused)] use kas::event::{ConfigCx, EventCx};
 use kas::layout::{AxisInfo, SizeRules, Stretch};
-use kas::theme::SizeCx;
-use kas::{Layout, Widget, impl_self};
+use kas::theme::{DrawCx, SizeCx};
+use kas::{Events, Layout, Widget, impl_self};
 
 #[impl_self]
 mod WithStretch {
@@ -32,6 +32,7 @@ mod WithStretch {
     /// Usually, this type will be constructed through one of the methods on
     /// trait [`AdaptWidget`].
     #[derive_widget]
+    #[derive(Debug)]
     pub struct WithStretch<W: Widget> {
         #[widget]
         pub inner: W,
@@ -73,6 +74,44 @@ mod WithStretch {
                 rules.set_stretch(stretch);
             }
             rules
+        }
+    }
+}
+
+#[impl_self]
+mod DrawIf {
+    /// A wrapper which conditionally draws its content
+    #[derive_widget]
+    #[derive(Debug)]
+    pub struct DrawIf<W: Widget, C: Fn(&mut ConfigCx, &W::Data) -> bool> {
+        #[widget]
+        pub inner: W,
+        draw_if: C,
+        do_draw: bool,
+    }
+
+    impl Self {
+        /// Construct
+        pub fn new(inner: W, draw_if: C) -> Self {
+            DrawIf {
+                inner,
+                draw_if,
+                do_draw: false,
+            }
+        }
+    }
+
+    impl Layout for Self {
+        fn draw(&self, draw: DrawCx) {
+            if self.do_draw {
+                self.inner.draw(draw);
+            }
+        }
+    }
+
+    impl Events for Self {
+        fn update(&mut self, cx: &mut ConfigCx, data: &<Self as Widget>::Data) {
+            self.do_draw = (self.draw_if)(cx, data);
         }
     }
 }

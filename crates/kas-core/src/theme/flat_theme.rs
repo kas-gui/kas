@@ -40,8 +40,10 @@ enum ShadowStyle {
 
 /// A theme with flat (unshaded) rendering
 ///
-/// This is a fully functional theme using only the basic drawing primitives
-/// available by default.
+/// This theme uses only the draw primitives provided by `kas_core`.
+/// Assumptions are made about the order of draw operations beyond what is
+/// specified in `kas_core`; this may require further specification or changes
+/// for compatibility with other backends.
 #[derive(Clone, Debug)]
 pub struct FlatTheme {
     base: SimpleTheme,

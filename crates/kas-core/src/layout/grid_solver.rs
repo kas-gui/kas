@@ -165,21 +165,23 @@ where
         if self.axis.is_horizontal() {
             if info.last_col > info.col {
                 let span = &mut self.col_spans.as_mut()[self.next_col_span];
-                span.0.max_with(child_rules);
+                span.0 = span.0.max(child_rules);
                 span.1 = info.col;
                 span.2 = info.last_col + 1;
                 self.next_col_span += 1;
             } else {
-                storage.width_rules()[usize::conv(info.col)].max_with(child_rules);
+                let rules = &mut storage.width_rules()[usize::conv(info.col)];
+                *rules = rules.max(child_rules);
             }
         } else if info.last_row > info.row {
             let span = &mut self.row_spans.as_mut()[self.next_row_span];
-            span.0.max_with(child_rules);
+            span.0 = span.0.max(child_rules);
             span.1 = info.row;
             span.2 = info.last_row + 1;
             self.next_row_span += 1;
         } else {
-            storage.height_rules()[usize::conv(info.row)].max_with(child_rules);
+            let rules = &mut storage.height_rules()[usize::conv(info.row)];
+            *rules = rules.max(child_rules);
         };
     }
 

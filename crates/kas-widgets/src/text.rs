@@ -7,7 +7,7 @@
 
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
 use kas::prelude::*;
-use kas::text::{self, FormattableText, fonts};
+use kas::text::{self, ConfiguredForme, FormattableText, fonts};
 use kas::theme::TextClass;
 
 // NOTE: Text maintains a copy of the (formatted) string internally. Most
@@ -248,6 +248,17 @@ mod Text {
         pub fn as_str(&self) -> &str {
             self.text.as_str()
         }
+
+        /// Return a wrapper which reserves size for the given `text`
+        #[must_use]
+        pub fn with_space_for<T2: FormattableText>(self, text: T2) -> TextReservation<A, T, T2> {
+            let forme = ConfiguredForme::new_from_template(&self.text);
+            TextReservation {
+                inner: self,
+                text,
+                forme,
+            }
+        }
     }
 
     impl Layout for Self {
@@ -275,6 +286,41 @@ mod Text {
                 self.text.require_reprepare();
                 self.text.reprepare_action(cx);
             }
+        }
+    }
+}
+
+#[impl_self]
+mod TextReservation {
+    /// A text label with reserved space
+    ///
+    /// This is a wrapper around a [`Text`] widget. Construct using
+    /// [`Text::with_space_for`].
+    #[derive_widget]
+    #[autoimpl(Deref, DerefMut using self.inner)]
+    pub struct TextReservation<A, T, T2>
+    where
+        T: Default + FormattableText + 'static,
+        T2: FormattableText + 'static,
+    {
+        #[widget]
+        inner: Text<A, T>,
+        text: T2,
+        forme: ConfiguredForme,
+    }
+
+    impl Layout for Self {
+        fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
+            self.inner
+                .size_rules(cx, axis)
+                .max(self.forme.size_rules(cx, axis))
+        }
+    }
+
+    impl Events for Self {
+        fn post_configure(&mut self, _: &mut ConfigCx) {
+            self.forme = ConfiguredForme::new_from_template(&self.inner.text);
+            self.forme.prepare_runs(&self.text);
         }
     }
 }

@@ -23,18 +23,20 @@
 //! All draw operations happen within a "draw pass". The first pass corresponds
 //! to the window, while additional passes may be clipped and offset (see
 //! [`DrawIface::new_pass`]). Draw passes are executed sequentially in the order
-//! defined.
+//! defined with later passes being drawn over the result of earlier passes.
 //!
-//! Within each pass, draw operations may be batched, thus draw operations may
-//! not happen in the order queued. Exact behaviour is defined by the graphics
-//! backend. In general, it may be expected that batches are executed in the
-//! following order:
+//! Within each pass the order of operations is an implementation detail of the
+//! backend. Backends are allowed to re-order draw operations (relative to the
+//! order in which they were requested) but must ensure the following:
 //!
-//! 1.  Square-edged primitives (e.g. [`Draw::rect`])
-//! 2.  Images
-//! 3.  Rounded or other partially-transparent primitives (e.g. [`DrawRounded::circle`])
-//! 4.  Custom draw routines (`CustomPipe`)
-//! 5.  Text
+//! -   Text draw operations are never re-ordered before other draw operations
+//!     (that is, text will never be hidden by other content whose draw was
+//!     requested before the text).
+//! -   Image draw operations are never re-ordered before other draw operations
+//!     *except* possibly for text draw operations.
+//! -   Basic rect draw operations (i.e. [`Draw::rect`]) are never re-ordered
+//!     after other operations (that is, [`Draw::rect`] will never hide content
+//!     whose draw is requested after the `rect`).
 //!
 //! [`DrawCx`]: crate::theme::DrawCx
 //! [`DrawCx::draw`]: crate::theme::DrawCx::draw

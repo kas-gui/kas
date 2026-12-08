@@ -5,6 +5,8 @@
 
 //! A simple frame
 
+use kas::cast::Ceil;
+use kas::geom::Vec2;
 use kas::prelude::*;
 use kas::theme::{Background, FrameStyle};
 
@@ -80,6 +82,22 @@ mod Frame {
             }
         }
 
+        /// Set the frame style
+        #[inline]
+        pub fn set_style(&mut self, cx: &mut ConfigCx, style: FrameStyle) {
+            self.style = style;
+            cx.resize();
+        }
+
+        /// Set the frame background color
+        ///
+        /// Dependant on the [style](Self::with_style), this may not be used.
+        #[inline]
+        pub fn set_background(&mut self, cx: &mut ConfigCx, bg: Background) {
+            self.bg = bg;
+            cx.redraw();
+        }
+
         /// Set the frame style (inline)
         ///
         /// The default style is [`FrameStyle::Frame`].
@@ -103,6 +121,62 @@ mod Frame {
         pub fn with_background(mut self, bg: Background) -> Self {
             self.bg = bg;
             self
+        }
+
+        /// Set a minimum size allocation (virtual pixels)
+        ///
+        /// Converts `Self` into a `Container`, keeping the frame.
+        #[inline]
+        #[must_use]
+        pub fn with_size(self, px_size: Vec2) -> Container<W> {
+            Container {
+                inner: self,
+                px_size,
+            }
+        }
+    }
+}
+
+#[impl_self]
+mod Container {
+    /// Contains an inner widget using internal margins and a minimum size
+    ///
+    /// Optionally draws a background behind self.
+    #[derive(Default)]
+    #[autoimpl(Deref, DerefMut using self.inner)]
+    #[derive_widget]
+    pub struct Container<W: Widget> {
+        #[widget]
+        pub inner: Frame<W>,
+        px_size: Vec2,
+    }
+
+    impl Self {
+        /// Construct
+        #[inline]
+        #[must_use]
+        pub fn new(inner: W, px_size: Vec2) -> Self {
+            Container {
+                inner: Frame::new(inner).with_style(FrameStyle::None),
+                px_size,
+            }
+        }
+
+        /// Set the frame background color (inline)
+        ///
+        /// The default background is [`Background::Default`].
+        #[inline]
+        #[must_use]
+        pub fn with_background(mut self, bg: Background) -> Self {
+            self.inner.bg = bg;
+            self
+        }
+    }
+
+    impl Layout for Self {
+        fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
+            let size = i32::conv_to(Ceil, self.px_size.extract(axis) * cx.scale_factor());
+            self.inner.size_rules(cx, axis).max_with_scalar(size)
         }
     }
 }

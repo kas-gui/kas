@@ -23,10 +23,10 @@ use std::num::NonZeroUsize;
 /// -   Construct with [`Self::new`]
 /// -   Optionally, assign a [`TextClass`] and/or font properties (`set_font*`)
 /// -   Call [`Self::configure`]
-/// -   Call [`Self::prepare_runs`] or [`Self::prepare_runs_with_tokens`]
+/// -   Call [`Self::prepare_runs`]
 /// -   Call [`Layout`] methods like usual
 ///
-/// If the text changes, call [`Self::require_reprepare`] then `prepare_runs*`,
+/// If the text changes, call [`Self::require_reprepare`] then [`Self::prepare_runs`],
 /// then call [`Self::prepare_wrap`] or [`Self::set_rect`] or perform a resize
 /// to take account of the new text's size requirements.
 #[derive(Clone, Debug)]
@@ -140,6 +140,33 @@ impl ConfiguredForme {
         }
     }
 
+    /// Construct a new instance, copying all configurables from `template`
+    ///
+    /// All font settings are copied from `template`. If [`Self::configure`] was
+    /// called on the `template` it does not need to be called on the result.
+    ///
+    /// The glyph buffer of the new instance is empty, thus it is necessary to
+    /// call [`Self::prepare_runs`] on the result before other operations.
+    #[inline]
+    pub fn new_from_template(template: &Self) -> Self {
+        ConfiguredForme {
+            forme: Forme::default(),
+            rect: Rect::default(),
+            font: template.font,
+            class: template.class,
+            size: template.size,
+            font_size: template.font_size,
+            persist_family: template.persist_family,
+            persist_weight: template.persist_weight,
+            persist_width: template.persist_width,
+            persist_style: template.persist_style,
+            wrap: template.wrap,
+            align: template.align,
+            direction: template.direction,
+            status: Status::Empty,
+        }
+    }
+
     /// Set text class (inline)
     #[inline]
     pub fn with_class(mut self, class: TextClass) -> Self {
@@ -244,8 +271,7 @@ impl ConfiguredForme {
     ///
     /// Note that effect tokens may still affect font selection.
     ///
-    /// It is necessary to call [`Self::prepare_runs`] or
-    /// [`Self::prepare_runs_with_tokens`] after calling this.
+    /// It is necessary to call [`Self::prepare_runs`] or after calling this.
     #[inline]
     pub fn set_scaled_font_size(&mut self, size: Size) {
         if size != self.size {
@@ -424,56 +450,26 @@ impl ConfiguredForme {
     /// Since this work is expensive, internal status tracking is used to avoid
     /// unnecessarily repeating it. Call [`Self::require_reprepare`] before this
     /// method if the `text` has changed.
-    pub fn prepare_runs(&mut self, text: &str) {
-        if self.status >= Status::Shaped {
-            return;
-        }
-
-        let direction = self.direction();
-        let (font, size) = (self.font, self.size);
-        self.forme_mut_unchecked()
-            .set_text(text, direction)
-            .with_font(.., font, size)
-            .expect("no suitable font found");
-
-        self.set_status(Status::Shaped);
-    }
-
-    /// Prepare text: perform run-breaking and shaping using the given tokens
-    ///
-    /// Since this work is expensive, internal status tracking is used to avoid
-    /// unnecessarily repeating it. Call [`Self::require_reprepare`] before this
-    /// method if the `text` has changed.
-    ///
-    /// The `font_tokens` iterator must not be empty and the first token yielded
-    /// must have [`FontToken::start`] == 0. (Failure to do so will result in an
-    /// error on debug builds and usage of default values on release builds.)
     ///
     /// # Example
     ///
     /// ```rust
     /// # use kas_core::text::{ConfiguredForme, FontToken, fonts};
     /// let mut forme = ConfiguredForme::new(true);
-    /// forme.prepare_runs_with_tokens("Hello world", std::iter::once(FontToken {
-    ///     start: 0,
-    ///     size: fonts::Size::from_dpem(16.0),
-    ///     font: Default::default(),
-    /// }));
+    /// forme.prepare_runs(&"Hello world");
     /// forme.prepare_wrap();
     /// // forme is now ready
     /// ```
-    pub fn prepare_runs_with_tokens(
-        &mut self,
-        text: &str,
-        font_tokens: impl Iterator<Item = FontToken>,
-    ) {
+    // TODO(specialization): we could use Appender::with_font for str, String
+    pub fn prepare_runs(&mut self, text: &impl FormattableText) {
         if self.status >= Status::Shaped {
             return;
         }
 
         let direction = self.direction();
+        let font_tokens = text.font_tokens(self.size, self.font);
         self.forme_mut_unchecked()
-            .set_text(text, direction)
+            .set_text(text.as_str(), direction)
             .with_tokens(font_tokens, false)
             .expect("no suitable font found");
 
@@ -482,8 +478,7 @@ impl ConfiguredForme {
 
     /// Prepare text: perform line wrapping and alignment
     ///
-    /// It is required to call [`Self::prepare_runs`] or
-    /// [`Self::prepare_runs_with_tokens`] at least once before this method;
+    /// It is required to call [`Self::prepare_runs`] at least once before this method;
     /// if this has not been done then this method will return `Err(NotReady)`.
     ///
     /// This method performs line-wrapping and alignment as required (using
