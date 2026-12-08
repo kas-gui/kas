@@ -357,12 +357,11 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         text: &Forme,
         tokens: &[(u32, text::Colors)],
     ) {
-        // NOTE: id is passed to allow usage of self.cols.text_disabled if self.ev.is_disabled(id).
-        // We could do this by passing the pair (text, text_invert) instead of self.cols.
-        let _ = id;
+        let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
-        self.draw.text(pos.cast(), bb, text, self.cols, tokens);
+        self.draw
+            .text(pos.cast(), bb, text, self.cols, tokens, is_disabled);
     }
 
     fn decorate_text(
@@ -373,12 +372,11 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
     ) {
-        // NOTE: see above note on usage of self.cols.text_disabled.
-        let _ = id;
+        let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
         self.draw
-            .decorate_text(pos.cast(), bb, text, self.cols, decorations);
+            .decorate_text(pos.cast(), bb, text, self.cols, decorations, is_disabled);
     }
 
     fn text_cursor(
@@ -438,9 +436,8 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         text: &'static str,
         col: text::Color,
     ) {
-        let _ = id; // reserved for future use
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.resolve_foreground(self.cols);
+            let col = col.resolve_foreground(self.cols, self.ev.is_disabled(id));
             self.draw.text_run(rect.cast(), forme, col);
         }
     }

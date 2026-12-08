@@ -156,8 +156,6 @@ pub struct Colors<C> {
     /// Opposing text colour (e.g. white if `text` is black)
     pub text_invert: C,
     /// Disabled text colour
-    ///
-    /// NOTE: this is not currently used.
     pub text_disabled: C,
     /// Selected text background colour
     ///
@@ -254,7 +252,7 @@ impl ColorsSrgb {
         input_error: Rgba8Srgb::parse("a06868"),
         text: Rgba8Srgb::parse("FFFFFF"),
         text_invert: Rgba8Srgb::parse("000000"),
-        text_disabled: Rgba8Srgb::parse("CBCBCB"),
+        text_disabled: Rgba8Srgb::parse("AAAAAA"),
         text_sel_bg: Rgba8Srgb::parse("E77346"),
     };
 

@@ -135,7 +135,7 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
             foreground: text::Color::from_rgba(col),
             ..Default::default()
         })];
-        self.text(pos, bounding_box, text, theme, &tokens);
+        self.text(pos, bounding_box, text, theme, &tokens, false);
     }
 }
 
@@ -282,10 +282,18 @@ pub trait Draw {
         text: &Forme,
         theme: &ColorsLinear,
         tokens: &[(u32, text::Colors)],
+        is_disabled: bool,
     ) {
-        self.shared
-            .draw
-            .draw_text(self.draw, self.pass, pos, bounding_box, text, theme, tokens);
+        self.shared.draw.draw_text(
+            self.draw,
+            self.pass,
+            pos,
+            bounding_box,
+            text,
+            theme,
+            tokens,
+            is_disabled,
+        );
     }
 
     /// Draw text decorations (e.g. underlines)
@@ -300,6 +308,7 @@ pub trait Draw {
         text: &Forme,
         theme: &ColorsLinear,
         decorations: &[(u32, text::Decoration)],
+        is_disabled: bool,
     ) {
         self.shared.draw.decorate_text(
             self.draw,
@@ -309,6 +318,7 @@ pub trait Draw {
             text,
             theme,
             decorations,
+            is_disabled,
         );
     }
 }

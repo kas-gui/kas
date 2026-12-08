@@ -200,6 +200,7 @@ impl DrawSharedImpl for Shared {
         text: &text::Forme,
         theme: &ColorsLinear,
         tokens: &[(u32, text::Colors)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
         self.text.text(
@@ -211,6 +212,7 @@ impl DrawSharedImpl for Shared {
             text,
             theme,
             tokens,
+            is_disabled,
             |quad, col| {
                 draw.basic.rect(pass, quad, col);
             },
@@ -227,12 +229,20 @@ impl DrawSharedImpl for Shared {
         text: &text::Forme,
         theme: &ColorsLinear,
         decorations: &[(u32, text::Decoration)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
-        self.text
-            .decorate_text(pos, bb, text, theme, decorations, |quad, col| {
+        self.text.decorate_text(
+            pos,
+            bb,
+            text,
+            theme,
+            decorations,
+            is_disabled,
+            |quad, col| {
                 draw.basic.rect(pass, quad, col);
-            });
+            },
+        );
         draw.common.report_dur_text(time.elapsed());
     }
 }

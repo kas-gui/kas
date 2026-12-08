@@ -208,6 +208,7 @@ pub trait DrawSharedImpl: Any + Sized {
         text: &Forme,
         theme: &ColorsLinear,
         tokens: &[(u32, text::Colors)],
+        is_disabled: bool,
     );
 
     /// Draw text decorations (e.g. underlines)
@@ -223,5 +224,6 @@ pub trait DrawSharedImpl: Any + Sized {
         text: &Forme,
         theme: &ColorsLinear,
         decorations: &[(u32, text::Decoration)],
+        is_disabled: bool,
     );
 }

@@ -101,9 +101,11 @@ impl Color {
 
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear) -> Rgba {
+    pub fn resolve_foreground(self, theme: &ColorsLinear, is_disabled: bool) -> Rgba {
         if let Some(col) = self.as_rgba() {
             col
+        } else if is_disabled {
+            theme.text_disabled
         } else {
             theme.text
         }
@@ -160,9 +162,11 @@ pub struct Colors {
 impl Colors {
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear) -> Rgba {
+    pub fn resolve_foreground(self, theme: &ColorsLinear, is_disabled: bool) -> Rgba {
         if let Some(col) = self.foreground.as_rgba() {
             col
+        } else if is_disabled {
+            theme.text_disabled
         } else if let Some(bg) = self.background {
             theme.text_over(bg.resolve_background(theme))
         } else {
