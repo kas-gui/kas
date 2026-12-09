@@ -699,7 +699,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
 
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "set_rect") {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
-                if !have_rect_definition && !crate::visitors::is_core_accessed(&core, &f.block) {
+                if !have_rect_definition && !crate::visitors::is_rect_set(&core, &f.block) {
                     emit_warning!(
                         &f.block, "no call to self.{core}.set_rect(_) found";
                         note = "expected when not using an explicit definition of `fn rect`";

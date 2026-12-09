@@ -9,7 +9,7 @@ use syn::parse::{Parse, ParseStream};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::visit_mut::{self, VisitMut};
-use syn::{Error, ExprField, Member, Result, Token, parse_quote};
+use syn::{Error, ExprField, Member, Path, PathArguments, Result, Token, parse_quote};
 
 #[allow(non_camel_case_types)]
 mod kw {
@@ -101,21 +101,38 @@ pub fn widget_index<'a, I: Clone + Iterator<Item = (usize, &'a Member)>>(
     }
 }
 
-struct CoreAccessDetector<'a> {
+struct SetRectDetector<'a> {
     core: &'a Member,
     detected: bool,
 }
-impl<'a, 'ast> Visit<'ast> for CoreAccessDetector<'a> {
+impl<'a, 'ast> Visit<'ast> for SetRectDetector<'a> {
     fn visit_expr_field(&mut self, field: &'ast ExprField) {
         if field.base == parse_quote! { self } && field.member == *self.core {
             self.detected = true;
         }
     }
+
+    fn visit_path(&mut self, path: &'ast Path) {
+        let mut iter = path.segments.iter();
+        let ab = iter.next().zip(iter.next());
+        let Some((mut a, mut b)) = ab else { return };
+        for next in iter {
+            a = b;
+            b = next;
+        }
+        if a.ident == "MacroDefinedLayout"
+            && b.ident == "set_rect"
+            && a.arguments == PathArguments::None
+            && b.arguments == PathArguments::None
+        {
+            self.detected = true;
+        }
+    }
 }
 
-/// Detects whether `self.core` is ever accessed
-pub fn is_core_accessed(core: &Member, block: &syn::Block) -> bool {
-    let mut obj = CoreAccessDetector {
+/// Detects whether `self.core` is accessed or `MacroDefinedLayout::set_rect` is called
+pub fn is_rect_set(core: &Member, block: &syn::Block) -> bool {
+    let mut obj = SetRectDetector {
         core,
         detected: false,
     };
