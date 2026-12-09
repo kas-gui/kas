@@ -16,6 +16,10 @@
 
 use super::highlight::{self, Highlighter, SchemeColors};
 use super::*;
+use icu_properties::{CodePointMapData, props};
+use icu_segmenter::GraphemeClusterSegmenter;
+use icu_segmenter::iterators::GraphemeClusterBreakIterator;
+use icu_segmenter::scaffold::Utf8;
 use kas::cast::{Cast, Ceil, Floor, Nearest};
 use kas::data_transfer::TypeHint;
 use kas::event::components::{TextInput, TextInputAction};
@@ -33,7 +37,6 @@ use kas::{Layout, autoimpl};
 use std::borrow::Cow;
 use std::num::NonZeroUsize;
 use std::rc::Rc;
-use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
 
 /// Action: text parts should have their status reset to [`Status::Empty`] and be re-prepared
 #[must_use]
@@ -2094,6 +2097,114 @@ impl Common {
         let selection = self.cursor.to_range();
         let have_sel = selection.end > selection.start;
 
+        // TODO(opt): this doesn't currently impl DoubleEndedIterator; use when this is implemented
+        let grapheme_segmenter = GraphemeClusterSegmenter::new();
+        let next_grapheme_boundary = |text: &str, index| {
+            grapheme_segmenter
+                .segment_str(&text[index..])
+                .nth(1)
+                .map(|i| i + index)
+                .unwrap_or(text.len())
+        };
+        let prev_grapheme_boundary = |text: &str, index| {
+            let mut iter = grapheme_segmenter.segment_str(&text[..index]);
+            let ab = iter.next().zip(iter.next());
+            let Some((mut a, mut b)) = ab else { return 0 };
+            for item in iter {
+                a = b;
+                b = item;
+            }
+            a
+        };
+
+        fn word_iter<'s>(text: &'s str) -> impl Iterator<Item = usize> {
+            use props::GeneralCategory as GC;
+
+            struct Iter<'s> {
+                text: &'s str,
+                iter: GraphemeClusterBreakIterator<'static, 's, Utf8>,
+                prev_cat: GC,
+            }
+
+            impl<'s> Iterator for Iter<'s> {
+                type Item = usize;
+
+                fn next(&mut self) -> Option<usize> {
+                    // https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-4/#G134153
+                    let category = CodePointMapData::<GC>::new();
+                    // Spaces and control codes:
+                    let is_space_like = |cat| matches!(cat, GC::Zs | GC::Zl | GC::Zp | GC::Cc);
+                    // Letters and numbers:
+                    let is_letter_like = |cat| {
+                        matches!(
+                            cat,
+                            GC::Lu
+                                | GC::Ll
+                                | GC::Lt
+                                | GC::Lm
+                                | GC::Lo
+                                | GC::Mn
+                                | GC::Mc
+                                | GC::Me
+                                | GC::Nd
+                                | GC::Nl
+                                | GC::No
+                        )
+                    };
+                    // Punctuation, operators, dashes, symbols
+                    // This excludes Pc (connectors) and Ps, Pe (brackets)
+                    let is_punct = |cat| {
+                        matches!(
+                            cat,
+                            GC::Pd | GC::Pi | GC::Pf | GC::Po | GC::Sm | GC::Sc | GC::Sk | GC::So
+                        )
+                    };
+
+                    while let Some(i) = self.iter.next() {
+                        let Some(c) = self.text[i..].chars().next() else {
+                            return Some(i);
+                        };
+                        let cat = category.get(c);
+                        let prev = self.prev_cat;
+                        self.prev_cat = cat;
+
+                        match (prev, cat) {
+                            (a, b) if a == b || is_space_like(b) => continue,
+                            (a, _) if is_space_like(a) => (),
+                            (a, b) if !is_letter_like(a) && is_letter_like(b) => (),
+                            (a, b) if is_letter_like(a) && is_punct(b) => (),
+                            (prev, GC::UppercaseLetter | GC::TitlecaseLetter)
+                                if prev != GC::UppercaseLetter => {}
+                            (GC::Ps, _) => (),
+                            (_, GC::Pe) => (),
+                            _ => continue,
+                        }
+                        return Some(i);
+                    }
+
+                    None
+                }
+            }
+
+            Iter {
+                text,
+                iter: GraphemeClusterSegmenter::new().segment_str(text),
+                prev_cat: GC::Unassigned,
+            }
+        }
+        let next_word_boundary = |text: &str, index| -> usize {
+            word_iter(&text[index..])
+                .find(|i| *i > 0)
+                .map(|i| index + i)
+                .unwrap_or(text.len())
+        };
+        let prev_word_boundary = |text: &str, index| {
+            word_iter(&text[..index])
+                .filter(|i| *i < index)
+                .last()
+                .unwrap_or(0)
+        };
+
         if c_part.text_is_rtl() {
             match cmd {
                 Command::Left => cmd = Command::Right,
@@ -2130,11 +2241,7 @@ impl Common {
             }
             Command::Left => {
                 if c_byte > 0 {
-                    let text = c_part.as_str();
-                    let byte = GraphemeCursor::new(c_byte, text.len(), true)
-                        .prev_boundary(text, 0)
-                        .unwrap()
-                        .unwrap_or(0);
+                    let byte = prev_grapheme_boundary(c_part.as_str(), c_byte);
                     Action::Move(TextIndex::new(c_p, byte), None)
                 } else if c_p > 0 {
                     let byte = parts.get(c_p - 1).as_str().len();
@@ -2148,10 +2255,7 @@ impl Common {
             }
             Command::Right => {
                 if c_byte < c_part_len {
-                    let byte = GraphemeCursor::new(c_byte, c_part_len, true)
-                        .next_boundary(c_part.as_str(), 0)
-                        .unwrap()
-                        .unwrap_or(c_part_len);
+                    let byte = next_grapheme_boundary(c_part.as_str(), c_byte);
                     Action::Move(TextIndex::new(c_p, byte), None)
                 } else if c_p.checked_add(1).map(|p| p < num_parts).unwrap_or(false) {
                     Action::Move(TextIndex::new(c_p + 1, 0), None)
@@ -2161,20 +2265,7 @@ impl Common {
             }
             Command::WordLeft => {
                 if c_byte > 0 {
-                    let mut iter = c_part.as_str()[0..c_byte].split_word_bound_indices();
-                    let mut byte = iter.next_back().map(|(index, _)| index).unwrap_or(0);
-                    while c_part.as_str()[byte..]
-                        .chars()
-                        .next()
-                        .map(|c| c.is_whitespace())
-                        .unwrap_or(false)
-                    {
-                        if let Some((index, _)) = iter.next_back() {
-                            byte = index;
-                        } else {
-                            break;
-                        }
-                    }
+                    let byte = prev_word_boundary(c_part.as_str(), c_byte);
                     Action::Move(TextIndex::new(c_p, byte), None)
                 } else if c_p > 0 {
                     let byte = parts.get(c_p - 1).as_str().len();
@@ -2185,23 +2276,7 @@ impl Common {
             }
             Command::WordRight => {
                 if c_byte < c_part_len {
-                    let mut iter = c_part.as_str()[c_byte..].split_word_bound_indices().skip(1);
-                    let mut byte = iter
-                        .next()
-                        .map(|(index, _)| c_byte + index)
-                        .unwrap_or(c_part_len);
-                    while c_part.as_str()[byte..]
-                        .chars()
-                        .next()
-                        .map(|c| c.is_whitespace())
-                        .unwrap_or(false)
-                    {
-                        if let Some((index, _)) = iter.next() {
-                            byte = c_byte + index;
-                        } else {
-                            break;
-                        }
-                    }
+                    let byte = next_word_boundary(c_part.as_str(), c_byte);
                     Action::Move(TextIndex::new(c_p, byte), None)
                 } else if c_p.checked_add(1).map(|p| p < num_parts).unwrap_or(false) {
                     Action::Move(TextIndex::new(c_p + 1, 0), None)
@@ -2284,11 +2359,9 @@ impl Common {
                 Action::Delete(selection.clone(), true)
             }
             Command::Delete if editable => {
-                let end = if let Ok(Some(next)) =
-                    GraphemeCursor::new(c_byte, c_part_len, true).next_boundary(c_part.as_str(), 0)
-                    && next > c_byte
-                {
-                    TextIndex::new(c_p, next)
+                let end = if c_byte < c_part_len {
+                    let byte = next_grapheme_boundary(c_part.as_str(), c_byte);
+                    TextIndex::new(c_p, byte)
                 } else if c_p + 1 < parts.len() {
                     TextIndex::new(c_p + 1, 0)
                 } else {
@@ -2297,11 +2370,9 @@ impl Common {
                 Action::Delete(self.cursor.cursor..end, true)
             }
             Command::DelBack if editable => {
-                let start = if c_byte > 0
-                    && let Ok(Some(prev)) = GraphemeCursor::new(c_byte, c_part_len, true)
-                        .prev_boundary(c_part.as_str(), 0)
-                {
-                    TextIndex::new(c_p, prev)
+                let start = if c_byte > 0 {
+                    let byte = prev_grapheme_boundary(c_part.as_str(), c_byte);
+                    TextIndex::new(c_p, byte)
                 } else if c_p > 0 {
                     let p = c_p - 1;
                     let end = parts.get(p).as_str().len();
@@ -2312,13 +2383,9 @@ impl Common {
                 Action::Delete(start..self.cursor.cursor, true)
             }
             Command::DelWord if editable => {
-                let next = c_part.as_str()[c_byte..]
-                    .split_word_bound_indices()
-                    .nth(1)
-                    .map(|(index, _)| c_byte + index)
-                    .unwrap_or(c_part_len);
-                let end = if next > c_byte {
-                    TextIndex::new(c_p, next)
+                let end = if c_byte < c_part_len {
+                    let byte = next_word_boundary(c_part.as_str(), c_byte);
+                    TextIndex::new(c_p, byte)
                 } else if c_p + 1 < parts.len() {
                     TextIndex::new(c_p + 1, 0)
                 } else {
@@ -2328,12 +2395,8 @@ impl Common {
             }
             Command::DelWordBack if editable => {
                 let start = if c_byte > 0 {
-                    let prev = c_part.as_str()[0..c_byte]
-                        .split_word_bound_indices()
-                        .next_back()
-                        .map(|(index, _)| index)
-                        .unwrap_or(0);
-                    TextIndex::new(c_p, prev)
+                    let byte = prev_word_boundary(c_part.as_str(), c_byte);
+                    TextIndex::new(c_p, byte)
                 } else if c_p > 0 {
                     let p = c_p - 1;
                     let end = parts.get(p).as_str().len();

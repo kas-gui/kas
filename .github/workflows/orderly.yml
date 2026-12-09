@@ -1,0 +1,42 @@
+name: Orderly
+
+on:
+  pull_request:
+    branches: [ master, '[0-9]+.[0-9]+' ]
+
+permissions:
+  contents: read
+
+jobs:
+  typos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crate-ci/typos@main
+
+  nightly:
+    name: Format, doc and clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt, clippy
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev
+
+      - name: Rustfmt check
+        run: |
+          cargo fmt -- --check
+
+      - name: Build docs
+        run: |
+          cargo doc --features stable,wayland --workspace --no-deps -Zwarnings --config 'build.warnings="deny"'
+
+      - name: Clippy (stable)
+        if: matrix.toolchain != 'beta' && matrix.toolchain != 'stable'
+        run: |
+          cargo clippy --workspace --features stable,wayland
