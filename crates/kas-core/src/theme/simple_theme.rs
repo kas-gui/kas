@@ -17,10 +17,10 @@ use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
 use crate::geom::*;
 use crate::text::{self, Forme};
-use crate::theme::dimensions as dim;
 use crate::theme::{Background, FrameStyle, MarkStyle};
 use crate::theme::{ColorsLinear, InputState, Theme};
 use crate::theme::{SelectionStyle, ThemeDraw};
+use crate::theme::{TextClass, dimensions as dim};
 use crate::{ActionResize, Id};
 
 /// A simple theme
@@ -388,7 +388,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<text::Color>,
+        color: text::Color,
     ) {
         if self.ev.window_has_focus() && !self.w.anim.text_cursor(&mut self.draw, id, byte) {
             return;
@@ -399,9 +399,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let bb = Quad::conv(rect);
         let l_half = (0.5 * width).floor();
 
-        let mut col = color
-            .and_then(|c| c.as_rgba())
-            .unwrap_or(self.cols.nav_focus);
+        let mut col = color.as_rgba().unwrap_or(self.cols.nav_focus);
 
         for cursor in text.text_glyph_pos(byte).rev() {
             let mut p1 = pos + Vec2::from(cursor.pos);
@@ -429,6 +427,21 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
             }
             // hack to make secondary marker grey:
             col = col.average();
+        }
+    }
+
+    fn glyphs(
+        &mut self,
+        id: &Id,
+        rect: Rect,
+        class: TextClass,
+        text: &'static str,
+        col: text::Color,
+    ) {
+        let _ = id; // reserved for future use
+        if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
+            let col = col.resolve_foreground(&self.cols);
+            self.draw.text_run(rect.cast(), forme, col);
         }
     }
 
