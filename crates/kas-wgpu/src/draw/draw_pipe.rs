@@ -365,6 +365,19 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         };
     }
 
+    #[inline]
+    fn text_run(
+        &mut self,
+        draw: &mut Self::Draw,
+        pass: PassId,
+        bb: Quad,
+        text: &text::RunForme,
+        col: Rgba,
+    ) {
+        self.text
+            .text_run(&mut self.images, &mut draw.images, pass, bb, text, col);
+    }
+
     fn draw_text(
         &mut self,
         draw: &mut Self::Draw,

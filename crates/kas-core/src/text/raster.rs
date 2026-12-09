@@ -22,7 +22,7 @@ use kas::draw::alloc::{AllocError, Allocation};
 use kas::draw::{PassId, color::Rgba};
 use kas::geom::{Quad, Vec2};
 use kas_text::fonts::{self, FaceId, Size};
-use kas_text::{Forme, Glyph, GlyphId};
+use kas_text::{Forme, Glyph, GlyphId, RunForme};
 use rustc_hash::FxHashMap as HashMap;
 use swash::zeno::Format;
 
@@ -498,6 +498,10 @@ impl State {
     }
 
     /// Raster a sequence of glyphs
+    ///
+    /// This method prepares sprites and uploads to a texture atlas, ready for
+    /// presentation. It is called automatically when text drawing methods
+    /// encounter new glyphs.
     #[inline]
     pub fn raster_glyphs(
         &mut self,
@@ -510,6 +514,39 @@ impl State {
             #[cfg(feature = "ab_glyph")]
             Rasterer::AbGlyph => self.raster_ab_glyph(allocator, face_id, size, &mut glyphs),
             Rasterer::Swash => self.raster_swash(allocator, face_id, size, &mut glyphs),
+        }
+    }
+
+    /// Draw a [`RunForme`]
+    pub fn text_run(
+        &mut self,
+        allocator: &mut dyn SpriteAllocator,
+        queue: &mut dyn RenderQueue,
+        pass: PassId,
+        bb: Quad,
+        text: &RunForme,
+        col: Rgba,
+    ) {
+        let face = text.face();
+        let size = text.size();
+        for glyph in text.glyphs() {
+            let glyph = Glyph {
+                index: glyph.index,
+                id: glyph.id,
+                position: glyph.position + bb.a.into(),
+            };
+            let desc = SpriteDescriptor::new(&self.config, face, glyph, size);
+            let sprite = match self.glyphs.get(&desc) {
+                Some(sprite) => sprite,
+                None => {
+                    self.raster_glyphs(allocator, face, size, text.glyphs().cloned());
+                    match self.glyphs.get(&desc) {
+                        Some(sprite) => sprite,
+                        None => continue,
+                    }
+                }
+            };
+            queue.push_sprite(pass, Vec2::from(glyph.position), bb, col, sprite);
         }
     }
 

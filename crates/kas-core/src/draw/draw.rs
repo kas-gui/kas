@@ -11,7 +11,7 @@ use crate::draw::color::Rgba;
 use crate::draw::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedState};
 use crate::geom::{Offset, Quad, Rect, Vec2};
 use crate::runner::graphics::WindowCommon;
-use crate::text::{self, Forme};
+use crate::text::{self, Forme, RunForme};
 use crate::theme::ColorsLinear;
 use std::any::Any;
 use std::time::Instant;
@@ -258,6 +258,14 @@ pub trait Draw {
     #[inline]
     fn image(&mut self, id: ImageId, rect: Quad) {
         self.shared.draw.draw_image(self.draw, self.pass, id, rect);
+    }
+
+    /// Draw text in `bounding_box` from a [`RunForme`]
+    #[inline]
+    fn text_run(&mut self, bounding_box: Quad, text: &RunForme, col: Rgba) {
+        self.shared
+            .draw
+            .text_run(self.draw, self.pass, bounding_box, text, col);
     }
 
     /// Draw text with a list of color effects
