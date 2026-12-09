@@ -699,12 +699,7 @@ impl TextInput {
             {
                 line_range(index).map(|r| r.start).unwrap_or(0)
             } else {
-                let end = index
-                    + graphemes
-                        .segment_str(&text[index..])
-                        .skip(1)
-                        .next()
-                        .unwrap_or(0);
+                let end = index + graphemes.segment_str(&text[index..]).nth(1).unwrap_or(0);
                 word_segmenter
                     .segment_str(&text[..end])
                     .filter(|i| *i <= index)

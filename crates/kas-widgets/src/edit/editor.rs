@@ -2102,8 +2102,7 @@ impl Common {
         let next_grapheme_boundary = |text: &str, index| {
             grapheme_segmenter
                 .segment_str(&text[index..])
-                .skip(1)
-                .next()
+                .nth(1)
                 .map(|i| i + index)
                 .unwrap_or(text.len())
         };
@@ -2175,10 +2174,7 @@ impl Common {
                             (a, b) if !is_letter_like(a) && is_letter_like(b) => (),
                             (a, b) if is_letter_like(a) && is_punct(b) => (),
                             (prev, GC::UppercaseLetter | GC::TitlecaseLetter)
-                                if prev != GC::UppercaseLetter =>
-                            {
-                                ()
-                            }
+                                if prev != GC::UppercaseLetter => {}
                             (GC::Ps, _) => (),
                             (_, GC::Pe) => (),
                             _ => continue,
@@ -2198,8 +2194,7 @@ impl Common {
         }
         let next_word_boundary = |text: &str, index| -> usize {
             word_iter(&text[index..])
-                .filter(|i| *i > 0)
-                .next()
+                .find(|i| *i > 0)
                 .map(|i| index + i)
                 .unwrap_or(text.len())
         };
