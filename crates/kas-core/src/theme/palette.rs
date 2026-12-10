@@ -384,7 +384,6 @@ impl Linear {
     /// Get the color of a "frame" feature (e.g. button surface) from a [`Background`]
     pub fn frame_from_bg(&self, bg: Background, state: InputState, force_accent: bool) -> Rgba {
         let col = match bg {
-            _ if state.disabled() => self.field_disabled,
             Background::Default if force_accent || state.depress() || state.nav_focus() => {
                 self.accent_soft
             }
@@ -397,16 +396,12 @@ impl Linear {
 
     /// Get the color of an input field background from a [`Background`]
     pub fn field_from_bg(&self, bg: Background, state: InputState) -> Rgba {
-        let mut col = match bg {
+        match bg {
             _ if state.disabled() => self.field_disabled,
             Background::Default => self.field,
             Background::Error => self.field_error,
             Background::Rgb(rgb) => rgb.into(),
-        };
-        if state.depress() {
-            col = col.multiply(MULT_DEPRESS);
         }
-        col
     }
 
     /// Get colour for navigation highlight region, if any
