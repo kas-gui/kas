@@ -17,7 +17,7 @@ use crate::geom::{Coord, Offset, Rect};
 use crate::text::{self, Forme};
 use crate::theme::dimensions::Window;
 use crate::theme::palette::Linear as Palette;
-use crate::theme::{FrameStyle, MarkStyle, SelectionStyle, SizeCx};
+use crate::theme::{Color, Colors, FrameStyle, MarkStyle, SelectionStyle, SizeCx};
 use crate::{Id, Tile, autoimpl};
 #[allow(unused)] use crate::{Layout, theme::TextClass};
 use std::time::Instant;
@@ -280,14 +280,14 @@ impl<'a> DrawCx<'a> {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`text::Colors`] if no such `i` exists.
+    /// default value of [`Colors`] if no such `i` exists.
     ///
     /// This method does not draw decorations; see also [`Self::decorate_text`].
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
     #[inline]
-    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, text::Colors)]) {
+    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, Colors)]) {
         if cfg!(debug_assertions) {
             let mut i = 0;
             for (start, _) in tokens {
@@ -327,21 +327,14 @@ impl<'a> DrawCx<'a> {
     /// Draw an edit marker at the given `byte` index on this `text`
     ///
     /// The text cursor is draw from `rect.pos` and clipped to `rect`.
-    pub fn text_cursor(
-        &mut self,
-        pos: Coord,
-        rect: Rect,
-        text: &Forme,
-        byte: usize,
-        color: text::Color,
-    ) {
+    pub fn text_cursor(&mut self, pos: Coord, rect: Rect, text: &Forme, byte: usize, color: Color) {
         self.h.text_cursor(&self.id, pos, rect, text, byte, color);
     }
 
     /// Draw static `text`
     ///
     /// This text must have been sized using [`SizeCx::glyphs`] first!
-    pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: text::Color) {
+    pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: Color) {
         self.h.glyphs(&self.id, rect, class, text, col);
     }
 
@@ -500,18 +493,11 @@ pub trait ThemeDraw {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`text::Colors`] if no such `i` exists.
+    /// default value of [`Colors`] if no such `i` exists.
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
-    fn text(
-        &mut self,
-        id: &Id,
-        pos: Coord,
-        rect: Rect,
-        text: &Forme,
-        tokens: &[(u32, text::Colors)],
-    );
+    fn text(&mut self, id: &Id, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, Colors)]);
 
     /// Draw text decorations (e.g. underlines)
     ///
@@ -537,18 +523,11 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: text::Color,
+        color: Color,
     );
 
     /// Draw static `text`
-    fn glyphs(
-        &mut self,
-        id: &Id,
-        rect: Rect,
-        class: TextClass,
-        text: &'static str,
-        col: text::Color,
-    );
+    fn glyphs(&mut self, id: &Id, rect: Rect, class: TextClass, text: &'static str, col: Color);
 
     /// Draw UI element: check box
     ///

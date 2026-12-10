@@ -19,7 +19,7 @@ use kas::draw::*;
 use kas::draw::{alloc::AllocError, color::Rgba};
 use kas::geom::{Quad, Size, Vec2};
 use kas::runner::graphics::{GraphicsFeatures, RunError};
-use kas::text;
+use kas::{text, theme};
 
 impl<C: CustomPipe> DrawPipe<C> {
     /// Construct
@@ -124,7 +124,7 @@ impl<C: CustomPipe> DrawPipe<C> {
             light_norm_buf,
             bg_common: vec![],
             images,
-            text: kas::text::raster::State::default(),
+            text: text::raster::State::default(),
             shaded_square,
             shaded_round,
             flat_round,
@@ -386,7 +386,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         bb: Quad,
         text: &text::Forme,
         palette: &Palette,
-        tokens: &[(u32, text::Colors)],
+        tokens: &[(u32, theme::Colors)],
         is_disabled: bool,
     ) {
         let time = std::time::Instant::now();

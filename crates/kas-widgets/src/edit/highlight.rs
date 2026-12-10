@@ -16,8 +16,9 @@ pub use syntect::{
 };
 
 use kas::event::ConfigCx;
+use kas::text::Decoration;
 use kas::text::fonts::{FontStyle, FontWeight};
-use kas::text::{Color, Colors, Decoration};
+use kas::theme::{Color, Colors};
 
 /// Action: highlighting must be restarted
 #[must_use]

@@ -10,7 +10,7 @@ use crate::cast::Cast;
 use crate::event::ConfigCx;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules};
-use crate::theme::{DrawCx, SizeCx, TextClass};
+use crate::theme::{Color, Colors, DrawCx, SizeCx, TextClass};
 use crate::{Layout, autoimpl};
 use std::num::NonZeroUsize;
 

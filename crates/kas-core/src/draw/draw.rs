@@ -13,6 +13,7 @@ use crate::geom::{Offset, Quad, Rect, Vec2};
 use crate::runner::graphics::WindowCommon;
 use crate::text::{self, Forme, RunForme};
 use crate::theme::palette::Linear as Palette;
+use crate::theme::{Color, Colors};
 use std::any::Any;
 use std::time::Instant;
 
@@ -122,7 +123,7 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
     /// Text is drawn from `pos` and clipped to `bounding_box`.
     ///
     /// The `text` display must be prepared prior to calling this method.
-    /// Typically this is done using a [`crate::text::Text`] object.
+    /// Typically this is done using a [`text::Text`] object.
     pub fn text_with_color(
         &mut self,
         pos: Vec2,
@@ -131,8 +132,8 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         palette: &Palette,
         col: Rgba,
     ) {
-        let tokens = [(0, text::Colors {
-            foreground: text::Color::from_rgba(col),
+        let tokens = [(0, Colors {
+            foreground: Color::from_rgba(col),
             ..Default::default()
         })];
         self.text(pos, bounding_box, text, palette, &tokens, false);
@@ -273,7 +274,7 @@ pub trait Draw {
     /// Text is drawn from `pos` and clipped to `bounding_box`.
     ///
     /// The `text` display must be prepared prior to calling this method.
-    /// Typically this is done using a [`crate::text::Text`] object.
+    /// Typically this is done using a [`text::Text`] object.
     #[inline]
     fn text(
         &mut self,
@@ -281,7 +282,7 @@ pub trait Draw {
         bounding_box: Quad,
         text: &Forme,
         palette: &Palette,
-        tokens: &[(u32, text::Colors)],
+        tokens: &[(u32, Colors)],
         is_disabled: bool,
     ) {
         self.shared.draw.draw_text(
@@ -299,7 +300,7 @@ pub trait Draw {
     /// Draw text decorations (e.g. underlines)
     ///
     /// The `text` display must be prepared prior to calling this method.
-    /// Typically this is done using a [`crate::text::Text`] object.
+    /// Typically this is done using a [`text::Text`] object.
     #[inline]
     fn decorate_text(
         &mut self,

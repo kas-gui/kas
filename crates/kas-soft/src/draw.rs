@@ -12,8 +12,8 @@ use kas::draw::{alloc::AllocError, color};
 use kas::geom::{Quad, Size, Vec2};
 use kas::prelude::{Offset, Rect};
 use kas::runner::graphics::WindowCommon;
-use kas::text::{self};
 use kas::theme::palette::Linear as Palette;
+use kas::{text, theme};
 
 #[derive(Debug)]
 struct ClipRegion {
@@ -126,7 +126,7 @@ impl Draw {
 
 pub struct Shared {
     images: atlas::Shared,
-    text: kas::text::raster::State,
+    text: text::raster::State,
 }
 
 impl Default for Shared {
@@ -199,7 +199,7 @@ impl DrawSharedImpl for Shared {
         bb: Quad,
         text: &text::Forme,
         palette: &Palette,
-        tokens: &[(u32, text::Colors)],
+        tokens: &[(u32, theme::Colors)],
         is_disabled: bool,
     ) {
         let time = std::time::Instant::now();

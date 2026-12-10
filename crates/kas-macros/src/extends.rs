@@ -86,7 +86,7 @@ impl Methods {
                 pos: Coord,
                 rect: Rect,
                 text: &Forme,
-                tokens: &[(u32, ::kas::text::Colors)],
+                tokens: &[(u32, ::kas::theme::Colors)],
             ) {
                 (#base).text(id, pos, rect, text, tokens);
             }
@@ -109,7 +109,7 @@ impl Methods {
                 rect: Rect,
                 text: &Forme,
                 byte: usize,
-                color: ::kas::text::Color,
+                color: ::kas::theme::Color,
             ) {
                 (#base).text_cursor(id, pos, rect, text, byte, color);
             }
@@ -120,7 +120,7 @@ impl Methods {
                 rect: Rect,
                 class: ::kas::theme::TextClass,
                 text: &'static str,
-                col: ::kas::text::Color
+                col: ::kas::theme::Color
             ) {
                 (#base).glyphs(id, rect, class, text, col);
             }

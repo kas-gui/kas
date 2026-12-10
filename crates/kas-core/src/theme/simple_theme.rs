@@ -18,9 +18,7 @@ use crate::geom::*;
 use crate::text::{self, Forme};
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{self, InputState, Linear as Palette};
-use crate::theme::{
-    Background, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw,
-};
+use crate::theme::{self, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
 
 /// A simple theme
@@ -134,7 +132,7 @@ impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Background) {
+    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = self.palette.input_from_bg(bg, state);
         if col_bg != self.palette.background {
@@ -281,7 +279,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Background) {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
@@ -361,7 +359,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        tokens: &[(u32, text::Colors)],
+        tokens: &[(u32, theme::Colors)],
     ) {
         let is_disabled = self.ev.is_disabled(id);
 
@@ -392,7 +390,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: text::Color,
+        color: theme::Color,
     ) {
         if self.ev.window_has_focus() && !self.w.anim.text_cursor(&mut self.draw, id, byte) {
             return;
@@ -440,7 +438,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         class: TextClass,
         text: &'static str,
-        col: text::Color,
+        col: theme::Color,
     ) {
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
             let col = col.resolve_foreground(self.palette, self.ev.is_disabled(id));

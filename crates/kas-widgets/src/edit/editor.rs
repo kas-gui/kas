@@ -981,7 +981,7 @@ impl Part {
         };
 
         let color_tokens = self.highlight.color_tokens();
-        let default_colors = text::Colors {
+        let default_colors = Colors {
             foreground: common.colors.foreground,
             background: None,
         };
@@ -1001,7 +1001,7 @@ impl Part {
             let r0 = if range.start > 0 { 0 } else { 1 };
             &buf[r0..]
         } else {
-            let set_selection_colors = |c: &mut text::Colors| {
+            let set_selection_colors = |c: &mut Colors| {
                 if c.foreground == common.colors.foreground {
                     c.foreground = common.colors.selection_foreground;
                 }

@@ -21,7 +21,7 @@ use kas::draw::color::Rgba;
 use kas::event::TimerId;
 use kas::geom::{Quad, Vec2};
 use kas::prelude::*;
-use kas::text::{Color, Text, fonts};
+use kas::text::{Text, fonts};
 
 const TIMER: TimerId = TimerId::new(0, true);
 

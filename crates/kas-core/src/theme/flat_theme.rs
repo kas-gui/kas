@@ -19,7 +19,7 @@ use crate::geom::*;
 use crate::text::Forme;
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{InputState, Linear as Palette};
-use crate::theme::{Background, FrameStyle, MarkStyle, Theme, ThemeDraw};
+use crate::theme::{self, FrameStyle, MarkStyle, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
 
 // Used to ensure a rectangular background is inside a circular corner.
@@ -197,7 +197,7 @@ where
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Background) {
+    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = self.palette.input_from_bg(bg, state);
         if col_bg != self.palette.background {
@@ -327,7 +327,7 @@ where
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Background) {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
