@@ -3,7 +3,12 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! Colour schemes
+//! Standard theme colors
+//!
+//! It is suggested to rename the 'palette' item used on import:
+//! ```
+//! use kas::theme::palette::Srgb as Palette;
+//! ```
 
 use crate::Id;
 use crate::draw::color::{Rgba, Rgba8Srgb};
@@ -122,9 +127,9 @@ impl InputState {
 
 /// An enumeration of theme color categories
 ///
-/// See also [`Colors`].
+/// See also [`Generic`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ColorsEnum {
+pub enum Enumeration {
     Background,
     Input,
     InputDisabled,
@@ -139,13 +144,13 @@ pub enum ColorsEnum {
     TextSelection,
 }
 
-/// Provides standard theme colours
+/// The standard set of theme colours
 ///
-/// See also [`ColorsEnum`].
+/// See also [`Enumeration`].
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Colors<C> {
+pub struct Generic<C> {
     /// True if this is a dark theme
     pub is_dark: bool,
 
@@ -186,15 +191,15 @@ pub struct Colors<C> {
     pub text_selection: C,
 }
 
-/// [`Colors`] parameterised for reading and writing using sRGB
-pub type ColorsSrgb = Colors<Rgba8Srgb>;
+/// [`Generic`] parameterised for reading and writing using sRGB
+pub type Srgb = Generic<Rgba8Srgb>;
 
-/// [`Colors`] parameterised for graphics usage
-pub type ColorsLinear = Colors<Rgba>;
+/// [`Generic`] parameterised for graphics usage
+pub type Linear = Generic<Rgba>;
 
-impl From<&ColorsSrgb> for ColorsLinear {
-    fn from(col: &ColorsSrgb) -> Self {
-        Colors {
+impl From<&Srgb> for Linear {
+    fn from(col: &Srgb) -> Self {
+        Generic {
             is_dark: col.is_dark,
             background: col.background.into(),
             frame: col.frame.into(),
@@ -212,15 +217,15 @@ impl From<&ColorsSrgb> for ColorsLinear {
     }
 }
 
-impl From<ColorsSrgb> for ColorsLinear {
-    fn from(col: ColorsSrgb) -> Self {
-        Colors::from(&col)
+impl From<Srgb> for Linear {
+    fn from(col: Srgb) -> Self {
+        Generic::from(&col)
     }
 }
 
-impl From<&ColorsLinear> for ColorsSrgb {
-    fn from(col: &ColorsLinear) -> Self {
-        Colors {
+impl From<&Linear> for Srgb {
+    fn from(col: &Linear) -> Self {
+        Generic {
             is_dark: col.is_dark,
             background: col.background.into(),
             frame: col.frame.into(),
@@ -238,15 +243,15 @@ impl From<&ColorsLinear> for ColorsSrgb {
     }
 }
 
-impl From<ColorsLinear> for ColorsSrgb {
-    fn from(col: ColorsLinear) -> Self {
-        Colors::from(&col)
+impl From<Linear> for Srgb {
+    fn from(col: Linear) -> Self {
+        Generic::from(&col)
     }
 }
 
-impl ColorsSrgb {
+impl Srgb {
     /// Default "light" scheme
-    pub const LIGHT: ColorsSrgb = Colors {
+    pub const LIGHT: Srgb = Generic {
         is_dark: false,
         background: Rgba8Srgb::parse("EFF0F1"),
         frame: Rgba8Srgb::parse("BCBCBC"),
@@ -263,7 +268,7 @@ impl ColorsSrgb {
     };
 
     /// Dark scheme
-    pub const DARK: ColorsSrgb = Colors {
+    pub const DARK: Srgb = Generic {
         is_dark: true,
         background: Rgba8Srgb::parse("292C30"),
         frame: Rgba8Srgb::parse("AAAAAA"),
@@ -280,7 +285,7 @@ impl ColorsSrgb {
     };
 
     /// Blue scheme
-    pub const BLUE: ColorsSrgb = Colors {
+    pub const BLUE: Srgb = Generic {
         is_dark: false,
         background: Rgba8Srgb::parse("EFFAFF"),
         frame: Rgba8Srgb::parse("DADADA"),
@@ -297,7 +302,7 @@ impl ColorsSrgb {
     };
 }
 
-impl ColorsLinear {
+impl Linear {
     /// Adjust a colour depending on state
     pub fn adjust_for_state(col: Rgba, state: InputState) -> Rgba {
         if state.disabled() {

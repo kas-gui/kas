@@ -5,7 +5,7 @@
 
 //! Wrapper around multiple themes, supporting run-time switching
 
-use super::{ColorsLinear, Theme, ThemeDraw, ThemeDst, dimensions::Window};
+use super::{Theme, ThemeDraw, ThemeDst, dimensions::Window, palette};
 use crate::ActionResize;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
@@ -118,7 +118,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         _draw: DrawIface<'a, DS>,
         _ev: &'a mut EventState,
         _w: &'a mut Window,
-        _cols: &'a ColorsLinear,
+        _palette: &'a palette::Linear,
     ) -> Self::Draw<'a> {
         unimplemented!()
     }

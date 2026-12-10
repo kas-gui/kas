@@ -6,7 +6,7 @@
 //! Theme configuration
 
 use crate::ConfigAction;
-use crate::theme::ColorsSrgb;
+use crate::theme::palette::Srgb as Palette;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -19,7 +19,7 @@ pub enum ThemeConfigMsg {
     /// Changes the active colour scheme (only if this already exists)
     SetActiveScheme(String),
     /// Adds or updates a scheme. Does not change the active scheme.
-    AddScheme(String, ColorsSrgb),
+    AddScheme(String, Palette),
     /// Removes a scheme
     RemoveScheme(String),
     /// Set the fade duration (ms)
@@ -42,7 +42,7 @@ pub struct ThemeConfig {
     /// TODO: possibly we should not save default schemes and merge when
     /// loading (perhaps via a `PartialConfig` type).
     #[cfg_attr(feature = "serde", serde(default = "defaults::color_schemes"))]
-    pub color_schemes: BTreeMap<String, ColorsSrgb>,
+    pub color_schemes: BTreeMap<String, Palette>,
 
     /// Text cursor blink rate: delay between switching states
     #[cfg_attr(feature = "serde", serde(default = "defaults::cursor_blink_rate_ms"))]
@@ -118,26 +118,26 @@ impl ThemeConfig {
 
     /// Iterate over all colour schemes
     #[inline]
-    pub fn color_schemes(&self) -> impl Iterator<Item = (&str, &ColorsSrgb)> {
+    pub fn color_schemes(&self) -> impl Iterator<Item = (&str, &Palette)> {
         self.color_schemes.iter().map(|(s, t)| (s.as_str(), t))
     }
 
     /// Get a colour scheme by name
     #[inline]
-    pub fn get_color_scheme(&self, name: &str) -> Option<&ColorsSrgb> {
+    pub fn get_color_scheme(&self, name: &str) -> Option<&Palette> {
         self.color_schemes.get(name)
     }
 
     /// Get the active colour scheme
     #[inline]
-    pub fn get_active_scheme(&self) -> &ColorsSrgb {
+    pub fn get_active_scheme(&self) -> &Palette {
         self.color_schemes
             .get(&self.active_scheme)
-            .unwrap_or(&ColorsSrgb::LIGHT)
+            .unwrap_or(&Palette::LIGHT)
     }
 
     /// Add or update a colour scheme
-    pub fn add_scheme(&mut self, scheme: impl ToString, colors: ColorsSrgb) -> ConfigAction {
+    pub fn add_scheme(&mut self, scheme: impl ToString, colors: Palette) -> ConfigAction {
         self.color_schemes.insert(scheme.to_string(), colors);
         ConfigAction::empty()
     }
@@ -172,11 +172,11 @@ mod defaults {
         "light".to_string()
     }
 
-    pub fn color_schemes() -> BTreeMap<String, ColorsSrgb> {
+    pub fn color_schemes() -> BTreeMap<String, Palette> {
         let mut schemes = BTreeMap::new();
-        schemes.insert("light".to_string(), ColorsSrgb::LIGHT);
-        schemes.insert("dark".to_string(), ColorsSrgb::DARK);
-        schemes.insert("blue".to_string(), ColorsSrgb::BLUE);
+        schemes.insert("light".to_string(), Palette::LIGHT);
+        schemes.insert("dark".to_string(), Palette::DARK);
+        schemes.insert("blue".to_string(), Palette::BLUE);
         schemes
     }
 

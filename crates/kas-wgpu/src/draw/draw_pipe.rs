@@ -6,7 +6,7 @@
 //! Drawing API for `kas_wgpu`
 
 use futures_lite::future::block_on;
-use kas::theme::ColorsLinear;
+use kas::theme::palette::Linear as Palette;
 use std::f32::consts::FRAC_PI_2;
 use wgpu::util::DeviceExt;
 
@@ -385,7 +385,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         tokens: &[(u32, text::Colors)],
         is_disabled: bool,
     ) {
@@ -397,7 +397,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
             pos,
             bb,
             text,
-            theme,
+            palette,
             tokens,
             is_disabled,
             |quad, col| {
@@ -414,7 +414,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
     ) {
@@ -423,7 +423,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
             pos,
             bb,
             text,
-            theme,
+            palette,
             decorations,
             is_disabled,
             |quad, col| {

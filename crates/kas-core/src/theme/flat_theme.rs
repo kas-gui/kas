@@ -18,8 +18,8 @@ use crate::event::EventState;
 use crate::geom::*;
 use crate::text::Forme;
 use crate::theme::dimensions as dim;
-use crate::theme::{Background, FrameStyle, MarkStyle};
-use crate::theme::{ColorsLinear, InputState, Theme, ThemeDraw};
+use crate::theme::palette::{InputState, Linear as Palette};
+use crate::theme::{Background, FrameStyle, MarkStyle, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
 
 // Used to ensure a rectangular background is inside a circular corner.
@@ -80,7 +80,7 @@ pub struct DrawHandle<'a, DS: DrawSharedImpl> {
     pub(crate) draw: DrawIface<'a, DS>,
     pub(crate) ev: &'a mut EventState,
     pub(crate) w: &'a mut dim::Window,
-    pub(crate) cols: &'a ColorsLinear,
+    pub(crate) palette: &'a Palette,
 }
 
 impl<DS: DrawSharedImpl> Theme<DS> for FlatTheme
@@ -94,7 +94,7 @@ where
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.cols = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_scheme().into();
         dim::Window::new(&dimensions(), config)
     }
 
@@ -103,7 +103,7 @@ where
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.base.cols = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_scheme().into();
         w.update(&dimensions(), config)
     }
 
@@ -119,7 +119,7 @@ where
             draw,
             ev,
             w,
-            cols: &self.base.cols,
+            palette: &self.base.palette,
         }
     }
 
@@ -127,13 +127,18 @@ where
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
         w: &'a mut dim::Window,
-        cols: &'a ColorsLinear,
+        palette: &'a Palette,
     ) -> Self::Draw<'a> {
-        DrawHandle { draw, ev, w, cols }
+        DrawHandle {
+            draw,
+            ev,
+            w,
+            palette,
+        }
     }
 
     fn clear_color(&self) -> Rgba {
-        self.base.cols.background
+        self.base.palette.background
     }
 }
 
@@ -151,7 +156,7 @@ where
             draw: self.draw.re(),
             ev: self.ev,
             w: self.w,
-            cols: self.cols,
+            palette: self.palette,
         }
     }
 
@@ -177,7 +182,7 @@ where
                 b *= SHADOW_MOUSE_OVER;
             }
             let shadow_outer = Quad::from_coords(a + inner.a, b + inner.b);
-            let col1 = if self.cols.is_dark { col_frame } else { Rgba::BLACK };
+            let col1 = if self.palette.is_dark { col_frame } else { Rgba::BLACK };
             let mut col2 = col1;
             col2.a = 0.0;
             self.draw
@@ -194,32 +199,33 @@ where
 
     pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Background) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.cols.input_from_bg(bg, state);
-        if col_bg != self.cols.background {
+        let col_bg = self.palette.input_from_bg(bg, state);
+        if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32 * BG_SHRINK_FACTOR);
             self.draw.rect(inner, col_bg);
         }
 
         let inner = outer.shrink(self.w.dims.button_frame as f32);
         self.draw
-            .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.cols.frame);
+            .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.palette.frame);
 
-        if !state.disabled() && !self.cols.is_dark && (state.nav_focus() || state.under_mouse()) {
+        if !state.disabled() && !self.palette.is_dark && (state.nav_focus() || state.under_mouse())
+        {
             let r = 0.5 * self.w.dims.button_frame as f32;
             let y = outer.b.1 - r;
             let a = Vec2(outer.a.0 + r, y);
             let b = Vec2(outer.b.0 - r, y);
             let col = if state.nav_focus() {
-                self.cols.nav_focus
+                self.palette.nav_focus
             } else {
-                self.cols.text
+                self.palette.text
             };
 
             const F: f32 = 0.6;
             let (sa, sb) = (self.w.dims.shadow_a * F, self.w.dims.shadow_b * F);
             let outer = Quad::from_coords(a + sa, b + sb);
             let inner = Quad::from_coords(a, b);
-            let col1 = if self.cols.is_dark { col } else { Rgba::BLACK };
+            let col1 = if self.palette.is_dark { col } else { Rgba::BLACK };
             let mut col2 = col1;
             col2.a = 0.0;
             self.draw.rounded_frame_2col(outer, inner, col1, col2);
@@ -240,7 +246,7 @@ where
             let inner = inner.shrink(self.w.dims.m_inner as f32);
             let v = inner.size() * (anim_fade / 2.0);
             let inner = Quad::from_coords(inner.a + v, inner.b - v);
-            let col = self.cols.check_mark_state(state);
+            let col = self.palette.check_mark_state(state);
             let f = self.w.dims.mark_line;
             if inner.size().min_comp() >= 2.0 * f {
                 let inner = inner.shrink(f);
@@ -267,8 +273,8 @@ where
         (self.w, &mut self.draw, self.ev)
     }
 
-    fn colors(&self) -> &ColorsLinear {
-        self.cols
+    fn palette(&self) -> &Palette {
+        self.palette
     }
 
     fn draw_rounded(&mut self) -> Option<&mut dyn DrawRounded> {
@@ -304,7 +310,7 @@ where
             draw,
             ev: self.ev,
             w: self.w,
-            cols: self.cols,
+            palette: self.palette,
         };
         f(&mut handle);
     }
@@ -316,7 +322,7 @@ where
                 false => (self.w.dims.scale * 3.6, 0.0),
                 true => (self.w.dims.scale * 6.0, 0.6),
             };
-            let c = self.cols.accent;
+            let c = self.palette.accent;
             self.draw.circle(Quad::from_center(center, r), inner, c);
         }
     }
@@ -326,18 +332,18 @@ where
         match style {
             FrameStyle::None => {
                 let state = InputState::new_except_depress(self.ev, id);
-                let col = self.cols.frame_from_bg(bg, state, false);
+                let col = self.palette.frame_from_bg(bg, state, false);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame => {
                 let inner = outer.shrink(self.w.dims.frame as f32);
                 self.draw
-                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.cols.frame);
+                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.palette.frame);
             }
             FrameStyle::Window => {
                 let inner = outer.shrink(self.w.dims.frame_window as f32);
                 self.draw
-                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.cols.frame);
+                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.palette.frame);
             }
             FrameStyle::Popup => {
                 // We cheat here by using zero-sized popup-frame, but assuming that contents are
@@ -346,13 +352,13 @@ where
                 let size = self.w.dims.menu_frame as f32;
                 let inner = outer.shrink(size);
                 self.draw
-                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.cols.frame);
+                    .rounded_frame(outer, inner, BG_SHRINK_FACTOR, self.palette.frame);
                 let inner = outer.shrink(size * BG_SHRINK_FACTOR);
-                self.draw.rect(inner, self.cols.background);
+                self.draw.rect(inner, self.palette.background);
             }
             FrameStyle::MenuEntry => {
                 let state = InputState::new_all(self.ev, id);
-                if let Some(col) = self.cols.menu_entry(state) {
+                if let Some(col) = self.palette.menu_entry(state) {
                     let size = self.w.dims.menu_frame as f32;
                     let inner = outer.shrink(size);
                     self.draw.rounded_frame(outer, inner, BG_SHRINK_FACTOR, col);
@@ -362,7 +368,7 @@ where
             }
             FrameStyle::NavFocus => {
                 let state = InputState::new_all(self.ev, id);
-                if let Some(col) = self.cols.nav_region(state) {
+                if let Some(col) = self.palette.nav_region(state) {
                     let inner = outer.shrink(self.w.dims.m_inner as f32);
                     self.draw.rounded_frame(outer, inner, 0.0, col);
                 }
@@ -376,11 +382,11 @@ where
                 let outer = Quad::conv(rect);
                 let inner = outer.shrink(self.w.dims.button_frame as f32);
 
-                let col_bg = self.cols.frame_from_bg(bg, state, false);
-                let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
+                let col_bg = self.palette.frame_from_bg(bg, state, false);
+                let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 let shadow = match () {
-                    () if (self.cols.is_dark || state.disabled() || state.depress()) => {
+                    () if (self.palette.is_dark || state.disabled() || state.depress()) => {
                         ShadowStyle::None
                     }
                     () if state.under_mouse() => ShadowStyle::MouseOver,
@@ -395,8 +401,8 @@ where
                 let w = self.w.dims.button_frame as f32;
                 let inner = Quad::from_coords(outer.a + w, outer.b - Vec2(w, 0.0));
 
-                let col_bg = self.cols.frame_from_bg(bg, state, false);
-                let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
+                let col_bg = self.palette.frame_from_bg(bg, state, false);
+                let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
             }
@@ -409,11 +415,13 @@ where
         let outer = Quad::conv(rect);
         let inner = outer.shrink(self.w.dims.button_frame as f32);
 
-        let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
-        let col_bg = self.cols.input_from_bg(Default::default(), state);
+        let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
+        let col_bg = self.palette.input_from_bg(Default::default(), state);
 
         let shadow = match () {
-            () if (self.cols.is_dark || state.disabled() || state.depress()) => ShadowStyle::None,
+            () if (self.palette.is_dark || state.disabled() || state.depress()) => {
+                ShadowStyle::None
+            }
             () if state.under_mouse() => ShadowStyle::MouseOver,
             _ => ShadowStyle::Normal,
         };
@@ -428,9 +436,9 @@ where
 
         let state = InputState::new_all(self.ev, id);
         let outer = Quad::conv(rect);
-        let col = self.cols.nav_region(state).unwrap_or(self.cols.frame);
+        let col = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
-        if !(self.cols.is_dark || state.disabled() || state.depress()) {
+        if !(self.palette.is_dark || state.disabled() || state.depress()) {
             let (mut a, mut b) = (self.w.dims.shadow_a, self.w.dims.shadow_b);
             let mut mult = 0.65;
             if state.under_mouse() {
@@ -439,13 +447,13 @@ where
             a *= mult;
             b *= mult;
             let shadow_outer = Quad::from_coords(a + outer.a, b + outer.b);
-            let col1 = if self.cols.is_dark { col } else { Rgba::BLACK };
+            let col1 = if self.palette.is_dark { col } else { Rgba::BLACK };
             let mut col2 = col1;
             col2.a = 0.0;
             self.draw.circle_2col(shadow_outer, col1, col2);
         }
 
-        let col_bg = self.cols.input_from_bg(Default::default(), state);
+        let col_bg = self.palette.input_from_bg(Default::default(), state);
         self.draw.circle(outer, 0.0, col_bg);
 
         const F: f32 = 2.0 * (1.0 - BG_SHRINK_FACTOR); // match check box frame
@@ -457,7 +465,7 @@ where
             let inner = outer.shrink(r as f32);
             let v = inner.size() * (anim_fade / 2.0);
             let inner = Quad::from_coords(inner.a + v, inner.b - v);
-            let col = self.cols.check_mark_state(state);
+            let col = self.palette.check_mark_state(state);
             self.draw.circle(inner, 0.0, col);
         }
     }
@@ -466,7 +474,7 @@ where
         // track
         let outer = Quad::conv(rect);
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        let mut col = self.cols.frame;
+        let mut col = self.palette.frame;
         col.a = 0.5; // HACK
         self.draw.rounded_frame(outer, inner, 0.0, col);
 
@@ -476,7 +484,7 @@ where
         let outer = outer.shrink(r);
         let inner = outer.shrink(3.0 * r);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.cols.accent_soft_state(state);
+        let col = self.palette.accent_soft_state(state);
         self.draw.rounded_frame(outer, inner, 0.0, col);
     }
 
@@ -501,10 +509,11 @@ where
         }
 
         let inner = first.shrink(first.size().min_comp() / 2.0);
-        self.draw.rounded_frame(first, inner, 0.0, self.cols.accent);
+        self.draw
+            .rounded_frame(first, inner, 0.0, self.palette.accent);
         let inner = second.shrink(second.size().min_comp() / 2.0);
         self.draw
-            .rounded_frame(second, inner, 1.0 / 3.0, self.cols.frame);
+            .rounded_frame(second, inner, 1.0 / 3.0, self.palette.frame);
 
         // grip; force it to be square
         let size = Size::splat(h_rect.size.0.min(h_rect.size.1));
@@ -512,13 +521,13 @@ where
         let outer = Quad::conv(Rect::new(h_rect.pos + offset, size));
 
         let col = if state.nav_focus() && !state.disabled() {
-            self.cols.accent_soft
+            self.palette.accent_soft
         } else {
-            self.cols.background
+            self.palette.background
         };
-        let col = ColorsLinear::adjust_for_state(col, state);
+        let col = Palette::adjust_for_state(col, state);
 
-        if !self.cols.is_dark && !state.contains(InputState::DISABLED | InputState::DEPRESS) {
+        if !self.palette.is_dark && !state.contains(InputState::DISABLED | InputState::DEPRESS) {
             let (mut a, mut b) = (self.w.dims.shadow_a, self.w.dims.shadow_b);
             let mut mult = 0.6;
             if state.under_mouse() {
@@ -527,21 +536,22 @@ where
             a *= mult;
             b *= mult;
             let shadow_outer = Quad::from_coords(a + outer.a, b + outer.b);
-            let col1 = if self.cols.is_dark { col } else { Rgba::BLACK };
+            let col1 = if self.palette.is_dark { col } else { Rgba::BLACK };
             let mut col2 = col1;
             col2.a = 0.0;
             self.draw.circle_2col(shadow_outer, col1, col2);
         }
 
         self.draw.circle(outer, 0.0, col);
-        let col = self.cols.nav_region(state).unwrap_or(self.cols.frame);
+        let col = self.palette.nav_region(state).unwrap_or(self.palette.frame);
         self.draw.circle(outer, 14.0 / 16.0, col);
     }
 
     fn progress_bar(&mut self, _: &Id, rect: Rect, dir: Direction, value: f32) {
         let mut outer = Quad::conv(rect);
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        self.draw.rounded_frame(outer, inner, 0.75, self.cols.frame);
+        self.draw
+            .rounded_frame(outer, inner, 0.75, self.palette.frame);
 
         if dir.is_horizontal() {
             outer.b.0 = outer.a.0 + value * (outer.b.0 - outer.a.0);
@@ -549,6 +559,7 @@ where
             outer.b.1 = outer.a.1 + value * (outer.b.1 - outer.a.1);
         }
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        self.draw.rounded_frame(outer, inner, 0.0, self.cols.accent);
+        self.draw
+            .rounded_frame(outer, inner, 0.0, self.palette.accent);
     }
 }

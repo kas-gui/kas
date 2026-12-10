@@ -67,13 +67,13 @@ mod Clock {
         }
 
         fn draw(&self, mut cx: DrawCx) {
-            let colors = cx.colors();
+            let palette = cx.palette();
             let col_back = Rgba::ga(0.0, 0.5);
-            let col_face = colors.accent_soft.desaturate(0.6);
+            let col_face = palette.accent_soft.desaturate(0.6);
             let col_time = Color::WHITE;
             let col_date = Color::grey(231);
-            let col_hands = colors.accent_soft;
-            let col_secs = colors.accent;
+            let col_hands = palette.accent_soft;
+            let col_secs = palette.accent;
 
             // We use the low-level draw device to draw our clock. This means it is
             // not themeable, but gives us much more flexible draw routines.

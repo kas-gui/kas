@@ -11,7 +11,7 @@ use crate::draw::color::Rgba;
 use crate::draw::{DrawImpl, PassId, alloc::AllocError};
 use crate::geom::{Quad, Size, Vec2};
 use crate::text::{self, Forme, RunForme};
-use crate::theme::ColorsLinear;
+use crate::theme::palette::Linear as Palette;
 use std::any::Any;
 use std::num::NonZeroU32;
 use std::sync::Arc;
@@ -206,7 +206,7 @@ pub trait DrawSharedImpl: Any + Sized {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         tokens: &[(u32, text::Colors)],
         is_disabled: bool,
     );
@@ -222,7 +222,7 @@ pub trait DrawSharedImpl: Any + Sized {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
     );

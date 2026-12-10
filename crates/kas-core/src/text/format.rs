@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use crate::data_transfer::{DataTransferSend, PlainUtf8Transfer};
 use crate::draw::color::{Rgba, Rgba8Srgb};
-use crate::theme::ColorsLinear;
+use crate::theme::palette::Linear as Palette;
 use kas_macros::autoimpl;
 pub use kas_text::FontToken;
 use kas_text::fonts::{FontSelector, Size};
@@ -32,10 +32,10 @@ impl Default for Color {
 impl Color {
     /// Use the theme-defined text color
     ///
-    /// As a foreground color, this maps to [`ColorsLinear::text`] or
-    /// [`ColorsLinear::text_invert`] depending on the background.
+    /// As a foreground color, this maps to [`Palette::text`] or
+    /// [`Palette::text_invert`] depending on the background.
     ///
-    /// As a background color, this maps to [`ColorsLinear::input`].
+    /// As a background color, this maps to [`Palette::input`].
     pub const DEFAULT: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 0, 0, 0).0)).unwrap());
 
@@ -43,7 +43,7 @@ impl Color {
     ///
     /// As a foreground color this is identical to [`Self::DEFAULT`].
     ///
-    /// As a background color, this maps to [`ColorsLinear::text_selection`].
+    /// As a background color, this maps to [`Palette::text_selection`].
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
 
@@ -101,25 +101,25 @@ impl Color {
 
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear, is_disabled: bool) -> Rgba {
+    pub fn resolve_foreground(self, palette: &Palette, is_disabled: bool) -> Rgba {
         if let Some(col) = self.as_rgba() {
             col
         } else if is_disabled {
-            theme.text_disabled
+            palette.text_disabled
         } else {
-            theme.text
+            palette.text
         }
     }
 
     /// Resolve as background color
     #[inline]
-    pub fn resolve_background(self, theme: &ColorsLinear) -> Rgba {
+    pub fn resolve_background(self, palette: &Palette) -> Rgba {
         if let Some(col) = self.as_rgba() {
             col
         } else if self == Self::SELECTION {
-            theme.text_selection
+            palette.text_selection
         } else {
-            theme.input
+            palette.input
         }
     }
 }
@@ -162,15 +162,15 @@ pub struct Colors {
 impl Colors {
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear, is_disabled: bool) -> Rgba {
+    pub fn resolve_foreground(self, palette: &Palette, is_disabled: bool) -> Rgba {
         if let Some(col) = self.foreground.as_rgba() {
             col
         } else if is_disabled {
-            theme.text_disabled
+            palette.text_disabled
         } else if let Some(bg) = self.background {
-            theme.text_over(bg.resolve_background(theme))
+            palette.text_over(bg.resolve_background(palette))
         } else {
-            theme.text
+            palette.text
         }
     }
 }

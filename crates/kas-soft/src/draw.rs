@@ -13,7 +13,7 @@ use kas::geom::{Quad, Size, Vec2};
 use kas::prelude::{Offset, Rect};
 use kas::runner::graphics::WindowCommon;
 use kas::text::{self};
-use kas::theme::ColorsLinear;
+use kas::theme::palette::Linear as Palette;
 
 #[derive(Debug)]
 struct ClipRegion {
@@ -198,7 +198,7 @@ impl DrawSharedImpl for Shared {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         tokens: &[(u32, text::Colors)],
         is_disabled: bool,
     ) {
@@ -210,7 +210,7 @@ impl DrawSharedImpl for Shared {
             pos,
             bb,
             text,
-            theme,
+            palette,
             tokens,
             is_disabled,
             |quad, col| {
@@ -227,7 +227,7 @@ impl DrawSharedImpl for Shared {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
     ) {
@@ -236,7 +236,7 @@ impl DrawSharedImpl for Shared {
             pos,
             bb,
             text,
-            theme,
+            palette,
             decorations,
             is_disabled,
             |quad, col| {

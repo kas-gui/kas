@@ -16,7 +16,8 @@ use crate::geom::{Coord, Offset, Rect};
 #[allow(unused)] use crate::text::FormattableText;
 use crate::text::{self, Forme};
 use crate::theme::dimensions::Window;
-use crate::theme::{ColorsLinear, FrameStyle, MarkStyle, SelectionStyle, SizeCx};
+use crate::theme::palette::Linear as Palette;
+use crate::theme::{FrameStyle, MarkStyle, SelectionStyle, SizeCx};
 use crate::{Id, Tile, autoimpl};
 #[allow(unused)] use crate::{Layout, theme::TextClass};
 use std::time::Instant;
@@ -127,9 +128,9 @@ impl<'a> DrawCx<'a> {
         SizeCx::new(es, w)
     }
 
-    /// Access theme colors
-    pub fn colors(&self) -> &ColorsLinear {
-        self.h.colors()
+    /// Access the theme's color palette
+    pub fn palette(&self) -> &Palette {
+        self.h.palette()
     }
 
     /// Access a [`DrawShared`]
@@ -455,8 +456,8 @@ pub trait ThemeDraw {
     /// Access components: theme per-window data, [`Draw`], [`EventState`]
     fn components(&mut self) -> (&Window, &mut dyn Draw, &mut EventState);
 
-    /// Access theme colors
-    fn colors(&self) -> &ColorsLinear;
+    /// Access the theme's color palette
+    fn palette(&self) -> &Palette;
 
     /// Access draw device over [`DrawRounded`] (if available)
     ///

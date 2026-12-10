@@ -13,18 +13,17 @@
 //! An adapter, [`MultiTheme`], is also provided.
 
 mod anim;
-mod palette;
 pub mod dimensions;
 mod draw;
 mod flat_theme;
 mod multi;
+pub mod palette;
 mod simple_theme;
 mod size;
 mod style;
 mod theme_dst;
 mod traits;
 
-pub use palette::{Colors, ColorsLinear, ColorsSrgb, InputState};
 pub use draw::ThemeDraw;
 pub use draw::{Background, DrawCx};
 pub use flat_theme::FlatTheme;

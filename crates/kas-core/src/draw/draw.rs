@@ -12,7 +12,7 @@ use crate::draw::{DrawShared, DrawSharedImpl, ImageId, PassId, PassType, SharedS
 use crate::geom::{Offset, Quad, Rect, Vec2};
 use crate::runner::graphics::WindowCommon;
 use crate::text::{self, Forme, RunForme};
-use crate::theme::ColorsLinear;
+use crate::theme::palette::Linear as Palette;
 use std::any::Any;
 use std::time::Instant;
 
@@ -128,14 +128,14 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         col: Rgba,
     ) {
         let tokens = [(0, text::Colors {
             foreground: text::Color::from_rgba(col),
             ..Default::default()
         })];
-        self.text(pos, bounding_box, text, theme, &tokens, false);
+        self.text(pos, bounding_box, text, palette, &tokens, false);
     }
 }
 
@@ -280,7 +280,7 @@ pub trait Draw {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         tokens: &[(u32, text::Colors)],
         is_disabled: bool,
     ) {
@@ -290,7 +290,7 @@ pub trait Draw {
             pos,
             bounding_box,
             text,
-            theme,
+            palette,
             tokens,
             is_disabled,
         );
@@ -306,7 +306,7 @@ pub trait Draw {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
     ) {
@@ -316,7 +316,7 @@ pub trait Draw {
             pos,
             bounding_box,
             text,
-            theme,
+            palette,
             decorations,
             is_disabled,
         );
