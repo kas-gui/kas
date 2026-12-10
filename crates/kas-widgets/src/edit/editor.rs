@@ -14,7 +14,7 @@
 //! single-paragraph editor should have one of each while a multi-paragraph
 //! editor might use multiple [`Part`]s.
 
-use super::highlight::{self, Highlighter, SchemeColors};
+use super::highlight::{self, Highlighter, Palette};
 use super::*;
 use icu_properties::{CodePointMapData, props};
 use icu_segmenter::GraphemeClusterSegmenter;
@@ -150,7 +150,7 @@ struct StackItem {
 pub struct Common {
     /// We store a copy of the widget id here, since the latter is inaccessible
     id: Id,
-    colors: SchemeColors,
+    palette: Palette,
     font: FontSelector,
     font_size: fonts::Size,
     default_line_break: LineBreakBytes,
@@ -173,7 +173,7 @@ impl Common {
     pub fn new(wrap: bool) -> Self {
         Common {
             id: Id::default(),
-            colors: SchemeColors::default(),
+            palette: Palette::default(),
             font: FontSelector::default(),
             font_size: fonts::Size::from_dpem(16.0),
             default_line_break: LineBreakBytes::LF,
@@ -244,22 +244,22 @@ impl Common {
         self.wrap
     }
 
-    /// Read highlighter colors
+    /// Read the highlighter's color palette
     #[inline]
-    pub fn colors(&self) -> &SchemeColors {
-        &self.colors
+    pub fn palette(&self) -> &Palette {
+        &self.palette
     }
 
-    /// Set highlighter colors
+    /// Set the highlighter's color palette
     #[inline]
-    pub fn set_colors(&mut self, colors: SchemeColors) {
-        self.colors = colors;
+    pub fn set_palette(&mut self, palette: Palette) {
+        self.palette = palette;
     }
 
     /// Get the theme-defined background color
     #[inline]
     pub fn background_color(&self) -> Background {
-        if let Some(c) = self.colors.background.as_rgba() {
+        if let Some(c) = self.palette.background.as_rgba() {
             Background::Rgb(c.as_rgb())
         } else {
             Background::Default
@@ -601,7 +601,7 @@ impl<H: Highlighter> Component<H> {
             self.0.part.require_reprepare();
         }
         if let Some(_) = self.1.configure(cx) {
-            self.0.common.colors = self.1.scheme_colors();
+            self.0.common.palette = self.1.palette();
             self.0.part.require_reprepare();
         }
 
@@ -982,7 +982,7 @@ impl Part {
 
         let color_tokens = self.highlight.color_tokens();
         let default_colors = Colors {
-            foreground: common.colors.foreground,
+            foreground: common.palette.foreground,
             background: None,
         };
         let mut buf = [(0, default_colors); 3];
@@ -995,17 +995,17 @@ impl Part {
             }
         } else if color_tokens.is_empty() {
             buf[1].0 = range.start;
-            buf[1].1.foreground = common.colors.selection_foreground;
-            buf[1].1.background = Some(common.colors.selection_background);
+            buf[1].1.foreground = common.palette.selection_foreground;
+            buf[1].1.background = Some(common.palette.selection_background);
             buf[2].0 = range.end;
             let r0 = if range.start > 0 { 0 } else { 1 };
             &buf[r0..]
         } else {
             let set_selection_colors = |c: &mut Colors| {
-                if c.foreground == common.colors.foreground {
-                    c.foreground = common.colors.selection_foreground;
+                if c.foreground == common.palette.foreground {
+                    c.foreground = common.palette.selection_foreground;
                 }
-                c.background = Some(common.colors.selection_background);
+                c.background = Some(common.palette.selection_background);
             };
 
             vec.reserve(color_tokens.len() + 2);
@@ -1094,7 +1094,7 @@ impl Part {
                 rect,
                 &self.forme,
                 common.cursor.cursor.byte(),
-                common.colors.cursor,
+                common.palette.cursor,
             );
         }
     }

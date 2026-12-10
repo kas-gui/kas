@@ -5,7 +5,7 @@
 
 //! Syntax highlighting using [`syntect`](https://crates.io/crates/syntect)
 
-use super::{ActionRestart, SchemeColors, Token};
+use super::{ActionRestart, Palette, Token};
 use kas::draw::color::Rgba8Srgb;
 use kas::event::ConfigCx;
 use kas::text::{DecorationType, fonts::FontWeight};
@@ -114,8 +114,8 @@ impl super::Highlighter for SyntectHighlighter {
         Some(ActionRestart)
     }
 
-    fn scheme_colors(&self) -> SchemeColors {
-        SchemeColors {
+    fn palette(&self) -> Palette {
+        Palette {
             foreground: self
                 .theme
                 .settings
