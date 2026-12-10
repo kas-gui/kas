@@ -25,7 +25,6 @@ fn main() -> kas::runner::Result<()> {
         .map_any(),
         Splitter::right(vec![]).on_update(|cx, panes, len| panes.resize_with(len, cx, *len, |n| {
             EditBox::text(format!("Pane {}", n + 1))
-                .with_frame_style(kas::theme::FrameStyle::None)
                 .with_multi_line(true)
                 .map_any()
         })),
