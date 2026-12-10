@@ -30,7 +30,7 @@ impl Color {
 
     /// Use the theme-defined text selection color
     ///
-    /// As a field background color this maps to [`Palette::text_selection`].
+    /// As a text background color this maps to [`Palette::text_selection`].
     /// In other uses it is equalivalent to [`Self::DEFAULT`].
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
@@ -92,44 +92,45 @@ impl Color {
         self.as_rgba_srgb().map(|c| c.into())
     }
 
+    fn try_from_palette(self, palette: &Palette) -> Option<Rgba> {
+        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
+        if col.a() != 0 {
+            Some(col.into())
+        } else if col.a() == 2
+            && let Some(e) = Enumeration::try_from(col.b())
+        {
+            Some(palette[e])
+        } else {
+            None
+        }
+    }
+
     /// Resolve as (foreground) text color
     ///
     /// This maps [`Self::DEFAULT`] to [`Palette::text`] or
     /// [`Palette::text_invert`] depending on the background, or
     /// [`Palette::text_disabled`] if `state` is disabled.
     pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
-        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
-        if col.a() != 0 {
-            col.into()
-        } else if col.a() == 2
-            && let Some(e) = Enumeration::try_from(col.b())
-        {
-            palette[e]
-        } else if state.is_disabled() {
-            palette.text_disabled
-        } else {
-            palette.text
-        }
+        self.try_from_palette(palette).unwrap_or_else(|| {
+            if state.is_disabled() {
+                palette.text_disabled
+            } else {
+                palette.text
+            }
+        })
     }
 
     /// Resolve as field background color
     ///
-    /// This maps [`Self::DEFAULT`] to [`Palette::field`] and
-    /// [`Self::SELECTION`] to [`Palette::selection`].
-    #[inline]
-    pub fn as_field(self, palette: &Palette) -> Rgba {
-        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
-        if col.a() != 0 {
-            col.into()
-        } else if col.a() == 2
-            && let Some(e) = Enumeration::try_from(col.b())
-        {
-            palette[e]
-        } else if self == Self::SELECTION {
-            palette.text_selection
-        } else {
-            palette.text
-        }
+    /// This maps [`Self::DEFAULT`] to [`Palette::field`].
+    pub fn as_field(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
+        self.try_from_palette(palette).unwrap_or_else(|| {
+            if state.is_disabled() {
+                palette.field_disabled
+            } else {
+                palette.field
+            }
+        })
     }
 }
 
@@ -213,17 +214,29 @@ pub struct Colors {
 
 impl Colors {
     /// Resolve as (foreground) text color
-    #[inline]
     pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
         if let Some(col) = self.foreground.as_rgba() {
             col
         } else if state.is_disabled() {
             palette.text_disabled
-        } else if let Some(bg) = self.background {
-            palette.text_over(bg.as_field(palette))
+        } else if let Some(col) = self.as_background(palette) {
+            palette.text_over(col)
         } else {
             palette.text
         }
+    }
+
+    /// Resolve text background color, if any
+    ///
+    /// This maps [`Self::SELECTION`] to [`Palette::text_selection`].
+    pub fn as_background(self, palette: &Palette) -> Option<Rgba> {
+        self.background.and_then(|col| {
+            if col == Color::SELECTION {
+                Some(palette.text_selection)
+            } else {
+                col.try_from_palette(palette)
+            }
+        })
     }
 }
 

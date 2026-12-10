@@ -629,7 +629,7 @@ impl State {
             };
 
             let for_range = |p: kas_text::Vec2, x2, colors: Colors| {
-                let Some(col) = colors.background.map(|col| col.as_field(palette)) else {
+                let Some(col) = colors.as_background(palette) else {
                     return;
                 };
 
