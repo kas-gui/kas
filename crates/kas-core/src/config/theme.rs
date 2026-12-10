@@ -76,7 +76,7 @@ impl ThemeConfig {
             ThemeConfigMsg::RemoveScheme(name) => self.remove_scheme(&name),
             ThemeConfigMsg::FadeDurationMs(dur) => {
                 self.transition_fade_ms = dur;
-                ConfigAction::THEME
+                ConfigAction::THEME_DATA
             }
         }
     }
@@ -109,7 +109,7 @@ impl ThemeConfig {
         let scheme = scheme.to_string();
         if self.color_schemes.keys().any(|k| *k == scheme) {
             self.active_scheme = scheme.to_string();
-            ConfigAction::THEME
+            ConfigAction::THEME_DATA
         } else {
             ConfigAction::empty()
         }
@@ -148,7 +148,7 @@ impl ThemeConfig {
     pub fn remove_scheme(&mut self, scheme: &str) -> ConfigAction {
         self.color_schemes.remove(scheme);
         if scheme == self.active_scheme {
-            ConfigAction::THEME
+            ConfigAction::THEME_DATA
         } else {
             ConfigAction::empty()
         }

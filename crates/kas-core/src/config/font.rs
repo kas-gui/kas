@@ -294,7 +294,7 @@ impl FontConfig {
     pub fn set_size(&mut self, size: PxSize) -> ConfigAction {
         if self.size != size {
             self.size = size;
-            ConfigAction::THEME
+            ConfigAction::THEME_DATA
         } else {
             ConfigAction::empty()
         }
@@ -314,7 +314,7 @@ impl FontConfig {
             ConfigAction::empty()
         } else {
             self.init();
-            ConfigAction::THEME
+            ConfigAction::THEME_DATA
         }
     }
 }

@@ -498,7 +498,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             let config = self.ev_state.config();
             *theme = shared.theme.new_window(config);
             self.actions.upgrade(ActionResize);
-        } else if action.contains(ConfigAction::THEME) {
+        } else if action.contains(ConfigAction::THEME_DATA) {
             let config = self.ev_state.config();
             let actions = shared.theme.update_window(theme, config);
             self.actions.upgrade(actions);
