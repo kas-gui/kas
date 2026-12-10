@@ -81,7 +81,7 @@ where
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.palette = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_palette().into();
         dim::Window::new(&dimensions(), config)
     }
 
@@ -90,7 +90,7 @@ where
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.base.palette = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_palette().into();
         w.update(&dimensions(), config)
     }
 

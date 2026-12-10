@@ -74,7 +74,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         if config.borrow().theme.active_theme.is_empty() {
             for (name, index) in &self.names {
                 if *index == self.active {
-                    let _ = config.borrow_mut().theme.set_active_theme(name.to_string());
+                    let _ = config.borrow_mut().theme.switch_theme(name.to_string());
                     break;
                 }
             }

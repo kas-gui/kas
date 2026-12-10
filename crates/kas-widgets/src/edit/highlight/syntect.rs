@@ -102,7 +102,7 @@ impl super::Highlighter for SyntectHighlighter {
     type State = State;
 
     fn configure(&mut self, cx: &mut ConfigCx) -> Option<ActionRestart> {
-        let dark = cx.config().theme().get_active_scheme().is_dark;
+        let dark = cx.config().theme().get_active_palette().is_dark;
         if dark == self.dark {
             return None;
         }

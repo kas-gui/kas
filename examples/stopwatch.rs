@@ -85,7 +85,7 @@ fn main() -> kas::runner::Result<()> {
         size: PxSize::from_px(32.0).into(),
         ..Default::default()
     });
-    let _ = app.config_mut().theme.set_active_scheme("dark");
+    let _ = app.config_mut().theme.switch_scheme("dark");
     app.with(make_ui(), "Stopwatch", props)
         .run_with(Theme::new())
 }

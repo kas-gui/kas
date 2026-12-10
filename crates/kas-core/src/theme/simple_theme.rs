@@ -61,7 +61,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
     fn init(&mut self, _: &RefCell<Config>) {}
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.palette = config.theme().get_active_scheme().into();
+        self.palette = config.theme().get_active_palette().into();
         dim::Window::new(&self.dims, config)
     }
 
@@ -70,7 +70,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.palette = config.theme().get_active_scheme().into();
+        self.palette = config.theme().get_active_palette().into();
         w.update(&self.dims, config)
     }
 
