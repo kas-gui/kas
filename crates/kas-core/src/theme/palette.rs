@@ -144,6 +144,27 @@ pub enum Enumeration {
     TextSelection,
 }
 
+impl Enumeration {
+    /// Construct from a `u8`
+    pub fn try_from(n: u8) -> Option<Self> {
+        Some(match n {
+            0 => Self::Background,
+            1 => Self::Frame,
+            2 => Self::Field,
+            3 => Self::FieldDisabled,
+            4 => Self::FieldError,
+            5 => Self::Accent,
+            6 => Self::AccentSoft,
+            7 => Self::NavFocus,
+            8 => Self::Text,
+            9 => Self::TextInvert,
+            10 => Self::TextDisabled,
+            11 => Self::TextSelection,
+            _ => return None,
+        })
+    }
+}
+
 /// The standard set of theme colours
 ///
 /// See also [`Enumeration`].
@@ -190,6 +211,26 @@ pub struct Generic<C> {
     ///
     /// This may be the same as `accent_soft`.
     pub text_selection: C,
+}
+
+impl<C> std::ops::Index<Enumeration> for Generic<C> {
+    type Output = C;
+    fn index(&self, e: Enumeration) -> &C {
+        match e {
+            Enumeration::Background => &self.background,
+            Enumeration::Frame => &self.frame,
+            Enumeration::Field => &self.field,
+            Enumeration::FieldDisabled => &self.field_disabled,
+            Enumeration::FieldError => &self.field_error,
+            Enumeration::Accent => &self.accent,
+            Enumeration::AccentSoft => &self.accent_soft,
+            Enumeration::NavFocus => &self.nav_focus,
+            Enumeration::Text => &self.text,
+            Enumeration::TextInvert => &self.text_invert,
+            Enumeration::TextDisabled => &self.text_disabled,
+            Enumeration::TextSelection => &self.text_selection,
+        }
+    }
 }
 
 /// [`Generic`] parameterised for reading and writing using sRGB

@@ -6,7 +6,7 @@
 //! Formatted text traits and types
 
 use crate::draw::color::{Rgba, Rgba8Srgb};
-use crate::theme::palette::Linear as Palette;
+use crate::theme::palette::{Enumeration, Linear as Palette};
 use std::num::NonZeroU32;
 
 /// Rgba or theme-provided color value
@@ -21,20 +21,17 @@ impl Default for Color {
 }
 
 impl Color {
-    /// Use the theme-defined text color
+    /// Use the default theme-palette color
     ///
-    /// As a foreground color, this maps to [`Palette::text`] or
-    /// [`Palette::text_invert`] depending on the background.
-    ///
-    /// As a background color, this maps to [`Palette::field`].
+    /// The resulting color depends on the application; see for example
+    /// [`Self::as_text`], [`Self::as_field`].
     pub const DEFAULT: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 0, 0, 0).0)).unwrap());
 
     /// Use the theme-defined text selection color
     ///
-    /// As a foreground color this is identical to [`Self::DEFAULT`].
-    ///
-    /// As a background color, this maps to [`Palette::text_selection`].
+    /// As a field background color this maps to [`Palette::text_selection`].
+    /// In other uses it is equalivalent to [`Self::DEFAULT`].
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
 
@@ -42,6 +39,11 @@ impl Color {
     pub const WHITE: Self = Self::grey(255);
     /// Opaque black
     pub const BLACK: Self = Self::grey(0);
+
+    /// Use a specific color from the theme's [`Palette`]
+    pub const fn palette(e: Enumeration) -> Self {
+        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(2, e as u8, 0, 0).0)).unwrap())
+    }
 
     /// Construct from opaque R-G-B
     ///
@@ -91,10 +93,19 @@ impl Color {
     }
 
     /// Resolve as (foreground) text color
+    ///
+    /// This maps [`Self::DEFAULT`] to [`Palette::text`] or
+    /// [`Palette::text_invert`] depending on the background, or
+    /// [`Palette::text_disabled`] if `is_disabled`.
     #[inline]
     pub fn as_text(self, palette: &Palette, is_disabled: bool) -> Rgba {
-        if let Some(col) = self.as_rgba() {
-            col
+        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
+        if col.a() != 0 {
+            col.into()
+        } else if col.a() == 2
+            && let Some(e) = Enumeration::try_from(col.b())
+        {
+            palette[e]
         } else if is_disabled {
             palette.text_disabled
         } else {
@@ -103,14 +114,22 @@ impl Color {
     }
 
     /// Resolve as field background color
+    ///
+    /// This maps [`Self::DEFAULT`] to [`Palette::field`] and
+    /// [`Self::SELECTION`] to [`Palette::selection`].
     #[inline]
     pub fn as_field(self, palette: &Palette) -> Rgba {
-        if let Some(col) = self.as_rgba() {
-            col
+        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
+        if col.a() != 0 {
+            col.into()
+        } else if col.a() == 2
+            && let Some(e) = Enumeration::try_from(col.b())
+        {
+            palette[e]
         } else if self == Self::SELECTION {
             palette.text_selection
         } else {
-            palette.field
+            palette.text
         }
     }
 }
