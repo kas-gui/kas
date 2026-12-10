@@ -603,7 +603,7 @@ impl State {
                 .map(|e| e.1 == Default::default())
                 .unwrap_or(true)
         {
-            let col = Color::default().resolve_foreground(palette, is_disabled);
+            let col = Color::default().as_text(palette, is_disabled);
             self.text_with_color(allocator, queue, pass, pos, bb, text, col);
             return;
         }
@@ -624,12 +624,12 @@ impl State {
                     }
                 };
 
-                let col = token.resolve_foreground(palette, is_disabled);
+                let col = token.as_text(palette, is_disabled);
                 queue.push_sprite(pass, glyph.position.into(), bb, col, sprite);
             };
 
             let for_range = |p: kas_text::Vec2, x2, colors: Colors| {
-                let Some(col) = colors.background.map(|col| col.resolve_background(palette)) else {
+                let Some(col) = colors.background.map(|col| col.as_field(palette)) else {
                     return;
                 };
 
@@ -684,7 +684,7 @@ impl State {
                 };
 
                 // Known limitation: this cannot depend on the background color.
-                let col = token.color.resolve_foreground(palette, is_disabled);
+                let col = token.color.as_text(palette, is_disabled);
 
                 match token.style {
                     LineStyle::Solid => draw_quad(quad, col),

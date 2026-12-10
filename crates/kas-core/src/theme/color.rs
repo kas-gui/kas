@@ -92,7 +92,7 @@ impl Color {
 
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, palette: &Palette, is_disabled: bool) -> Rgba {
+    pub fn as_text(self, palette: &Palette, is_disabled: bool) -> Rgba {
         if let Some(col) = self.as_rgba() {
             col
         } else if is_disabled {
@@ -102,9 +102,9 @@ impl Color {
         }
     }
 
-    /// Resolve as background color
+    /// Resolve as field background color
     #[inline]
-    pub fn resolve_background(self, palette: &Palette) -> Rgba {
+    pub fn as_field(self, palette: &Palette) -> Rgba {
         if let Some(col) = self.as_rgba() {
             col
         } else if self == Self::SELECTION {
@@ -153,13 +153,13 @@ pub struct Colors {
 impl Colors {
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn resolve_foreground(self, palette: &Palette, is_disabled: bool) -> Rgba {
+    pub fn as_text(self, palette: &Palette, is_disabled: bool) -> Rgba {
         if let Some(col) = self.foreground.as_rgba() {
             col
         } else if is_disabled {
             palette.text_disabled
         } else if let Some(bg) = self.background {
-            palette.text_over(bg.resolve_background(palette))
+            palette.text_over(bg.as_field(palette))
         } else {
             palette.text
         }

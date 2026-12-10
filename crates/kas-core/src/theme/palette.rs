@@ -131,10 +131,10 @@ impl InputState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Enumeration {
     Background,
-    Input,
-    InputDisabled,
-    InputError,
     Frame,
+    Field,
+    FieldDisabled,
+    FieldError,
     Accent,
     AccentSoft,
     NavFocus,

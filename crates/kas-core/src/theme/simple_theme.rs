@@ -441,7 +441,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         col: theme::Color,
     ) {
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.resolve_foreground(self.palette, self.ev.is_disabled(id));
+            let col = col.as_text(self.palette, self.ev.is_disabled(id));
             self.draw.text_run(rect.cast(), forme, col);
         }
     }
