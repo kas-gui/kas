@@ -6,3 +6,4 @@ extend-identifiers = { Nd = "Nd" }
 ba = "ba"
 configurables = "configurables"
 rasterer = "rasterer"
+formes = "formes"

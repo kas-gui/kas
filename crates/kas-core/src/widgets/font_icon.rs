@@ -40,7 +40,7 @@ mod FontIcon {
 
         /// Set the text class
         ///
-        /// This defaults to [`TextClass::FONT_ICON`].
+        /// This defaults to [`TextClass::FontIcon`].
         pub fn with_class(mut self, class: TextClass) -> Self {
             self.class = class;
             self

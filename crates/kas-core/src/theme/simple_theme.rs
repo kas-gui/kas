@@ -440,7 +440,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
     ) {
         let _ = id; // reserved for future use
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.resolve_foreground(&self.cols);
+            let col = col.resolve_foreground(self.cols);
             self.draw.text_run(rect.cast(), forme, col);
         }
     }

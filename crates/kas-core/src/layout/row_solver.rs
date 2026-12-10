@@ -194,7 +194,7 @@ impl<D: Directional, T: RowTemp, S: RowStorage> RowSetter<D, T, S> {
             offsets: &mut [i32],
             (mut pos, end): (i32, i32),
             first: usize,
-            iter: impl Clone + Iterator<Item = usize> + DoubleEndedIterator,
+            iter: impl Clone + DoubleEndedIterator<Item = usize>,
             is_reversed: bool,
         ) {
             offsets[first] = pos;
