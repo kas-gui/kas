@@ -13,7 +13,7 @@
 //! An adapter, [`MultiTheme`], is also provided.
 
 mod anim;
-mod colors;
+mod palette;
 pub mod dimensions;
 mod draw;
 mod flat_theme;
@@ -24,7 +24,7 @@ mod style;
 mod theme_dst;
 mod traits;
 
-pub use colors::{Colors, ColorsLinear, ColorsSrgb, InputState};
+pub use palette::{Colors, ColorsLinear, ColorsSrgb, InputState};
 pub use draw::ThemeDraw;
 pub use draw::{Background, DrawCx};
 pub use flat_theme::FlatTheme;
