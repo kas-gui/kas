@@ -26,7 +26,7 @@ impl Color {
     /// As a foreground color, this maps to [`Palette::text`] or
     /// [`Palette::text_invert`] depending on the background.
     ///
-    /// As a background color, this maps to [`Palette::input`].
+    /// As a background color, this maps to [`Palette::field`].
     pub const DEFAULT: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 0, 0, 0).0)).unwrap());
 
@@ -110,7 +110,7 @@ impl Color {
         } else if self == Self::SELECTION {
             palette.text_selection
         } else {
-            palette.input
+            palette.field
         }
     }
 }

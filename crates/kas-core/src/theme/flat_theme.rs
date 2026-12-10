@@ -199,7 +199,7 @@ where
 
     pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.palette.input_from_bg(bg, state);
+        let col_bg = self.palette.field_from_bg(bg, state);
         if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32 * BG_SHRINK_FACTOR);
             self.draw.rect(inner, col_bg);
@@ -416,7 +416,7 @@ where
         let inner = outer.shrink(self.w.dims.button_frame as f32);
 
         let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-        let col_bg = self.palette.input_from_bg(Default::default(), state);
+        let col_bg = self.palette.field_from_bg(Default::default(), state);
 
         let shadow = match () {
             () if (self.palette.is_dark || state.disabled() || state.depress()) => {
@@ -453,7 +453,7 @@ where
             self.draw.circle_2col(shadow_outer, col1, col2);
         }
 
-        let col_bg = self.palette.input_from_bg(Default::default(), state);
+        let col_bg = self.palette.field_from_bg(Default::default(), state);
         self.draw.circle(outer, 0.0, col_bg);
 
         const F: f32 = 2.0 * (1.0 - BG_SHRINK_FACTOR); // match check box frame

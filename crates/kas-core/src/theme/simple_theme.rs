@@ -134,7 +134,7 @@ impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
 
     pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.palette.input_from_bg(bg, state);
+        let col_bg = self.palette.field_from_bg(bg, state);
         if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32);
             self.draw.rect(inner, col_bg);
@@ -451,7 +451,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let outer = Quad::conv(rect);
 
         let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-        let col_bg = self.palette.input_from_bg(Default::default(), state);
+        let col_bg = self.palette.field_from_bg(Default::default(), state);
         let inner = self.button_frame(outer, col_frame, col_bg, state);
 
         if checked {

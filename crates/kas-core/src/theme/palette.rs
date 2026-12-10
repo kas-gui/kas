@@ -156,15 +156,16 @@ pub struct Generic<C> {
 
     /// Background colour
     pub background: C,
-    /// Background colour of an input field
-    pub input: C,
-    /// Background colour of an input field (disabled state)
-    pub input_disabled: C,
-    /// Background colour of an input field (error state)
-    pub input_error: C,
-
-    /// Colour for frames (not always used)
+    /// Colour for frames (usually close to background, not always used)
     pub frame: C,
+
+    /// Background colour of an input field
+    pub field: C,
+    /// Background colour of an input field (disabled state)
+    pub field_disabled: C,
+    /// Background colour of an input field (error state)
+    pub field_error: C,
+
     /// Theme accent
     ///
     /// This should be a bold colour, used for small details.
@@ -198,21 +199,21 @@ pub type Srgb = Generic<Rgba8Srgb>;
 pub type Linear = Generic<Rgba>;
 
 impl From<&Srgb> for Linear {
-    fn from(col: &Srgb) -> Self {
+    fn from(palette: &Srgb) -> Self {
         Generic {
-            is_dark: col.is_dark,
-            background: col.background.into(),
-            frame: col.frame.into(),
-            accent: col.accent.into(),
-            accent_soft: col.accent_soft.into(),
-            nav_focus: col.nav_focus.into(),
-            input: col.input.into(),
-            input_disabled: col.input_disabled.into(),
-            input_error: col.input_error.into(),
-            text: col.text.into(),
-            text_invert: col.text_invert.into(),
-            text_disabled: col.text_disabled.into(),
-            text_selection: col.text_selection.into(),
+            is_dark: palette.is_dark,
+            background: palette.background.into(),
+            frame: palette.frame.into(),
+            accent: palette.accent.into(),
+            accent_soft: palette.accent_soft.into(),
+            nav_focus: palette.nav_focus.into(),
+            field: palette.field.into(),
+            field_disabled: palette.field_disabled.into(),
+            field_error: palette.field_error.into(),
+            text: palette.text.into(),
+            text_invert: palette.text_invert.into(),
+            text_disabled: palette.text_disabled.into(),
+            text_selection: palette.text_selection.into(),
         }
     }
 }
@@ -224,21 +225,21 @@ impl From<Srgb> for Linear {
 }
 
 impl From<&Linear> for Srgb {
-    fn from(col: &Linear) -> Self {
+    fn from(palette: &Linear) -> Self {
         Generic {
-            is_dark: col.is_dark,
-            background: col.background.into(),
-            frame: col.frame.into(),
-            accent: col.accent.into(),
-            accent_soft: col.accent_soft.into(),
-            nav_focus: col.nav_focus.into(),
-            input: col.input.into(),
-            input_disabled: col.input_disabled.into(),
-            input_error: col.input_error.into(),
-            text: col.text.into(),
-            text_invert: col.text_invert.into(),
-            text_disabled: col.text_disabled.into(),
-            text_selection: col.text_selection.into(),
+            is_dark: palette.is_dark,
+            background: palette.background.into(),
+            frame: palette.frame.into(),
+            accent: palette.accent.into(),
+            accent_soft: palette.accent_soft.into(),
+            nav_focus: palette.nav_focus.into(),
+            field: palette.field.into(),
+            field_disabled: palette.field_disabled.into(),
+            field_error: palette.field_error.into(),
+            text: palette.text.into(),
+            text_invert: palette.text_invert.into(),
+            text_disabled: palette.text_disabled.into(),
+            text_selection: palette.text_selection.into(),
         }
     }
 }
@@ -258,9 +259,9 @@ impl Srgb {
         accent: Rgba8Srgb::parse("8347f2"),
         accent_soft: Rgba8Srgb::parse("B38DF9"),
         nav_focus: Rgba8Srgb::parse("7E3FF2"),
-        input: Rgba8Srgb::parse("FFFFFF"),
-        input_disabled: Rgba8Srgb::parse("DCDCDC"),
-        input_error: Rgba8Srgb::parse("FFBCBC"),
+        field: Rgba8Srgb::parse("FFFFFF"),
+        field_disabled: Rgba8Srgb::parse("DCDCDC"),
+        field_error: Rgba8Srgb::parse("FFBCBC"),
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
@@ -275,9 +276,9 @@ impl Srgb {
         accent: Rgba8Srgb::parse("F74C00"),
         accent_soft: Rgba8Srgb::parse("E77346"),
         nav_focus: Rgba8Srgb::parse("D03E00"),
-        input: Rgba8Srgb::parse("000000"),
-        input_disabled: Rgba8Srgb::parse("606060"),
-        input_error: Rgba8Srgb::parse("a06868"),
+        field: Rgba8Srgb::parse("000000"),
+        field_disabled: Rgba8Srgb::parse("606060"),
+        field_error: Rgba8Srgb::parse("a06868"),
         text: Rgba8Srgb::parse("FFFFFF"),
         text_invert: Rgba8Srgb::parse("000000"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
@@ -292,9 +293,9 @@ impl Srgb {
         accent: Rgba8Srgb::parse("3fafd7"),
         accent_soft: Rgba8Srgb::parse("7CDAFF"),
         nav_focus: Rgba8Srgb::parse("3B697A"),
-        input: Rgba8Srgb::parse("FFFFFF"),
-        input_disabled: Rgba8Srgb::parse("DCDCDC"),
-        input_error: Rgba8Srgb::parse("FFBCBC"),
+        field: Rgba8Srgb::parse("FFFFFF"),
+        field_disabled: Rgba8Srgb::parse("DCDCDC"),
+        field_error: Rgba8Srgb::parse("FFBCBC"),
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
@@ -319,23 +320,23 @@ impl Linear {
     /// Get the color of a "frame" feature (e.g. button surface) from a [`Background`]
     pub fn frame_from_bg(&self, bg: Background, state: InputState, force_accent: bool) -> Rgba {
         let col = match bg {
-            _ if state.disabled() => self.input_disabled,
+            _ if state.disabled() => self.field_disabled,
             Background::Default if force_accent || state.depress() || state.nav_focus() => {
                 self.accent_soft
             }
             Background::Default => self.background,
-            Background::Error => self.input_error,
+            Background::Error => self.field_error,
             Background::Rgb(rgb) => rgb.into(),
         };
         Self::adjust_for_state(col, state)
     }
 
     /// Get the color of an input field background from a [`Background`]
-    pub fn input_from_bg(&self, bg: Background, state: InputState) -> Rgba {
+    pub fn field_from_bg(&self, bg: Background, state: InputState) -> Rgba {
         let mut col = match bg {
-            _ if state.disabled() => self.input_disabled,
-            Background::Default => self.input,
-            Background::Error => self.input_error,
+            _ if state.disabled() => self.field_disabled,
+            Background::Default => self.field,
+            Background::Error => self.field_error,
             Background::Rgb(rgb) => rgb.into(),
         };
         if state.depress() {
