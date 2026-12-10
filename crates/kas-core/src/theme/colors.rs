@@ -160,7 +160,7 @@ pub struct Colors<C> {
     /// Selected text background colour
     ///
     /// This may be the same as `accent_soft`.
-    pub text_sel_bg: C,
+    pub text_selection: C,
 }
 
 /// [`Colors`] parameterised for reading and writing using sRGB
@@ -184,7 +184,7 @@ impl From<&ColorsSrgb> for ColorsLinear {
             text: col.text.into(),
             text_invert: col.text_invert.into(),
             text_disabled: col.text_disabled.into(),
-            text_sel_bg: col.text_sel_bg.into(),
+            text_selection: col.text_selection.into(),
         }
     }
 }
@@ -210,7 +210,7 @@ impl From<&ColorsLinear> for ColorsSrgb {
             text: col.text.into(),
             text_invert: col.text_invert.into(),
             text_disabled: col.text_disabled.into(),
-            text_sel_bg: col.text_sel_bg.into(),
+            text_selection: col.text_selection.into(),
         }
     }
 }
@@ -236,7 +236,7 @@ impl ColorsSrgb {
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
-        text_sel_bg: Rgba8Srgb::parse("A172FA"),
+        text_selection: Rgba8Srgb::parse("A172FA"),
     };
 
     /// Dark scheme
@@ -253,7 +253,7 @@ impl ColorsSrgb {
         text: Rgba8Srgb::parse("FFFFFF"),
         text_invert: Rgba8Srgb::parse("000000"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
-        text_sel_bg: Rgba8Srgb::parse("E77346"),
+        text_selection: Rgba8Srgb::parse("E77346"),
     };
 
     /// Blue scheme
@@ -270,7 +270,7 @@ impl ColorsSrgb {
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
-        text_sel_bg: Rgba8Srgb::parse("6CC0E1"),
+        text_selection: Rgba8Srgb::parse("6CC0E1"),
     };
 }
 

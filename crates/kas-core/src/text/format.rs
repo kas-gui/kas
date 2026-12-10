@@ -43,7 +43,7 @@ impl Color {
     ///
     /// As a foreground color this is identical to [`Self::DEFAULT`].
     ///
-    /// As a background color, this maps to [`ColorsLinear::text_sel_bg`].
+    /// As a background color, this maps to [`ColorsLinear::text_selection`].
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
 
@@ -117,7 +117,7 @@ impl Color {
         if let Some(col) = self.as_rgba() {
             col
         } else if self == Self::SELECTION {
-            theme.text_sel_bg
+            theme.text_selection
         } else {
             theme.input
         }

@@ -333,7 +333,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let inner = Quad::conv(rect);
         match style {
             SelectionStyle::Highlight => {
-                self.draw.rect(inner, self.cols.text_sel_bg);
+                self.draw.rect(inner, self.cols.text_selection);
             }
             SelectionStyle::Frame => {
                 let outer = inner.grow(self.w.dims.m_inner.into());
@@ -344,7 +344,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
             SelectionStyle::Both => {
                 let outer = inner.grow(self.w.dims.m_inner.into());
                 self.draw.rect(outer, self.cols.accent);
-                self.draw.rect(inner, self.cols.text_sel_bg);
+                self.draw.rect(inner, self.cols.text_selection);
             }
         }
     }
