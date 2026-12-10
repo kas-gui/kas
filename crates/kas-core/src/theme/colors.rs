@@ -120,23 +120,46 @@ impl InputState {
     }
 }
 
+/// An enumeration of theme color categories
+///
+/// See also [`Colors`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ColorsEnum {
+    Background,
+    Input,
+    InputDisabled,
+    InputError,
+    Frame,
+    Accent,
+    AccentSoft,
+    NavFocus,
+    Text,
+    TextInvert,
+    TextDisabled,
+    TextSelection,
+}
+
 /// Provides standard theme colours
+///
+/// See also [`ColorsEnum`].
 #[allow(clippy::derive_partial_eq_without_eq)]
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Colors<C> {
     /// True if this is a dark theme
     pub is_dark: bool,
+
     /// Background colour
     pub background: C,
-    /// Colour for frames (not always used)
-    pub frame: C,
     /// Background colour of an input field
     pub input: C,
     /// Background colour of an input field (disabled state)
     pub input_disabled: C,
     /// Background colour of an input field (error state)
     pub input_error: C,
+
+    /// Colour for frames (not always used)
+    pub frame: C,
     /// Theme accent
     ///
     /// This should be a bold colour, used for small details.
