@@ -213,7 +213,11 @@ pub type Column<C> = List<C, Down>;
 mod List {
     /// A generic row/column widget
     ///
-    /// A linear widget over a [`Collection`] of widgets.
+    /// A linear widget over a [`Collection`] of widgets. Each widget is sized
+    /// as per its requirements. Inter-item spacing is the maximum of the
+    /// margins requested by the neighbouring items. In case the allocated size
+    /// is longer than that wanted by the list of items (and no item wants to
+    /// stretch), excess space is distributed as extra spacing between items.
     ///
     /// When the collection uses [`Vec`], various methods to insert/remove
     /// elements are available.

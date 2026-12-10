@@ -10,6 +10,7 @@ use std::ops::Range;
 
 use super::{AxisInfo, SizeRules};
 use super::{RowStorage, RowTemp, RulesSetter, RulesSolver};
+use crate::cast::Cast;
 use crate::dir::{Direction, Directional};
 use crate::geom::{Coord, Rect};
 use crate::{Collection, Tile};
@@ -178,33 +179,52 @@ impl<D: Directional, T: RowTemp, S: RowStorage> RowSetter<D, T, S> {
 
     pub fn update_offsets(&mut self, storage: &mut S) {
         let offsets = self.offsets.as_mut();
-        let len = offsets.len();
-        if len == 0 {
+        if offsets.is_empty() {
             return;
         }
 
-        let pos = if self.direction.is_horizontal() {
-            self.rect.pos.0
+        let (pos, end) = if self.direction.is_horizontal() {
+            (self.rect.pos.0, self.rect.pos2().0)
         } else {
-            self.rect.pos.1
+            (self.rect.pos.1, self.rect.pos2().1)
         };
 
+        fn place<S: RowStorage>(
+            storage: &mut S,
+            offsets: &mut [i32],
+            (mut pos, end): (i32, i32),
+            first: usize,
+            iter: impl Clone + Iterator<Item = usize> + DoubleEndedIterator,
+            is_reversed: bool,
+        ) {
+            offsets[first] = pos;
+            let mut m1 = storage.rules()[first].margins_i32().1;
+            let mut w = storage.widths()[first];
+            for i in iter.clone() {
+                let margins = storage.rules()[i].margins_i32();
+                offsets[i] = pos + w + margins.0.max(m1);
+                pos = offsets[i];
+                w = storage.widths()[i];
+                m1 = margins.1;
+            }
+
+            let spare = end - pos - w;
+            let mut current_spare = spare;
+            let gaps = offsets.len() as i64 - 1;
+            if spare > 0 {
+                for i in iter.rev() {
+                    offsets[i] += current_spare;
+                    let remaining = if is_reversed { first - i } else { i - 1 } as i64;
+                    current_spare = (spare as i64 * remaining / gaps).cast();
+                }
+            }
+        }
+
         if self.direction.is_reversed() {
-            offsets[len - 1] = pos;
-            for i in (0..(len - 1)).rev() {
-                let i1 = i + 1;
-                let m1 = storage.rules()[i1].margins_i32().1;
-                let m0 = storage.rules()[i].margins_i32().0;
-                offsets[i] = offsets[i1] + storage.widths()[i1] + m1.max(m0);
-            }
+            let last = offsets.len() - 1;
+            place(storage, offsets, (pos, end), last, (0..last).rev(), true);
         } else {
-            offsets[0] = pos;
-            for i in 1..len {
-                let i1 = i - 1;
-                let m1 = storage.rules()[i1].margins_i32().1;
-                let m0 = storage.rules()[i].margins_i32().0;
-                offsets[i] = offsets[i1] + storage.widths()[i1] + m1.max(m0);
-            }
+            place(storage, offsets, (pos, end), 0, 1..offsets.len(), false);
         }
     }
 
