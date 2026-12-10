@@ -109,9 +109,20 @@ impl Methods {
                 rect: Rect,
                 text: &Forme,
                 byte: usize,
-                color: Option<::kas::text::Color>,
+                color: ::kas::text::Color,
             ) {
                 (#base).text_cursor(id, pos, rect, text, byte, color);
+            }
+
+            fn glyphs(
+                &mut self,
+                id: &Id,
+                rect: Rect,
+                class: ::kas::theme::TextClass,
+                text: &'static str,
+                col: ::kas::text::Color
+            ) {
+                (#base).glyphs(id, rect, class, text, col);
             }
 
             fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {

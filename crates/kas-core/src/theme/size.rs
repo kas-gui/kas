@@ -192,6 +192,25 @@ impl<'a> SizeCx<'a> {
         self.w.align_box(style, rect, align)
     }
 
+    /// Size rules for static `text`
+    ///
+    /// This is intended primarily for drawing a single font glyph as an icon.
+    /// Longer texts are supported but without run-breaking:
+    ///
+    /// -   There is no support line-wrapping or explicit line breaks
+    /// -   There is no support for bi-directional text
+    /// -   There is no support for font fallbacks: the first `char` is used for
+    ///     font lookup and all remaining glyphs must be present in this font
+    pub fn glyphs(
+        &self,
+        class: TextClass,
+        text: &'static str,
+        axis: impl Directional,
+    ) -> SizeRules {
+        let font = self.ev.config.font().get_font_selector(class);
+        self.w.glyphs(class, font, text, axis.is_vertical())
+    }
+
     /// Size rules for a mark
     #[inline]
     pub fn mark(&self, style: MarkStyle, axis: impl Directional) -> SizeRules {

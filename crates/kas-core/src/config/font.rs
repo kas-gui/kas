@@ -374,6 +374,10 @@ mod defaults {
                 families: GenericFamily::Monospace.into(),
                 ..FontClass::default()
             }),
+            (TextClass::FontIcon, FontClass {
+                size: FontSize::Relative(2.0),
+                ..FontClass::default()
+            }),
         ];
         list.into_iter().collect()
     }

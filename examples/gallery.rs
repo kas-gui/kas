@@ -189,6 +189,7 @@ fn widgets() -> Page<AppData> {
             ]
             .map_any(),
         ],
+        row!["FontIcon", row![FontIcon::new("🌍"), FontIcon::new("👋"), FontIcon::new("🌔")].map_any()],
         row![
             "CheckButton",
             CheckButton::new_msg("&Check me", |_, data: &Data| data.check, Item::Check)

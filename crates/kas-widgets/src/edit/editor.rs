@@ -1094,7 +1094,7 @@ impl Part {
                 rect,
                 &self.forme,
                 common.cursor.cursor.byte(),
-                Some(common.colors.cursor),
+                common.colors.cursor,
             );
         }
     }

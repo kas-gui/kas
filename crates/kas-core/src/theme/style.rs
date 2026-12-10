@@ -227,6 +227,9 @@ impl TextClass {
 
     /// Monospace font
     pub const Monospace: Self = TextClass::from_str("Monospac").unwrap();
+
+    /// Font icon
+    pub const FontIcon: Self = TextClass::from_str("FontIcon").unwrap();
 }
 
 #[cfg(feature = "serde")]

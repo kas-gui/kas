@@ -8,7 +8,11 @@
 //! This module is for usage by theme implementations; for examples see
 //! [`SimpleTheme`](super::SimpleTheme) and [`FlatTheme`](super::FlatTheme).
 
+use kas_text::RunForme;
+use kas_text::fonts::FontSelector;
 use linear_map::LinearMap;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f32;
 
 use super::{BarStyle, BoxStyle, FrameStyle, MarginStyle, MarkStyle, TextClass};
@@ -168,14 +172,16 @@ pub struct Window {
     pub dims: Scaled,
     /// Animation state
     pub anim: super::anim::AnimState,
+    /// Glyph formes
+    pub glyphs: RefCell<HashMap<(TextClass, &'static str), RunForme>>,
 }
 
 impl Window {
     pub fn new(dims: &Unscaled, config: &WindowConfig) -> Self {
-        Window {
-            dims: Scaled::new(dims, config),
-            anim: super::anim::AnimState::new(&config.theme()),
-        }
+        let dims = Scaled::new(dims, config);
+        let anim = super::anim::AnimState::new(&config.theme());
+        let glyphs = Default::default();
+        Window { dims, anim, glyphs }
     }
 
     /// Updates self based on new `config` data
@@ -183,12 +189,14 @@ impl Window {
     /// Returns whether a resize is needed based on changes to `config` data.
     /// Does not test whether `dims` have changed.
     pub fn update(&mut self, dims: &Unscaled, config: &WindowConfig) -> Option<ActionResize> {
-        let old_dims = self.dims.clone();
-        self.dims = Scaled::new(dims, config);
-        (old_dims.scale != self.dims.scale
+        let old_dims = std::mem::replace(&mut self.dims, Scaled::new(dims, config));
+        let scale_changed = old_dims.scale != self.dims.scale
             || old_dims.font_size != self.dims.font_size
-            || old_dims.class_size != self.dims.class_size)
-            .then_some(ActionResize)
+            || old_dims.class_size != self.dims.class_size;
+        if scale_changed {
+            self.glyphs.borrow_mut().clear();
+        }
+        scale_changed.then_some(ActionResize)
     }
 
     /// Get the scale factor
@@ -318,6 +326,25 @@ impl Window {
     pub fn align_box(&self, _: BoxStyle, rect: Rect, align: AlignPair) -> Rect {
         let ideal_size = Size::splat(self.dims.check_box);
         align.aligned_rect(ideal_size, rect)
+    }
+
+    /// Size rules for static `text`
+    pub fn glyphs(
+        &self,
+        class: TextClass,
+        font: FontSelector,
+        text: &'static str,
+        axis_is_vertical: bool,
+    ) -> SizeRules {
+        let mut glyphs = self.glyphs.borrow_mut();
+        let forme = glyphs.entry((class, text)).or_insert_with(|| {
+            let size = self.font_size(class);
+            RunForme::new(text, font, size)
+                .unwrap_or_else(|_| RunForme::new("□", font, size).unwrap())
+        });
+        let bb = forme.bounding_box();
+        let w = if axis_is_vertical { bb.1 } else { bb.0 }.cast_to(Ceil);
+        SizeRules::fixed(w).with_margin(self.dims.m_tiny)
     }
 
     /// Size rules for a mark

@@ -332,9 +332,16 @@ impl<'a> DrawCx<'a> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<text::Color>,
+        color: text::Color,
     ) {
         self.h.text_cursor(&self.id, pos, rect, text, byte, color);
+    }
+
+    /// Draw static `text`
+    ///
+    /// This text must have been sized using [`SizeCx::glyphs`] first!
+    pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: text::Color) {
+        self.h.glyphs(&self.id, rect, class, text, col);
     }
 
     /// Draw UI element: check box (without label)
@@ -529,7 +536,17 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: Option<text::Color>,
+        color: text::Color,
+    );
+
+    /// Draw static `text`
+    fn glyphs(
+        &mut self,
+        id: &Id,
+        rect: Rect,
+        class: TextClass,
+        text: &'static str,
+        col: text::Color,
     );
 
     /// Draw UI element: check box
