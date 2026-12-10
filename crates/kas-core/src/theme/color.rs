@@ -5,7 +5,7 @@
 
 //! Formatted text traits and types
 
-use crate::draw::color::{Rgba, Rgba8Srgb};
+use crate::draw::color::{ParseError, Rgba, Rgba8Srgb};
 use crate::theme::palette::{Enumeration, Linear as Palette};
 use std::num::NonZeroU32;
 
@@ -154,6 +154,49 @@ impl From<Rgba> for Color {
     #[inline]
     fn from(color: Rgba) -> Self {
         Self::from_rgba(color)
+    }
+}
+
+#[derive(Copy, Clone, Debug, thiserror::Error)]
+pub enum ColorParseError {
+    /// No `#` prefix
+    ///
+    /// NOTE: this exists to allow the possibility of supporting new exprs like
+    /// "Default" or "Error".
+    #[error("not recognised: no `#` prefix")]
+    Unknown,
+    /// Resolved a transparent color
+    #[error("transparent values are not supported")]
+    Transparent,
+    /// Invalid hex
+    #[error("invalid hex sequence")]
+    InvalidRgb(#[from] ParseError),
+}
+
+impl std::str::FromStr for Color {
+    type Err = ColorParseError;
+
+    #[inline]
+    fn from_str(s: &str) -> Result<Color, Self::Err> {
+        if s.starts_with("#") {
+            let srgb = Rgba8Srgb::from_str(s)?;
+            return if srgb.a() == 0 {
+                Err(ColorParseError::Transparent)
+            } else {
+                Ok(Color::from_rgba_srgb(srgb))
+            };
+        }
+
+        Ok(match s {
+            "default" => Color::default(),
+            "selection" => Color::SELECTION,
+            "white" => Color::WHITE,
+            "black" => Color::BLACK,
+            _ => match Enumeration::from_str(s) {
+                Ok(e) => Color::palette(e),
+                Err(()) => return Err(ColorParseError::Unknown),
+            },
+        })
     }
 }
 

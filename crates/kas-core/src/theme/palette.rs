@@ -165,6 +165,29 @@ impl Enumeration {
     }
 }
 
+impl std::str::FromStr for Enumeration {
+    type Err = ();
+
+    #[inline]
+    fn from_str(name: &str) -> Result<Enumeration, Self::Err> {
+        Ok(match name {
+            "background" => Self::Background,
+            "frame" => Self::Frame,
+            "field" => Self::Field,
+            "field-disabled" => Self::FieldDisabled,
+            "field-error" => Self::FieldError,
+            "accent" => Self::Accent,
+            "accent-soft" => Self::AccentSoft,
+            "nav-focus" => Self::NavFocus,
+            "text" => Self::Text,
+            "text-invert" => Self::TextInvert,
+            "text-disabled" => Self::TextDisabled,
+            "text-selection" => Self::TextSelection,
+            _ => return Err(()),
+        })
+    }
+}
+
 /// The standard set of theme colours
 ///
 /// See also [`Enumeration`].
