@@ -10,9 +10,11 @@
 
 pub mod adapt;
 mod decorations;
+mod font_icon;
 mod label;
 mod mark;
 
 #[doc(inline)] pub use decorations::*;
+pub use font_icon::FontIcon;
 pub use label::Label;
 pub use mark::{Mark, MarkButton};
