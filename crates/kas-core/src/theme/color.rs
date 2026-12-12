@@ -144,11 +144,11 @@ impl Color {
         }
     }
 
-    /// Resolve as frame/background color
+    /// Resolve as background color
     ///
-    /// This maps [`Self::DEFAULT`] to [`Palette::frame`].
-    pub fn as_frame(self, palette: &Palette) -> Rgba {
-        self.try_from_palette(palette).unwrap_or(palette.frame)
+    /// This maps [`Self::DEFAULT`] to [`Palette::background`].
+    pub fn as_background(self, palette: &Palette) -> Rgba {
+        self.try_from_palette(palette).unwrap_or(palette.background)
     }
 
     /// Resolve as a button background color

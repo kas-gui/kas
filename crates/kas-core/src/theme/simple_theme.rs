@@ -283,7 +283,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
-                let col = bg.as_frame(self.palette);
+                let col = bg.as_background(self.palette);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame | FrameStyle::Window => {
