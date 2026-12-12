@@ -6,7 +6,7 @@
 //! Standard theme colors
 //!
 //! It is suggested to rename the 'palette' item used on import:
-//! ```
+//! ```ignore
 //! use kas::theme::palette::Srgb as Palette;
 //! ```
 

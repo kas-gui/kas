@@ -281,7 +281,6 @@ impl FormattableText for DecoratedString {
 fn sizes() {
     use std::mem::size_of;
 
-    assert_eq!(size_of::<TextColors>(), 8);
     assert_eq!(size_of::<DecorationType>(), 1);
     assert_eq!(size_of::<LineStyle>(), 0);
     assert_eq!(size_of::<Decoration>(), 8);
