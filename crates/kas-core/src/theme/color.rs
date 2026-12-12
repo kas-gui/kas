@@ -163,7 +163,7 @@ impl Color {
                 palette.background
             }
         });
-        Palette::adjust_for_state(col, state)
+        palette.adjust_for_state(col, state)
     }
 }
 

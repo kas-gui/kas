@@ -524,7 +524,7 @@ where
         } else {
             self.palette.background
         };
-        let col = Palette::adjust_for_state(col, state);
+        let col = self.palette.adjust_for_state(col, state);
 
         if !self.palette.is_dark && !state.contains(InputState::DISABLED | InputState::DEPRESS) {
             let (mut a, mut b) = (self.w.dims.shadow_a, self.w.dims.shadow_b);

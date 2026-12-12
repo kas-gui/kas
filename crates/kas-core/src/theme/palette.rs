@@ -14,10 +14,6 @@ use crate::Id;
 use crate::draw::color::{Rgba, Rgba8Srgb};
 use crate::event::EventState;
 
-const MULT_DEPRESS: f32 = 0.75;
-const MULT_HIGHLIGHT: f32 = 1.25;
-const MIN_HIGHLIGHT: f32 = 0.2;
-
 bitflags::bitflags! {
     /// Input and highlighting state of a widget
     ///
@@ -214,6 +210,23 @@ pub struct Generic<C> {
     /// True if this is a dark theme
     pub is_dark: bool,
 
+    /// Adjustment (multiplier) for "depressed" state
+    ///
+    /// Buttons held down will have their (linear) color values multiplied by
+    /// this value. Suggested default: `mul_depress = 0.75`.
+    pub mul_depress: f32,
+    /// Adjustment (multiplier) for "highlighted" state
+    ///
+    /// Buttons under the mouse pointer will have their (linear) color values
+    /// mapped to `col * mul_highlight + add_highlight`.
+    /// Suggested default: `mul_highlight = 1.33`.
+    pub mul_highlight: f32,
+    /// Minimum value for "highlighted" state colors
+    ///
+    /// Buttons under the mouse pointer will have their (linear) color values
+    /// mapped to `col * mul_highlight + add_highlight`.
+    pub add_highlight: C,
+
     /// Background colour
     pub background: C,
     /// Colour for frames (usually close to background, not always used)
@@ -282,6 +295,9 @@ impl From<&Srgb> for Linear {
     fn from(palette: &Srgb) -> Self {
         Generic {
             is_dark: palette.is_dark,
+            mul_depress: palette.mul_depress,
+            mul_highlight: palette.mul_highlight,
+            add_highlight: palette.add_highlight.into(),
             background: palette.background.into(),
             frame: palette.frame.into(),
             accent: palette.accent.into(),
@@ -308,6 +324,9 @@ impl From<&Linear> for Srgb {
     fn from(palette: &Linear) -> Self {
         Generic {
             is_dark: palette.is_dark,
+            mul_depress: palette.mul_depress,
+            mul_highlight: palette.mul_highlight,
+            add_highlight: palette.add_highlight.into(),
             background: palette.background.into(),
             frame: palette.frame.into(),
             accent: palette.accent.into(),
@@ -334,6 +353,9 @@ impl Srgb {
     /// Default "light" scheme
     pub const LIGHT: Srgb = Generic {
         is_dark: false,
+        mul_depress: 0.75,
+        mul_highlight: 1.33,
+        add_highlight: Rgba8Srgb::parse("555555"),
         background: Rgba8Srgb::parse("EFF0F1"),
         frame: Rgba8Srgb::parse("BCBCBC"),
         accent: Rgba8Srgb::parse("8347f2"),
@@ -351,6 +373,9 @@ impl Srgb {
     /// Dark scheme
     pub const DARK: Srgb = Generic {
         is_dark: true,
+        mul_depress: 0.75,
+        mul_highlight: 1.33,
+        add_highlight: Rgba8Srgb::parse("555555"),
         background: Rgba8Srgb::parse("292C30"),
         frame: Rgba8Srgb::parse("AAAAAA"),
         accent: Rgba8Srgb::parse("F74C00"),
@@ -367,31 +392,26 @@ impl Srgb {
 
     /// Blue scheme
     pub const BLUE: Srgb = Generic {
-        is_dark: false,
         background: Rgba8Srgb::parse("EFFAFF"),
         frame: Rgba8Srgb::parse("DADADA"),
         accent: Rgba8Srgb::parse("3fafd7"),
         accent_soft: Rgba8Srgb::parse("7CDAFF"),
         nav_focus: Rgba8Srgb::parse("3B697A"),
-        field: Rgba8Srgb::parse("FFFFFF"),
-        field_disabled: Rgba8Srgb::parse("DCDCDC"),
-        field_error: Rgba8Srgb::parse("FFBCBC"),
-        text: Rgba8Srgb::parse("000000"),
-        text_invert: Rgba8Srgb::parse("FFFFFF"),
-        text_disabled: Rgba8Srgb::parse("AAAAAA"),
         text_selection: Rgba8Srgb::parse("6CC0E1"),
+        ..Self::LIGHT
     };
 }
 
 impl Linear {
     /// Adjust a colour depending on state
-    pub fn adjust_for_state(col: Rgba, state: InputState) -> Rgba {
+    pub fn adjust_for_state(&self, col: Rgba, state: InputState) -> Rgba {
         if state.disabled() {
             col.average()
         } else if state.depress() {
-            col.multiply(MULT_DEPRESS)
+            col.multiply(self.mul_depress)
         } else if state.under_mouse() || state.input_focus() {
-            col.multiply(MULT_HIGHLIGHT).max(MIN_HIGHLIGHT)
+            col.multiply(self.mul_highlight)
+                .saturating_add(self.add_highlight)
         } else {
             col
         }
@@ -418,25 +438,25 @@ impl Linear {
     /// Get accent colour, adjusted for state
     #[inline]
     pub fn accent_state(&self, state: InputState) -> Rgba {
-        Self::adjust_for_state(self.accent, state)
+        self.adjust_for_state(self.accent, state)
     }
 
     /// Get soft accent colour, adjusted for state
     #[inline]
     pub fn accent_soft_state(&self, state: InputState) -> Rgba {
-        Self::adjust_for_state(self.accent_soft, state)
+        self.adjust_for_state(self.accent_soft, state)
     }
 
     /// Get colour for a check box mark, depending on state
     #[inline]
     pub fn check_mark_state(&self, state: InputState) -> Rgba {
-        Self::adjust_for_state(self.accent, state)
+        self.adjust_for_state(self.accent, state)
     }
 
     /// Get background highlight colour of a menu entry, if any
     pub fn menu_entry(&self, state: InputState) -> Option<Rgba> {
         if state.depress() || state.nav_focus() {
-            Some(self.accent_soft.multiply(MULT_DEPRESS))
+            Some(self.accent_soft.multiply(self.mul_depress))
         } else if state.under_mouse() {
             Some(self.accent_soft)
         } else {
