@@ -115,7 +115,7 @@ mod Frame {
         ///
         /// Dependant on the [style](Self::with_style), this may not be used.
         ///
-        /// The default background is [`Color::Default`].
+        /// The default background is [`Color::DEFAULT`].
         #[inline]
         #[must_use]
         pub fn with_background(mut self, bg: Color) -> Self {

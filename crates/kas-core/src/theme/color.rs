@@ -148,8 +148,7 @@ impl Color {
     ///
     /// This maps [`Self::DEFAULT`] to [`Palette::frame`].
     pub fn as_frame(self, palette: &Palette) -> Rgba {
-        self.try_from_palette(palette)
-            .unwrap_or_else(|| palette.frame)
+        self.try_from_palette(palette).unwrap_or(palette.frame)
     }
 
     /// Resolve as a button background color
@@ -261,7 +260,7 @@ impl TextColors {
 
     /// Resolve text background color, if any
     ///
-    /// This maps [`Self::SELECTION`] to [`Palette::text_selection`].
+    /// This maps [`Color::SELECTION`] to [`Palette::text_selection`].
     pub fn as_background(self, palette: &Palette) -> Option<Rgba> {
         self.highlight.and_then(|col| {
             if col == Color::SELECTION {
