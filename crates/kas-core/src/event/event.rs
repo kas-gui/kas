@@ -388,7 +388,7 @@ impl<'a> Event<'a> {
             NavFocus { .. } | LostNavFocus => false,
             SelFocus(_) | LostSelFocus => false,
             KeyFocus | LostKeyFocus => false,
-            MouseOver(_) => false,
+            MouseOver(_) => true,
         }
     }
 }

@@ -65,6 +65,11 @@ mod GripPart {
     /// Optionally, the parent may call [`GripPart::handle_press_on_track`]
     /// when a [`Event::PressStart`] occurs on the track area (which identifies
     /// as being the parent widget).
+    ///
+    /// This widget returns [`Unused`] from [`Events::handle_mouse_over`],
+    /// allowing the parent widget to also handle mouse-over events. (Despite
+    /// the "Unused" name, the implementation does set a mouse [`CursorIcon`]
+    /// and request a redraw.)
     #[derive(Debug, Default)]
     #[widget]
     pub struct GripPart {
@@ -100,13 +105,14 @@ mod GripPart {
     }
 
     impl Events for GripPart {
-        const REDRAW_ON_MOUSE_OVER: bool = true;
-
         type Data = ();
 
-        #[inline]
-        fn mouse_over_icon(&self) -> Option<CursorIcon> {
-            Some(CursorIcon::Grab)
+        fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) -> IsUsed {
+            if state {
+                cx.set_mouse_over_icon(CursorIcon::Grab);
+            }
+            cx.redraw();
+            Unused
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {

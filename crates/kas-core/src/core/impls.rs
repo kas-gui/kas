@@ -5,9 +5,8 @@
 
 //! Widget method implementations
 
-use crate::event::{
-    ConfigCx, Event, EventCx, EventState, FocusSource, IsUsed, NavAdvance, Scroll, Unused,
-};
+use crate::event::IsUsed::{self, Unused, Used};
+use crate::event::{ConfigCx, Event, EventCx, EventState, FocusSource, NavAdvance, Scroll};
 use crate::{Events, Id, Tile, Widget};
 
 /// Generic implementation of [`Widget::_configure`]
@@ -66,16 +65,9 @@ pub fn _send<W: Events>(
             return is_used;
         }
 
-        // Side-effects of receiving events at the target widget.
-        // These actions do not affect is_used or event propagation.
-        match &event {
-            Event::MouseOver(state) => {
-                widget.handle_mouse_over(cx, *state);
-            }
-            Event::NavFocus(FocusSource::Key) => {
-                cx.set_scroll(Scroll::Rect(widget.rect()));
-            }
-            _ => (),
+        // Special side-effect: ensure NavFocus recipient is visible
+        if let Event::NavFocus(FocusSource::Key) = event {
+            cx.set_scroll(Scroll::Rect(widget.rect()));
         }
 
         do_handle_event = true;
@@ -118,7 +110,11 @@ pub fn _send<W: Events>(
     }
 
     if do_handle_event {
-        is_used = widget.handle_event(cx, data, event);
+        is_used = match event {
+            Event::None => Used,
+            Event::MouseOver(state) => widget.handle_mouse_over(cx, state),
+            event => widget.handle_event(cx, data, event),
+        };
     }
 
     if cx.has_msg() {

@@ -7,7 +7,7 @@
 
 use super::{Tile, Widget};
 use crate::ChildIndices;
-use crate::event::{ConfigCx, CursorIcon, Event, EventCx, IsUsed, Scroll, Unused};
+use crate::event::{ConfigCx, CursorIcon, Event, EventCx, IsUsed, Scroll, Unused, Used};
 use crate::{Id, geom::Coord};
 #[allow(unused)] use crate::{Layout, event::EventState};
 #[allow(unused)] use kas_macros as macros;
@@ -225,17 +225,21 @@ pub trait Events: Widget + Sized {
     /// (This is a low-level alternative
     /// to [`Self::REDRAW_ON_MOUSE_OVER`] and [`Self::mouse_over_icon`].)
     ///
-    /// # Implementation
+    /// # Details
     ///
     /// `state` is true when the mouse is over this widget.
+    ///
+    /// This method should return [`Used`] unless there is reason to believe
+    /// that a parent widget will need to handle the same mouse-over event.
     #[inline]
-    fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) {
+    fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) -> IsUsed {
         if Self::REDRAW_ON_MOUSE_OVER {
             cx.redraw();
         }
         if state && let Some(icon) = self.mouse_over_icon() {
             cx.set_mouse_over_icon(icon);
         }
+        Used
     }
 
     /// Notification that a child received navigation focus

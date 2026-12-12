@@ -363,7 +363,7 @@ mod ScrollBar {
             self.grip.try_probe(coord).unwrap_or_else(|| self.id())
         }
 
-        fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) {
+        fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) -> IsUsed {
             self.is_under_mouse = state;
             if state {
                 self.force_visible = self.invisible;
@@ -372,6 +372,7 @@ mod ScrollBar {
                 cx.request_timer(self.id(), TIMER_HIDE, delay);
             }
             cx.redraw();
+            Used
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
