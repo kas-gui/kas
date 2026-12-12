@@ -164,7 +164,7 @@ mod Container {
 
         /// Set the frame background color (inline)
         ///
-        /// The default background is [`Color::Default`].
+        /// The default background is [`Color::DEFAULT`].
         #[inline]
         #[must_use]
         pub fn with_background(mut self, bg: Color) -> Self {
