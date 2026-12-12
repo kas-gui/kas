@@ -6,7 +6,7 @@
 //! Formatted text traits and types
 
 use crate::draw::color::{ParseError, Rgba, Rgba8Srgb};
-use crate::theme::palette::{Enumeration, Linear as Palette};
+use crate::theme::palette::{Enumeration, IsDisabled, Linear as Palette};
 use std::num::NonZeroU32;
 
 /// Rgba or theme-provided color value
@@ -96,9 +96,8 @@ impl Color {
     ///
     /// This maps [`Self::DEFAULT`] to [`Palette::text`] or
     /// [`Palette::text_invert`] depending on the background, or
-    /// [`Palette::text_disabled`] if `is_disabled`.
-    #[inline]
-    pub fn as_text(self, palette: &Palette, is_disabled: bool) -> Rgba {
+    /// [`Palette::text_disabled`] if `state` is disabled.
+    pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
         let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
         if col.a() != 0 {
             col.into()
@@ -106,7 +105,7 @@ impl Color {
             && let Some(e) = Enumeration::try_from(col.b())
         {
             palette[e]
-        } else if is_disabled {
+        } else if state.is_disabled() {
             palette.text_disabled
         } else {
             palette.text
@@ -215,10 +214,10 @@ pub struct Colors {
 impl Colors {
     /// Resolve as (foreground) text color
     #[inline]
-    pub fn as_text(self, palette: &Palette, is_disabled: bool) -> Rgba {
+    pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
         if let Some(col) = self.foreground.as_rgba() {
             col
-        } else if is_disabled {
+        } else if state.is_disabled() {
             palette.text_disabled
         } else if let Some(bg) = self.background {
             palette.text_over(bg.as_field(palette))

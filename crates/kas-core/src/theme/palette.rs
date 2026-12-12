@@ -125,6 +125,23 @@ impl InputState {
     }
 }
 
+/// Access state: "is disabled"
+///
+/// This is implemented for `bool` and [`InputState`].
+pub trait IsDisabled {
+    fn is_disabled(&self) -> bool;
+}
+impl IsDisabled for InputState {
+    fn is_disabled(&self) -> bool {
+        self.disabled()
+    }
+}
+impl IsDisabled for bool {
+    fn is_disabled(&self) -> bool {
+        *self
+    }
+}
+
 /// An enumeration of theme color categories
 ///
 /// See also [`Generic`].
@@ -405,8 +422,8 @@ impl Linear {
     }
 
     /// Get the color of an input field background
-    pub fn field(&self, state: InputState) -> Rgba {
-        if state.disabled() {
+    pub fn field(&self, state: impl IsDisabled) -> Rgba {
+        if state.is_disabled() {
             self.field_disabled
         } else {
             self.field
