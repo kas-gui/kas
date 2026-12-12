@@ -19,7 +19,7 @@ use crate::geom::*;
 use crate::text::Forme;
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{InputState, Linear as Palette};
-use crate::theme::{self, FrameStyle, MarkStyle, Theme, ThemeDraw};
+use crate::theme::{Color, FrameStyle, MarkStyle, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
 
 // Used to ensure a rectangular background is inside a circular corner.
@@ -197,9 +197,9 @@ where
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
+    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Color) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.palette.field_from_bg(bg, state);
+        let col_bg = bg.as_field(self.palette, state);
         if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32 * BG_SHRINK_FACTOR);
             self.draw.rect(inner, col_bg);
@@ -327,12 +327,11 @@ where
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
-                let state = InputState::new_except_depress(self.ev, id);
-                let col = self.palette.frame_from_bg(bg, state, false);
+                let col = bg.as_frame(self.palette);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame => {
@@ -382,7 +381,7 @@ where
                 let outer = Quad::conv(rect);
                 let inner = outer.shrink(self.w.dims.button_frame as f32);
 
-                let col_bg = self.palette.frame_from_bg(bg, state, false);
+                let col_bg = bg.as_button(self.palette, state);
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 let shadow = match () {
@@ -396,12 +395,12 @@ where
                 self.button_frame(outer, inner, col_frame, col_bg, shadow);
             }
             FrameStyle::Tab => {
-                let state = InputState::new_all(self.ev, id);
+                let state = InputState::new_except_depress(self.ev, id);
                 let outer = Quad::conv(rect);
                 let w = self.w.dims.button_frame as f32;
                 let inner = Quad::from_coords(outer.a + w, outer.b - Vec2(w, 0.0));
 
-                let col_bg = self.palette.frame_from_bg(bg, state, false);
+                let col_bg = bg.as_button(self.palette, state);
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);

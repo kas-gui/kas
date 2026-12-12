@@ -8,7 +8,6 @@
 use winit::keyboard::Key;
 
 use crate::dir::Direction;
-use crate::draw::color::{ParseError, Rgb};
 use crate::draw::{Draw, DrawIface, DrawRounded, DrawShared, DrawSharedImpl, ImageId, PassType};
 use crate::event::EventState;
 #[allow(unused)] use crate::event::{Command, ConfigCx};
@@ -21,51 +20,6 @@ use crate::theme::{Color, FrameStyle, MarkStyle, SelectionStyle, SizeCx, TextCol
 use crate::{Id, Tile, autoimpl};
 #[allow(unused)] use crate::{Layout, theme::TextClass};
 use std::time::Instant;
-
-/// Optional background colour
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub enum Background {
-    /// Use theme/feature's default
-    #[default]
-    Default,
-    /// Error state
-    Error,
-    /// A given color
-    Rgb(Rgb),
-}
-
-impl From<Rgb> for Background {
-    #[inline]
-    fn from(color: Rgb) -> Self {
-        Background::Rgb(color)
-    }
-}
-
-#[derive(Copy, Clone, Debug, thiserror::Error)]
-pub enum BackgroundParseError {
-    /// No `#` prefix
-    ///
-    /// NOTE: this exists to allow the possibility of supporting new exprs like
-    /// "Default" or "Error".
-    #[error("Unknown: no `#` prefix")]
-    Unknown,
-    /// Invalid hex
-    #[error("invalid hex sequence")]
-    InvalidRgb(#[from] ParseError),
-}
-
-impl std::str::FromStr for Background {
-    type Err = BackgroundParseError;
-
-    #[inline]
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.starts_with("#") {
-            Rgb::from_str(s).map(|c| c.into()).map_err(|e| e.into())
-        } else {
-            Err(BackgroundParseError::Unknown)
-        }
-    }
-}
 
 /// Draw interface
 ///
@@ -255,7 +209,7 @@ impl<'a> DrawCx<'a> {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Background) {
+    pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Color) {
         self.h.frame(&self.id, rect, style, bg)
     }
 
@@ -478,7 +432,7 @@ pub trait ThemeDraw {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background);
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color);
 
     /// Draw a separator in the given `rect`
     fn separator(&mut self, rect: Rect);

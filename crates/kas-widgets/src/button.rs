@@ -8,7 +8,7 @@
 use super::AccessLabel;
 use kas::event::Key;
 use kas::prelude::*;
-use kas::theme::{Background, FrameStyle};
+use kas::theme::{Color, FrameStyle};
 use std::fmt::Debug;
 
 #[impl_self]
@@ -30,7 +30,7 @@ mod Button {
     pub struct Button<W: Widget> {
         core: widget_core!(),
         key: Option<Key>,
-        bg: Background,
+        bg: Color,
         frame_style: FrameStyle,
         #[widget]
         pub inner: W,
@@ -45,7 +45,7 @@ mod Button {
                 core: Default::default(),
                 key: Default::default(),
                 frame_style: FrameStyle::Button,
-                bg: Background::Default,
+                bg: Color::DEFAULT,
                 inner,
                 on_press: None,
             }
@@ -89,11 +89,9 @@ mod Button {
         }
 
         /// Set the frame background color (inline)
-        ///
-        /// The default background is [`Background::Default`].
         #[inline]
         #[must_use]
-        pub fn with_background(mut self, bg: Background) -> Self {
+        pub fn with_background(mut self, bg: Color) -> Self {
             self.bg = bg;
             self
         }

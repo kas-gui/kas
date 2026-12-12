@@ -19,7 +19,7 @@ use kas::geom::*;
 use kas::text::Forme;
 use kas::theme::dimensions as dim;
 use kas::theme::palette::{InputState, Linear as Palette};
-use kas::theme::{Background, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
+use kas::theme::{Color, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
 use kas::{ActionResize, Id};
 
 /// A theme using simple shading to give apparent depth to elements
@@ -230,7 +230,7 @@ where
         f(&mut handle);
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
         match style {
             FrameStyle::Frame => {
                 let outer = Quad::conv(rect);
@@ -257,7 +257,7 @@ where
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
                 let inner = outer.shrink(frame);
-                let col_bg = self.palette.frame_from_bg(bg, state, true);
+                let col_bg = bg.as_button(self.palette, state);
 
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
@@ -270,7 +270,7 @@ where
             }
             FrameStyle::EditBox => {
                 let state = InputState::new_except_depress(self.ev, id);
-                let bg_col = self.palette.field_from_bg(bg, state);
+                let bg_col = bg.as_field(self.palette, state);
                 self.draw_edit_box(rect, bg_col, state.nav_focus());
             }
             FrameStyle::Window => {

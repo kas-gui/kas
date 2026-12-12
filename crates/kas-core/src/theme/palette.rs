@@ -13,7 +13,6 @@
 use crate::Id;
 use crate::draw::color::{Rgba, Rgba8Srgb};
 use crate::event::EventState;
-use crate::theme::Background;
 
 const MULT_DEPRESS: f32 = 0.75;
 const MULT_HIGHLIGHT: f32 = 1.25;
@@ -395,29 +394,6 @@ impl Linear {
             col.multiply(MULT_HIGHLIGHT).max(MIN_HIGHLIGHT)
         } else {
             col
-        }
-    }
-
-    /// Get the color of a "frame" feature (e.g. button surface) from a [`Background`]
-    pub fn frame_from_bg(&self, bg: Background, state: InputState, force_accent: bool) -> Rgba {
-        let col = match bg {
-            Background::Default if force_accent || state.depress() || state.nav_focus() => {
-                self.accent_soft
-            }
-            Background::Default => self.background,
-            Background::Error => self.field_error,
-            Background::Rgb(rgb) => rgb.into(),
-        };
-        Self::adjust_for_state(col, state)
-    }
-
-    /// Get the color of an input field background from a [`Background`]
-    pub fn field_from_bg(&self, bg: Background, state: InputState) -> Rgba {
-        match bg {
-            _ if state.disabled() => self.field_disabled,
-            Background::Default => self.field,
-            Background::Error => self.field_error,
-            Background::Rgb(rgb) => rgb.into(),
         }
     }
 

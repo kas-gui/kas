@@ -26,8 +26,8 @@ mod theme_dst;
 mod traits;
 
 pub use color::*;
+pub use draw::DrawCx;
 pub use draw::ThemeDraw;
-pub use draw::{Background, DrawCx};
 pub use flat_theme::FlatTheme;
 pub use multi::MultiTheme;
 pub use simple_theme::SimpleTheme;

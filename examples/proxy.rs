@@ -12,15 +12,14 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use kas::draw::color::Rgb;
 use kas::prelude::*;
 use kas::widgets::Label;
 
 #[derive(Debug)]
-struct SetColor(Rgb);
+struct SetColor(Color);
 
 struct AppData {
-    color: Option<Rgb>,
+    color: Option<Color>,
 }
 
 impl kas::runner::AppData for AppData {
@@ -48,7 +47,7 @@ fn main() -> kas::runner::Result<()> {
         .contain_in_square(100.0)
         .on_update(|cx, container, data| {
             if let Some(c) = data.color {
-                container.set_background(cx, c.into());
+                container.set_background(cx, c);
             }
         });
 
@@ -69,9 +68,10 @@ fn generate_colors(mut proxy: kas::runner::Proxy) {
         // convert from HSV, using S=V=1 (see Wikipedia):
         let f = |n| {
             let k: f32 = (n + hue * 6.0) % 6.0;
-            1.0 - k.min(4.0 - k).clamp(0.0, 1.0)
+            let f = 1.0 - k.min(4.0 - k).clamp(0.0, 1.0);
+            (f * 255.0).cast_to(kas::cast::Nearest)
         };
-        let c = Rgb::rgb(f(5.0), f(3.0), f(1.0));
+        let c = Color::rgb(f(5.0), f(3.0), f(1.0));
 
         if proxy.push(SetColor(c)).is_err() {
             // Sending failed; we should quit

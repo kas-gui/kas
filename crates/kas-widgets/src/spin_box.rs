@@ -12,7 +12,7 @@ use crate::{
 use kas::messages::{DecrementStep, IncrementStep, ReplaceSelectedText, SetValueF64, SetValueText};
 use kas::prelude::*;
 use kas::text::Text;
-use kas::theme::{Background, FrameStyle, MarkStyle, TextClass};
+use kas::theme::{Color, FrameStyle, MarkStyle, TextClass};
 use std::ops::RangeInclusive;
 
 /// Requirements on type used by [`SpinBox`]
@@ -341,9 +341,9 @@ mod SpinBox {
             let mut draw_edit = draw.re();
             draw_edit.set_id(self.edit.id());
             let bg = if self.edit.has_error() {
-                Background::Error
+                Color::ERROR
             } else {
-                Background::Default
+                Color::DEFAULT
             };
             draw_edit.frame(self.rect(), FrameStyle::EditBox, bg);
 

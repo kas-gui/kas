@@ -31,7 +31,7 @@ use kas::layout::{AlignHints, AxisInfo, SizeRules};
 use kas::prelude::*;
 use kas::text::fonts::{self, FontSelector};
 use kas::text::{self, CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status};
-use kas::theme::{Background, DrawCx, SizeCx, TextClass};
+use kas::theme::{Color, DrawCx, SizeCx, TextClass};
 use kas::util::UndoStack;
 use kas::{Layout, autoimpl};
 use std::borrow::Cow;
@@ -256,14 +256,10 @@ impl Common {
         self.palette = palette;
     }
 
-    /// Get the theme-defined background color
+    /// Get the highlighter's text background color
     #[inline]
-    pub fn background_color(&self) -> Background {
-        if let Some(c) = self.palette.background.as_rgba() {
-            Background::Rgb(c.as_rgb())
-        } else {
-            Background::Default
-        }
+    pub fn background_color(&self) -> Color {
+        self.palette.background
     }
 
     /// Access the cursor index / selection range
@@ -565,9 +561,9 @@ impl<H: Highlighter> Component<H> {
     /// Get the background color
     ///
     /// Uses the UI theme's error color if applicable.
-    pub fn background_color(&self) -> Background {
+    pub fn background_color(&self) -> Color {
         if self.0.error_state.is_some() {
-            Background::Error
+            Color::ERROR
         } else {
             self.0.common.background_color()
         }

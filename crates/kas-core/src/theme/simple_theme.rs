@@ -132,9 +132,9 @@ impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Background) {
+    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.palette.field_from_bg(bg, state);
+        let col_bg = bg.as_field(self.palette, state);
         if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32);
             self.draw.rect(inner, col_bg);
@@ -279,12 +279,11 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
-                let state = InputState::new_except_depress(self.ev, id);
-                let col = self.palette.frame_from_bg(bg, state, false);
+                let col = bg.as_frame(self.palette);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame | FrameStyle::Window => {
@@ -320,7 +319,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 }
                 let outer = Quad::conv(rect);
 
-                let col_bg = self.palette.frame_from_bg(bg, state, false);
+                let col_bg = bg.as_button(self.palette, state);
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.button_frame(outer, col_frame, col_bg, state);
             }

@@ -6,7 +6,7 @@
 //! Formatted text traits and types
 
 use crate::draw::color::{ParseError, Rgba, Rgba8Srgb};
-use crate::theme::palette::{Enumeration, IsDisabled, Linear as Palette};
+use crate::theme::palette::{Enumeration, InputState, IsDisabled, Linear as Palette};
 use std::num::NonZeroU32;
 
 /// Rgba or theme-provided color value
@@ -34,6 +34,13 @@ impl Color {
     /// In other uses it is equalivalent to [`Self::DEFAULT`].
     pub const SELECTION: Self =
         Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
+
+    /// Use the theme-defined field error color
+    ///
+    /// As a field background color this maps to [`Palette::field_error`].
+    /// In other uses it is equalivalent to [`Self::DEFAULT`].
+    pub const ERROR: Self =
+        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 2, 0, 0).0)).unwrap());
 
     /// Opaque white
     pub const WHITE: Self = Self::grey(255);
@@ -124,13 +131,39 @@ impl Color {
     ///
     /// This maps [`Self::DEFAULT`] to [`Palette::field`].
     pub fn as_field(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
-        self.try_from_palette(palette).unwrap_or_else(|| {
-            if state.is_disabled() {
-                palette.field_disabled
+        if self == Color::ERROR {
+            palette.field_error
+        } else {
+            self.try_from_palette(palette).unwrap_or_else(|| {
+                if state.is_disabled() {
+                    palette.field_disabled
+                } else {
+                    palette.field
+                }
+            })
+        }
+    }
+
+    /// Resolve as frame/background color
+    ///
+    /// This maps [`Self::DEFAULT`] to [`Palette::frame`].
+    pub fn as_frame(self, palette: &Palette) -> Rgba {
+        self.try_from_palette(palette)
+            .unwrap_or_else(|| palette.frame)
+    }
+
+    /// Resolve as a button background color
+    ///
+    /// This maps [`Self::DEFAULT`] to [`Palette::background`].
+    pub fn as_button(self, palette: &Palette, state: InputState) -> Rgba {
+        let col = self.try_from_palette(palette).unwrap_or_else(|| {
+            if state.nav_focus() {
+                palette.accent_soft
             } else {
-                palette.field
+                palette.background
             }
-        })
+        });
+        Palette::adjust_for_state(col, state)
     }
 }
 
