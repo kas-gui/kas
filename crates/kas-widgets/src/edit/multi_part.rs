@@ -506,7 +506,7 @@ mod Inner {
             let mut opt_reset = self.common.configure(&cx.size_cx(), self.core.id());
 
             if let Some(_) = self.highlighter.configure(cx) {
-                self.common.set_colors(self.highlighter.scheme_colors());
+                self.common.set_palette(self.highlighter.palette());
                 opt_reset = Some(ActionResetStatus);
             }
 

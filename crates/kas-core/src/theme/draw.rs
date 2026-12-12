@@ -8,7 +8,6 @@
 use winit::keyboard::Key;
 
 use crate::dir::Direction;
-use crate::draw::color::{ParseError, Rgb};
 use crate::draw::{Draw, DrawIface, DrawRounded, DrawShared, DrawSharedImpl, ImageId, PassType};
 use crate::event::EventState;
 #[allow(unused)] use crate::event::{Command, ConfigCx};
@@ -16,55 +15,11 @@ use crate::geom::{Coord, Offset, Rect};
 #[allow(unused)] use crate::text::FormattableText;
 use crate::text::{self, Forme};
 use crate::theme::dimensions::Window;
-use crate::theme::{ColorsLinear, FrameStyle, MarkStyle, SelectionStyle, SizeCx};
+use crate::theme::palette::Linear as Palette;
+use crate::theme::{Color, FrameStyle, MarkStyle, SelectionStyle, SizeCx, TextColors};
 use crate::{Id, Tile, autoimpl};
 #[allow(unused)] use crate::{Layout, theme::TextClass};
 use std::time::Instant;
-
-/// Optional background colour
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub enum Background {
-    /// Use theme/feature's default
-    #[default]
-    Default,
-    /// Error state
-    Error,
-    /// A given color
-    Rgb(Rgb),
-}
-
-impl From<Rgb> for Background {
-    #[inline]
-    fn from(color: Rgb) -> Self {
-        Background::Rgb(color)
-    }
-}
-
-#[derive(Copy, Clone, Debug, thiserror::Error)]
-pub enum BackgroundParseError {
-    /// No `#` prefix
-    ///
-    /// NOTE: this exists to allow the possibility of supporting new exprs like
-    /// "Default" or "Error".
-    #[error("Unknown: no `#` prefix")]
-    Unknown,
-    /// Invalid hex
-    #[error("invalid hex sequence")]
-    InvalidRgb(#[from] ParseError),
-}
-
-impl std::str::FromStr for Background {
-    type Err = BackgroundParseError;
-
-    #[inline]
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.starts_with("#") {
-            Rgb::from_str(s).map(|c| c.into()).map_err(|e| e.into())
-        } else {
-            Err(BackgroundParseError::Unknown)
-        }
-    }
-}
 
 /// Draw interface
 ///
@@ -127,9 +82,9 @@ impl<'a> DrawCx<'a> {
         SizeCx::new(es, w)
     }
 
-    /// Access theme colors
-    pub fn colors(&self) -> &ColorsLinear {
-        self.h.colors()
+    /// Access the theme's color palette
+    pub fn palette(&self) -> &Palette {
+        self.h.palette()
     }
 
     /// Access a [`DrawShared`]
@@ -254,7 +209,7 @@ impl<'a> DrawCx<'a> {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Background) {
+    pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Color) {
         self.h.frame(&self.id, rect, style, bg)
     }
 
@@ -279,14 +234,14 @@ impl<'a> DrawCx<'a> {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`text::Colors`] if no such `i` exists.
+    /// default value of [`TextColors`] if no such `i` exists.
     ///
     /// This method does not draw decorations; see also [`Self::decorate_text`].
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
     #[inline]
-    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, text::Colors)]) {
+    pub fn text(&mut self, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, TextColors)]) {
         if cfg!(debug_assertions) {
             let mut i = 0;
             for (start, _) in tokens {
@@ -326,21 +281,14 @@ impl<'a> DrawCx<'a> {
     /// Draw an edit marker at the given `byte` index on this `text`
     ///
     /// The text cursor is draw from `rect.pos` and clipped to `rect`.
-    pub fn text_cursor(
-        &mut self,
-        pos: Coord,
-        rect: Rect,
-        text: &Forme,
-        byte: usize,
-        color: text::Color,
-    ) {
+    pub fn text_cursor(&mut self, pos: Coord, rect: Rect, text: &Forme, byte: usize, color: Color) {
         self.h.text_cursor(&self.id, pos, rect, text, byte, color);
     }
 
     /// Draw static `text`
     ///
     /// This text must have been sized using [`SizeCx::glyphs`] first!
-    pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: text::Color) {
+    pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: Color) {
         self.h.glyphs(&self.id, rect, class, text, col);
     }
 
@@ -455,8 +403,8 @@ pub trait ThemeDraw {
     /// Access components: theme per-window data, [`Draw`], [`EventState`]
     fn components(&mut self) -> (&Window, &mut dyn Draw, &mut EventState);
 
-    /// Access theme colors
-    fn colors(&self) -> &ColorsLinear;
+    /// Access the theme's color palette
+    fn palette(&self) -> &Palette;
 
     /// Access draw device over [`DrawRounded`] (if available)
     ///
@@ -484,7 +432,7 @@ pub trait ThemeDraw {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background);
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color);
 
     /// Draw a separator in the given `rect`
     fn separator(&mut self, rect: Rect);
@@ -499,18 +447,11 @@ pub trait ThemeDraw {
     /// sequence such that `effects[i].0` values are strictly increasing.
     /// A glyph for index `j` in the source text will use effect `tokens[i].1`
     /// where `i` is the largest value such that `tokens[i].0 <= j`, or the
-    /// default value of [`text::Colors`] if no such `i` exists.
+    /// default value of [`TextColors`] if no such `i` exists.
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
-    fn text(
-        &mut self,
-        id: &Id,
-        pos: Coord,
-        rect: Rect,
-        text: &Forme,
-        tokens: &[(u32, text::Colors)],
-    );
+    fn text(&mut self, id: &Id, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, TextColors)]);
 
     /// Draw text decorations (e.g. underlines)
     ///
@@ -536,18 +477,11 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: text::Color,
+        color: Color,
     );
 
     /// Draw static `text`
-    fn glyphs(
-        &mut self,
-        id: &Id,
-        rect: Rect,
-        class: TextClass,
-        text: &'static str,
-        col: text::Color,
-    );
+    fn glyphs(&mut self, id: &Id, rect: Rect, class: TextClass, text: &'static str, col: Color);
 
     /// Draw UI element: check box
     ///

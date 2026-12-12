@@ -107,35 +107,26 @@ impl Rgba {
         self.as_rgb().desaturate(x).with_alpha(self.a)
     }
 
-    /// Clamp each colour component to no more than `v`
+    /// Take the minimum color components of `self` and `rhs`
     #[must_use = "method does not modify self but returns a new value"]
-    pub fn min(self, v: f32) -> Self {
-        debug_assert!(v >= 0.0);
+    pub fn min(self, rhs: Rgb) -> Self {
         Self {
-            r: self.r.min(v),
-            g: self.g.min(v),
-            b: self.b.min(v),
+            r: self.r.min(rhs.r),
+            g: self.g.min(rhs.g),
+            b: self.b.min(rhs.b),
             a: self.a,
         }
     }
 
-    /// Clamp each colour component to at least `v`
+    /// Take the maximum color components of `self` and `rhs`
     #[must_use = "method does not modify self but returns a new value"]
-    pub fn max(self, v: f32) -> Self {
-        debug_assert!(v <= 1.0);
+    pub fn max(self, rhs: Rgb) -> Self {
         Self {
-            r: self.r.max(v),
-            g: self.g.max(v),
-            b: self.b.max(v),
+            r: self.r.max(rhs.r),
+            g: self.g.max(rhs.g),
+            b: self.b.max(rhs.b),
             a: self.a,
         }
-    }
-
-    /// Clamp each colour component to `u..=v`
-    #[must_use = "method does not modify self but returns a new value"]
-    pub fn clamp(self, u: f32, v: f32) -> Self {
-        debug_assert!(u <= v);
-        self.min(v).max(u)
     }
 
     /// Clamp each component to `0..=1`
@@ -144,6 +135,17 @@ impl Rgba {
         self.as_rgb()
             .clamp(0.0, 1.0)
             .with_alpha(self.a.clamp(0.0, 1.0))
+    }
+
+    /// Saturating addition of components
+    #[must_use = "method does not modify self but returns a new value"]
+    pub fn saturating_add(self, rhs: Self) -> Self {
+        Self {
+            r: (self.r + rhs.r).min(1.0),
+            g: (self.g + rhs.g).min(1.0),
+            b: (self.b + rhs.b).min(1.0),
+            a: (self.a + rhs.a).min(1.0),
+        }
     }
 }
 

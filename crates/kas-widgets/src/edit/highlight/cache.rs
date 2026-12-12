@@ -7,9 +7,9 @@
 
 use super::*;
 use kas::cast::Cast;
-use kas::text::LineRanges;
 use kas::text::fonts::{FontSelector, FontStyle, FontWeight, Size};
-use kas::text::{Colors, Decoration, FontToken};
+use kas::text::{Decoration, FontToken, LineRanges};
+use kas::theme::TextColors;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Fmt {
@@ -22,7 +22,7 @@ struct Fmt {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Cache {
     fonts: Vec<Fmt>,
-    colors: Vec<(u32, Colors)>,
+    colors: Vec<(u32, TextColors)>,
     decorations: Vec<(u32, Decoration)>,
 }
 
@@ -119,7 +119,7 @@ impl Cache {
 
     /// The default implementation returns `&[]`.
     #[inline]
-    pub fn color_tokens(&self) -> &[(u32, Colors)] {
+    pub fn color_tokens(&self) -> &[(u32, TextColors)] {
         &self.colors
     }
 

@@ -16,8 +16,9 @@ pub use syntect::{
 };
 
 use kas::event::ConfigCx;
+use kas::text::Decoration;
 use kas::text::fonts::{FontStyle, FontWeight};
-use kas::text::{Color, Colors, Decoration};
+use kas::theme::{Color, TextColors};
 
 /// Action: highlighting must be restarted
 #[must_use]
@@ -25,10 +26,10 @@ use kas::text::{Color, Colors, Decoration};
 pub struct ActionRestart;
 
 impl_scope! {
-    /// Colors provided by the highlighter's color scheme
+    /// Color palette for the highlighter
     #[impl_default]
     #[derive(Debug)]
-    pub struct SchemeColors {
+    pub struct Palette {
         /// The default text color
         pub foreground: Color,
         /// The default background color
@@ -59,8 +60,8 @@ pub struct Token {
     /// Text (foreground) and background color
     ///
     /// The background color should be `None` unless highlighting is desired.
-    /// Specify the default background color using [`SchemeColors::background`].
-    pub colors: Colors,
+    /// Specify the default background color using [`Palette::background`].
+    pub colors: TextColors,
     /// Text weight (bold/medium/light)
     pub weight: FontWeight,
     /// Text style (normal/italic/oblique)
@@ -88,7 +89,7 @@ pub trait Highlighter {
     /// Get scheme colors
     ///
     /// This method allows usage of the highlighter's colors by the editor.
-    fn scheme_colors(&self) -> SchemeColors;
+    fn palette(&self) -> Palette;
 
     /// Construct a new highlighting state
     fn new_state(&self) -> Self::State;
@@ -133,8 +134,8 @@ impl Highlighter for Plain {
     }
 
     #[inline]
-    fn scheme_colors(&self) -> SchemeColors {
-        SchemeColors::default()
+    fn palette(&self) -> Palette {
+        Palette::default()
     }
 
     #[inline]

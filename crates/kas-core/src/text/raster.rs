@@ -14,8 +14,8 @@
 //! for usage by graphics backends like `kas-wgpu` and `kas-soft`.
 
 use crate::config::SubpixelMode;
-use crate::text::{Color, Colors, Decoration, DecorationType, LineStyle};
-use crate::theme::ColorsLinear;
+use crate::text::{Decoration, DecorationType, LineStyle};
+use crate::theme::{Color, TextColors, palette::Linear as Palette};
 use kas::cast::{Trunc, traits::*};
 use kas::config::RasterConfig;
 use kas::draw::alloc::{AllocError, Allocation};
@@ -591,8 +591,9 @@ impl State {
         pos: Vec2,
         bb: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
-        tokens: &[(u32, Colors)],
+        palette: &Palette,
+        tokens: &[(u32, TextColors)],
+        is_disabled: bool,
         mut draw_quad: impl FnMut(Quad, Rgba),
     ) {
         // Optimisation: use cheaper Forme::runs method
@@ -602,7 +603,7 @@ impl State {
                 .map(|e| e.1 == Default::default())
                 .unwrap_or(true)
         {
-            let col = Color::default().resolve_foreground(theme);
+            let col = Color::default().as_text(palette, is_disabled);
             self.text_with_color(allocator, queue, pass, pos, bb, text, col);
             return;
         }
@@ -610,7 +611,7 @@ impl State {
         for run in text.runs(pos.into(), tokens) {
             let face = run.face_id();
             let size = run.size();
-            let for_glyph = |glyph: Glyph, token: Colors| {
+            let for_glyph = |glyph: Glyph, token: TextColors| {
                 let desc = SpriteDescriptor::new(&self.config, face, glyph, size);
                 let sprite = match self.glyphs.get(&desc) {
                     Some(sprite) => sprite,
@@ -623,12 +624,12 @@ impl State {
                     }
                 };
 
-                let col = token.resolve_foreground(theme);
+                let col = token.as_text(palette, is_disabled);
                 queue.push_sprite(pass, glyph.position.into(), bb, col, sprite);
             };
 
-            let for_range = |p: kas_text::Vec2, x2, colors: Colors| {
-                let Some(col) = colors.background.map(|col| col.resolve_background(theme)) else {
+            let for_range = |p: kas_text::Vec2, x2, colors: TextColors| {
+                let Some(col) = colors.as_background(palette) else {
                     return;
                 };
 
@@ -651,8 +652,9 @@ impl State {
         pos: Vec2,
         bb: Quad,
         text: &Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         tokens: &[(u32, Decoration)],
+        is_disabled: bool,
         mut draw_quad: impl FnMut(Quad, Rgba),
     ) {
         // Optimisation: do nothing
@@ -682,7 +684,7 @@ impl State {
                 };
 
                 // Known limitation: this cannot depend on the background color.
-                let col = token.color.resolve_foreground(theme);
+                let col = token.color.as_text(palette, is_disabled);
 
                 match token.style {
                     LineStyle::Solid => draw_quad(quad, col),

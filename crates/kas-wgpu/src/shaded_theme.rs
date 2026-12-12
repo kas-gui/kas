@@ -18,9 +18,8 @@ use kas::event::EventState;
 use kas::geom::*;
 use kas::text::Forme;
 use kas::theme::dimensions as dim;
-use kas::theme::{Background, ThemeDraw};
-use kas::theme::{ColorsLinear, FlatTheme, InputState, SimpleTheme, Theme};
-use kas::theme::{FrameStyle, MarkStyle};
+use kas::theme::palette::{InputState, Linear as Palette};
+use kas::theme::{Color, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
 use kas::{ActionResize, Id};
 
 /// A theme using simple shading to give apparent depth to elements
@@ -68,7 +67,7 @@ pub struct DrawHandle<'a, DS: DrawSharedImpl> {
     draw: DrawIface<'a, DS>,
     ev: &'a mut EventState,
     w: &'a mut dim::Window,
-    cols: &'a ColorsLinear,
+    palette: &'a Palette,
 }
 
 impl<DS: DrawSharedImpl> Theme<DS> for ShadedTheme
@@ -82,7 +81,7 @@ where
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.cols = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_palette().into();
         dim::Window::new(&dimensions(), config)
     }
 
@@ -91,7 +90,7 @@ where
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.base.cols = config.theme().get_active_scheme().into();
+        self.base.palette = config.theme().get_active_palette().into();
         w.update(&dimensions(), config)
     }
 
@@ -107,7 +106,7 @@ where
             draw,
             ev,
             w,
-            cols: &self.base.cols,
+            palette: &self.base.palette,
         }
     }
 
@@ -115,9 +114,14 @@ where
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
         w: &'a mut dim::Window,
-        cols: &'a ColorsLinear,
+        palette: &'a Palette,
     ) -> Self::Draw<'a> {
-        DrawHandle { draw, ev, w, cols }
+        DrawHandle {
+            draw,
+            ev,
+            w,
+            palette,
+        }
     }
 
     fn clear_color(&self) -> Rgba {
@@ -135,7 +139,7 @@ where
         'a: 'c,
         'b: 'c,
     {
-        FlatTheme::draw_upcast(self.draw.re(), self.ev, self.w, self.cols)
+        FlatTheme::draw_upcast(self.draw.re(), self.ev, self.w, self.palette)
     }
 
     /// Draw an edit box with optional navigation highlight.
@@ -150,8 +154,8 @@ where
             }
         }
 
-        let outer_col = self.cols.background;
-        let inner_col = if nav_focus { self.cols.accent_soft } else { outer_col };
+        let outer_col = self.palette.background;
+        let inner_col = if nav_focus { self.palette.accent_soft } else { outer_col };
         self.draw
             .shaded_square_frame(outer, inner, NORMS_SUNK, outer_col, inner_col);
 
@@ -164,11 +168,11 @@ where
         let outer = Quad::conv(rect);
         let thickness = outer.size().min_comp() / 2.0;
         let inner = outer.shrink(thickness);
-        let col = self.cols.accent_soft_state(state);
+        let col = self.palette.accent_soft_state(state);
         self.draw
             .shaded_round_frame(outer, inner, NORMS_RAISED, col);
 
-        if let Some(col) = self.cols.nav_region(state) {
+        if let Some(col) = self.palette.nav_region(state) {
             let outer = outer.shrink(thickness / 4.0);
             self.draw.rounded_frame(outer, inner, 0.6, col);
         }
@@ -184,8 +188,8 @@ where
         (self.w, &mut self.draw, self.ev)
     }
 
-    fn colors(&self) -> &ColorsLinear {
-        self.cols
+    fn palette(&self) -> &Palette {
+        self.palette
     }
 
     fn draw_rounded(&mut self) -> Option<&mut dyn DrawRounded> {
@@ -221,26 +225,26 @@ where
             draw,
             ev: self.ev,
             w: self.w,
-            cols: self.cols,
+            palette: self.palette,
         };
         f(&mut handle);
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
         match style {
             FrameStyle::Frame => {
                 let outer = Quad::conv(rect);
                 let inner = outer.shrink(self.w.dims.frame as f32);
-                let col = self.cols.background;
+                let col = self.palette.background;
                 self.draw.shaded_round_frame(outer, inner, NORMS_FRAME, col);
             }
             FrameStyle::Popup => {
                 let outer = Quad::conv(rect);
-                self.draw.rect(outer, self.cols.background);
+                self.draw.rect(outer, self.palette.background);
             }
             FrameStyle::MenuEntry => {
                 let state = InputState::new_all(self.ev, id);
-                if let Some(col) = self.cols.menu_entry(state) {
+                if let Some(col) = self.palette.menu_entry(state) {
                     let outer = Quad::conv(rect);
                     self.draw.rect(outer, col);
                 }
@@ -253,26 +257,26 @@ where
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
                 let inner = outer.shrink(frame);
-                let col_bg = self.cols.from_bg(bg, state, true);
+                let col_bg = bg.as_button(self.palette, state);
 
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
                 self.draw.rect(inner, col_bg);
 
-                if let Some(col) = self.cols.nav_region(state) {
+                if let Some(col) = self.palette.nav_region(state) {
                     let outer = outer.shrink(self.w.dims.m_inner as f32);
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
             }
             FrameStyle::EditBox => {
                 let state = InputState::new_except_depress(self.ev, id);
-                let bg_col = self.cols.from_edit_bg(bg, state);
+                let bg_col = bg.as_field(self.palette, state);
                 self.draw_edit_box(rect, bg_col, state.nav_focus());
             }
             FrameStyle::Window => {
                 let outer = Quad::conv(rect);
                 let inner = outer.shrink(self.w.dims.frame_window as f32);
-                let col = self.cols.background;
+                let col = self.palette.background;
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col);
                 self.draw.rect(inner, col);
@@ -284,13 +288,13 @@ where
     fn separator(&mut self, rect: Rect) {
         let outer = Quad::conv(rect);
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        let col = self.cols.background;
+        let col = self.palette.background;
         self.draw.shaded_round_frame(outer, inner, NORMS_TRACK, col);
     }
 
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
-        let bg_col = self.cols.from_edit_bg(Default::default(), state);
+        let bg_col = self.palette.field(state);
         let inner = self.draw_edit_box(rect, bg_col, state.nav_focus());
 
         self.as_flat()
@@ -301,7 +305,7 @@ where
         let state = InputState::new_all(self.ev, id);
         let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
 
-        let bg_col = self.cols.from_edit_bg(Default::default(), state);
+        let bg_col = self.palette.field(state);
 
         let inner = self
             .draw_edit_box(rect, bg_col, state.nav_focus())
@@ -310,7 +314,7 @@ where
         if anim_fade < 1.0 {
             let v = inner.size() * (anim_fade / 2.0);
             let inner = Quad::from_coords(inner.a + v, inner.b - v);
-            let col = self.cols.check_mark_state(state);
+            let col = self.palette.check_mark_state(state);
             self.draw.shaded_circle(inner, NORMS_RAISED, col);
         }
     }
@@ -319,7 +323,7 @@ where
         // track
         let outer = Quad::conv(rect);
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        let col = self.cols.background;
+        let col = self.palette.background;
         self.draw.shaded_round_frame(outer, inner, NORMS_TRACK, col);
 
         // grip
@@ -335,7 +339,7 @@ where
             false => outer.shrink_vec(Vec2(outer.size().0 * (3.0 / 8.0), 0.0)),
         };
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        let col = self.cols.background;
+        let col = self.palette.background;
         self.draw.shaded_round_frame(outer, inner, NORMS_TRACK, col);
 
         // grip
@@ -346,7 +350,7 @@ where
     fn progress_bar(&mut self, _: &Id, rect: Rect, dir: Direction, value: f32) {
         let mut outer = Quad::conv(rect);
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
-        let col = self.cols.frame;
+        let col = self.palette.frame;
         self.draw.shaded_round_frame(outer, inner, NORMS_TRACK, col);
 
         if dir.is_horizontal() {
@@ -356,7 +360,7 @@ where
         }
         let thickness = outer.size().min_comp() / 2.0;
         let inner = outer.shrink(thickness);
-        let col = self.cols.accent_soft;
+        let col = self.palette.accent_soft;
         self.draw
             .shaded_round_frame(outer, inner, NORMS_RAISED, col);
     }

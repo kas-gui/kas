@@ -167,7 +167,7 @@ fn widgets() -> Page<AppData> {
                         .unwrap()
                         .with_margin_style(MarginStyle::Tiny)
                         .with_label(Right, "lig&ht"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SetActiveScheme("light".to_string()))
+                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("light".to_string()))
                 )
                 .with_background("#B38DF9".parse().unwrap()),
                 Button::new_msg(
@@ -175,7 +175,7 @@ fn widgets() -> Page<AppData> {
                         .unwrap()
                         .with_margin_style(MarginStyle::Tiny)
                         .with_label(Right, "&blue"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SetActiveScheme("blue".to_string()))
+                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("blue".to_string()))
                 )
                 .with_background("#7CDAFF".parse().unwrap()),
                 Button::new_msg(
@@ -183,7 +183,7 @@ fn widgets() -> Page<AppData> {
                         .unwrap()
                         .with_margin_style(MarginStyle::Tiny)
                         .with_label(Right, "dar&k"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SetActiveScheme("dark".to_string()))
+                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("dark".to_string()))
                 )
                 .with_background("#E77346".parse().unwrap()),
             ]
@@ -774,8 +774,7 @@ fn main() -> kas::runner::Result<()> {
         })
         .menu("&Style", |menu| {
             menu.submenu("&Colours", |mut menu| {
-                // Enumerate colour schemes.
-                for (name, _) in runner.config().theme.color_schemes() {
+                for (name, _) in runner.config().theme.iter_schemes() {
                     let mut title = String::with_capacity(name.len() + 1);
                     match name {
                         "dark" => title.push_str("Dar&k"),
@@ -822,11 +821,11 @@ fn main() -> kas::runner::Result<()> {
         .on_message(|cx, state, msg| match msg {
             Menu::Theme(name) => {
                 println!("Theme: {name:?}");
-                cx.with_config(|config| config.update_theme(|theme| theme.set_active_theme(name)));
+                cx.with_config(|config| config.update_theme(|theme| theme.switch_theme(name)));
             }
             Menu::Colour(name) => {
                 println!("Colour scheme: {name:?}");
-                cx.with_config(|config| config.update_theme(|theme| theme.set_active_scheme(name)));
+                cx.with_config(|config| config.update_theme(|theme| theme.switch_scheme(name)));
             }
             Menu::Disabled(disabled) => {
                 state.disabled = disabled;

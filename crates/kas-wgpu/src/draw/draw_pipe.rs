@@ -6,7 +6,7 @@
 //! Drawing API for `kas_wgpu`
 
 use futures_lite::future::block_on;
-use kas::theme::ColorsLinear;
+use kas::theme::palette::Linear as Palette;
 use std::f32::consts::FRAC_PI_2;
 use wgpu::util::DeviceExt;
 
@@ -19,7 +19,7 @@ use kas::draw::*;
 use kas::draw::{alloc::AllocError, color::Rgba};
 use kas::geom::{Quad, Size, Vec2};
 use kas::runner::graphics::{GraphicsFeatures, RunError};
-use kas::text;
+use kas::{text, theme};
 
 impl<C: CustomPipe> DrawPipe<C> {
     /// Construct
@@ -124,7 +124,7 @@ impl<C: CustomPipe> DrawPipe<C> {
             light_norm_buf,
             bg_common: vec![],
             images,
-            text: kas::text::raster::State::default(),
+            text: text::raster::State::default(),
             shaded_square,
             shaded_round,
             flat_round,
@@ -385,8 +385,9 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
-        tokens: &[(u32, text::Colors)],
+        palette: &Palette,
+        tokens: &[(u32, theme::TextColors)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
         self.text.text(
@@ -396,8 +397,9 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
             pos,
             bb,
             text,
-            theme,
+            palette,
             tokens,
+            is_disabled,
             |quad, col| {
                 draw.shaded_square.rect(pass, quad, col);
             },
@@ -412,14 +414,22 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
-        self.text
-            .decorate_text(pos, bb, text, theme, decorations, |quad, col| {
+        self.text.decorate_text(
+            pos,
+            bb,
+            text,
+            palette,
+            decorations,
+            is_disabled,
+            |quad, col| {
                 draw.shaded_square.rect(pass, quad, col);
-            });
+            },
+        );
         draw.common.report_dur_text(time.elapsed());
     }
 }

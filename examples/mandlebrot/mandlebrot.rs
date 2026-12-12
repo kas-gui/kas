@@ -503,7 +503,7 @@ fn main() -> kas::runner::Result<()> {
     let mut runner = kas::runner::Runner::wgpu()?
         .with_custom_pipe(PipeBuilder)
         .build(())?;
-    let _ = runner.config_mut().theme.set_active_scheme("dark");
+    let _ = runner.config_mut().theme.switch_scheme("dark");
     runner
         .with(MandlebrotUI::new(), "Mandlebrot", props)
         .run_with(kas::theme::FlatTheme::new())

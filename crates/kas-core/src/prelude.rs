@@ -22,7 +22,7 @@ pub use crate::layout::{Align, AlignHints, AlignPair, AxisInfo, SizeRules, Stret
 #[doc(no_inline)] pub use crate::text::AccessString;
 #[doc(no_inline)] pub use crate::text::fonts::PxSize;
 #[doc(no_inline)]
-pub use crate::theme::{DrawCx, SizeCx, TextClass};
+pub use crate::theme::{Color, DrawCx, SizeCx, TextClass, TextColors};
 #[doc(no_inline)] pub use crate::widget_index;
 #[doc(no_inline)]
 pub use crate::window::{Properties, Window, WindowId};

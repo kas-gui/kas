@@ -12,8 +12,8 @@ use kas::draw::{alloc::AllocError, color};
 use kas::geom::{Quad, Size, Vec2};
 use kas::prelude::{Offset, Rect};
 use kas::runner::graphics::WindowCommon;
-use kas::text::{self};
-use kas::theme::ColorsLinear;
+use kas::theme::palette::Linear as Palette;
+use kas::{text, theme};
 
 #[derive(Debug)]
 struct ClipRegion {
@@ -126,7 +126,7 @@ impl Draw {
 
 pub struct Shared {
     images: atlas::Shared,
-    text: kas::text::raster::State,
+    text: text::raster::State,
 }
 
 impl Default for Shared {
@@ -198,8 +198,9 @@ impl DrawSharedImpl for Shared {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
-        tokens: &[(u32, text::Colors)],
+        palette: &Palette,
+        tokens: &[(u32, theme::TextColors)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
         self.text.text(
@@ -209,8 +210,9 @@ impl DrawSharedImpl for Shared {
             pos,
             bb,
             text,
-            theme,
+            palette,
             tokens,
+            is_disabled,
             |quad, col| {
                 draw.basic.rect(pass, quad, col);
             },
@@ -225,14 +227,22 @@ impl DrawSharedImpl for Shared {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        theme: &ColorsLinear,
+        palette: &Palette,
         decorations: &[(u32, text::Decoration)],
+        is_disabled: bool,
     ) {
         let time = std::time::Instant::now();
-        self.text
-            .decorate_text(pos, bb, text, theme, decorations, |quad, col| {
+        self.text.decorate_text(
+            pos,
+            bb,
+            text,
+            palette,
+            decorations,
+            is_disabled,
+            |quad, col| {
                 draw.basic.rect(pass, quad, col);
-            });
+            },
+        );
         draw.common.report_dur_text(time.elapsed());
     }
 }

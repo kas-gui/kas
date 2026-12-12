@@ -5,7 +5,7 @@
 
 //! Theme traits
 
-use super::{ColorsLinear, ThemeDraw};
+use super::{ThemeDraw, palette};
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
@@ -82,7 +82,7 @@ pub trait Theme<DS: DrawSharedImpl> {
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
         w: &'a mut Window,
-        cols: &'a ColorsLinear,
+        palette: &'a palette::Linear,
     ) -> Self::Draw<'a>;
 
     /// The window/scene clear color

@@ -314,7 +314,7 @@ impl Layout {
 
             let style =
                 style.unwrap_or_else(|| syn::parse_quote! { ::kas::theme::FrameStyle::Frame });
-            let bg = bg.unwrap_or_else(|| syn::parse_quote! { ::kas::theme::Background::Default });
+            let bg = bg.unwrap_or_else(|| syn::parse_quote! { ::kas::theme::Color::DEFAULT });
 
             Ok(Layout::Frame(stor, Box::new(layout), style, bg))
         } else if lookahead.peek(kw::column) {

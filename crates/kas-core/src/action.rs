@@ -44,7 +44,7 @@ bitflags! {
         /// Event configuration data must be updated
         const EVENT = 1 << 0;
         /// Theme configuration data must be updated
-        const THEME = 1 << 10;
+        const THEME_DATA = 1 << 10;
         /// The theme must be switched
         const THEME_SWITCH = 1 << 12;
     }

@@ -5,11 +5,11 @@
 
 //! Syntax highlighting using [`syntect`](https://crates.io/crates/syntect)
 
-use super::{ActionRestart, SchemeColors, Token};
+use super::{ActionRestart, Palette, Token};
 use kas::draw::color::Rgba8Srgb;
 use kas::event::ConfigCx;
-use kas::text::fonts::FontWeight;
-use kas::text::{Color, DecorationType};
+use kas::text::{DecorationType, fonts::FontWeight};
+use kas::theme::Color;
 use std::sync::OnceLock;
 use syntect::highlighting::{
     FontStyle, HighlightState, Highlighter, RangedHighlightIterator, Theme, ThemeSet,
@@ -102,7 +102,7 @@ impl super::Highlighter for SyntectHighlighter {
     type State = State;
 
     fn configure(&mut self, cx: &mut ConfigCx) -> Option<ActionRestart> {
-        let dark = cx.config().theme().get_active_scheme().is_dark;
+        let dark = cx.config().theme().get_active_palette().is_dark;
         if dark == self.dark {
             return None;
         }
@@ -114,8 +114,8 @@ impl super::Highlighter for SyntectHighlighter {
         Some(ActionRestart)
     }
 
-    fn scheme_colors(&self) -> SchemeColors {
-        SchemeColors {
+    fn palette(&self) -> Palette {
+        Palette {
             foreground: self
                 .theme
                 .settings
@@ -172,8 +172,8 @@ impl super::Highlighter for SyntectHighlighter {
 
         for (style, _, range) in line_highlighter {
             let mut token = Token::default();
-            token.colors.foreground = into_kas_text_color(style.foreground);
-            token.colors.background = if style.background.a == 0 {
+            token.colors.text = into_kas_text_color(style.foreground);
+            token.colors.highlight = if style.background.a == 0 {
                 None
             } else {
                 Some(into_kas_text_color(style.background))

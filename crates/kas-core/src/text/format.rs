@@ -5,171 +5,15 @@
 
 //! Formatted text traits and types
 
-use std::num::NonZeroU32;
-use std::ops::Range;
-
 use crate::data_transfer::{DataTransferSend, PlainUtf8Transfer};
-use crate::draw::color::{Rgba, Rgba8Srgb};
-use crate::theme::ColorsLinear;
+use crate::theme::{Color, TextColors};
 use kas_macros::autoimpl;
 pub use kas_text::FontToken;
 use kas_text::fonts::{FontSelector, Size};
+use std::ops::Range;
 
 #[cfg(feature = "markdown")] mod markdown;
 #[cfg(feature = "markdown")] pub use markdown::Markdown;
-
-/// Rgba or theme-provided color value
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Color(NonZeroU32);
-
-impl Default for Color {
-    fn default() -> Self {
-        Self::DEFAULT
-    }
-}
-
-impl Color {
-    /// Use the theme-defined text color
-    ///
-    /// As a foreground color, this maps to [`ColorsLinear::text`] or
-    /// [`ColorsLinear::text_invert`] depending on the background.
-    ///
-    /// As a background color, this maps to [`ColorsLinear::edit_bg`].
-    pub const DEFAULT: Self =
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 0, 0, 0).0)).unwrap());
-
-    /// Use the theme-defined text selection color
-    ///
-    /// As a foreground color this is identical to [`Self::DEFAULT`].
-    ///
-    /// As a background color, this maps to [`ColorsLinear::text_sel_bg`].
-    pub const SELECTION: Self =
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
-
-    /// Opaque white
-    pub const WHITE: Self = Self::grey(255);
-    /// Opaque black
-    pub const BLACK: Self = Self::grey(0);
-
-    /// Construct from opaque R-G-B
-    ///
-    /// Values should be between 0 and 255 with sRGB gamma scaling.
-    pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
-        Self::from_rgba_srgb(Rgba8Srgb::rgb(r, g, b))
-    }
-
-    /// Construct from grey-scale
-    pub const fn grey(s: u8) -> Self {
-        Self::from_rgba_srgb(Rgba8Srgb::rgb(s, s, s))
-    }
-
-    /// Use an RGBA sRGB color
-    ///
-    /// This will resolve to the default theme color if `color.a() == 0`.
-    #[inline]
-    pub const fn from_rgba_srgb(color: Rgba8Srgb) -> Self {
-        if color.a() == 0 {
-            return Self::DEFAULT;
-        }
-        Color(NonZeroU32::new(u32::from_ne_bytes(color.0)).unwrap())
-    }
-
-    /// Use an RGBA color
-    ///
-    /// Note that this converts to [`Rgba8Srgb`] internally, thus some color
-    /// information may be lost.
-    ///
-    /// This will resolve to the default theme color if `Rgba8Srgb::from(color).a() == 0`.
-    #[inline]
-    pub fn from_rgba(color: Rgba) -> Self {
-        Self::from_rgba_srgb(color.into())
-    }
-
-    /// Get the RGBA sRGB color, if any
-    #[inline]
-    pub fn as_rgba_srgb(self) -> Option<Rgba8Srgb> {
-        let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
-        (col.a() != 0).then_some(col)
-    }
-
-    /// Get the RGBA color, if any
-    #[inline]
-    pub fn as_rgba(self) -> Option<Rgba> {
-        self.as_rgba_srgb().map(|c| c.into())
-    }
-
-    /// Resolve as (foreground) text color
-    #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear) -> Rgba {
-        if let Some(col) = self.as_rgba() {
-            col
-        } else {
-            theme.text
-        }
-    }
-
-    /// Resolve as background color
-    #[inline]
-    pub fn resolve_background(self, theme: &ColorsLinear) -> Rgba {
-        if let Some(col) = self.as_rgba() {
-            col
-        } else if self == Self::SELECTION {
-            theme.text_sel_bg
-        } else {
-            theme.edit_bg
-        }
-    }
-}
-
-/// Convert from RGBA sRGB
-///
-/// This will resolve to the default theme color if `color.a() == 0`.
-impl From<Rgba8Srgb> for Color {
-    #[inline]
-    fn from(color: Rgba8Srgb) -> Self {
-        Self::from_rgba_srgb(color)
-    }
-}
-
-/// Convert from RGBA
-///
-/// Note that this converts to [`Rgba8Srgb`] internally, thus some color
-/// information may be lost.
-///
-/// This will resolve to the default theme color if `color.a() == 0`.
-impl From<Rgba> for Color {
-    #[inline]
-    fn from(color: Rgba) -> Self {
-        Self::from_rgba(color)
-    }
-}
-
-/// Effect formatting marker: text and background color
-///
-/// By default, this uses the theme's text color without a background.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Colors {
-    /// The default text color
-    pub foreground: Color,
-    /// The text background (highlight) color
-    pub background: Option<Color>,
-}
-
-impl Colors {
-    /// Resolve as (foreground) text color
-    #[inline]
-    pub fn resolve_foreground(self, theme: &ColorsLinear) -> Rgba {
-        if let Some(col) = self.foreground.as_rgba() {
-            col
-        } else if let Some(bg) = self.background {
-            theme.text_over(bg.resolve_background(theme))
-        } else {
-            theme.text
-        }
-    }
-}
 
 /// Decoration types
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -233,10 +77,10 @@ pub trait FormattableText: std::cmp::PartialEq {
     /// These tokens may be used for rendering effects: glyph color and
     /// background color.
     ///
-    /// Use `&[]` to use the default `Colors` everywhere, or use a sequence such
+    /// Use `&[]` to use the default [`TextColors`] everywhere, or use a sequence such
     /// that `tokens[i].0` values are strictly increasing. A glyph for index `j`
     /// in the source text will use the colors `tokens[i].1` where `i` is the
-    /// largest value such that `tokens[i].0 <= j`, or the default `Colors` if
+    /// largest value such that `tokens[i].0 <= j`, or the default [`TextColors`] if
     /// no such `i` exists.
     ///
     /// Changes to the result of this method do not require any re-preparation
@@ -244,7 +88,7 @@ pub trait FormattableText: std::cmp::PartialEq {
     ///
     /// The default implementation returns `&[]`.
     #[inline]
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         &[]
     }
 
@@ -313,7 +157,7 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
         F::font_tokens(self, size, font)
     }
 
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         F::color_tokens(self)
     }
 
@@ -331,7 +175,7 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
 #[autoimpl(Deref, DerefMut using self.text)]
 pub struct DecoratedString {
     text: String,
-    colors: [(u32, Colors); 1],
+    colors: [(u32, TextColors); 1],
     decoration: [(u32, Decoration); 1],
 }
 
@@ -346,18 +190,18 @@ impl<S: ToString> From<S> for DecoratedString {
 
 impl DecoratedString {
     /// Set text colors
-    pub fn set_colors(&mut self, colors: Colors) {
+    pub fn set_colors(&mut self, colors: TextColors) {
         self.colors[0].1 = colors;
     }
 
     /// Set the text foreground color
     pub fn set_color(&mut self, color: Color) {
-        self.colors[0].1.foreground = color;
+        self.colors[0].1.text = color;
     }
 
     /// Set the text background color
     pub fn set_background_color(&mut self, color: Color) {
-        self.colors[0].1.background = Some(color);
+        self.colors[0].1.highlight = Some(color);
     }
 
     /// Set the decoration
@@ -381,20 +225,20 @@ impl DecoratedString {
     }
 
     /// Set text colors (inline)
-    pub fn with_colors(mut self, colors: Colors) -> Self {
+    pub fn with_colors(mut self, colors: TextColors) -> Self {
         self.colors[0].1 = colors;
         self
     }
 
     /// Set the text foreground color (inline)
     pub fn with_color(mut self, color: Color) -> Self {
-        self.colors[0].1.foreground = color;
+        self.colors[0].1.text = color;
         self
     }
 
     /// Set the text background color (inline)
     pub fn with_background_color(mut self, color: Color) -> Self {
-        self.colors[0].1.background = Some(color);
+        self.colors[0].1.highlight = Some(color);
         self
     }
 
@@ -423,7 +267,7 @@ impl FormattableText for DecoratedString {
         std::iter::once(FontToken { start, size, font })
     }
 
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         &self.colors
     }
 
@@ -437,7 +281,6 @@ impl FormattableText for DecoratedString {
 fn sizes() {
     use std::mem::size_of;
 
-    assert_eq!(size_of::<Colors>(), 8);
     assert_eq!(size_of::<DecorationType>(), 1);
     assert_eq!(size_of::<LineStyle>(), 0);
     assert_eq!(size_of::<Decoration>(), 8);

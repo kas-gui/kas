@@ -10,7 +10,7 @@ use crate::cast::Cast;
 use crate::event::ConfigCx;
 use crate::geom::{Rect, Vec2};
 use crate::layout::{AlignHints, AxisInfo, SizeRules};
-use crate::theme::{DrawCx, SizeCx, TextClass};
+use crate::theme::{Color, DrawCx, SizeCx, TextClass, TextColors};
 use crate::{Layout, autoimpl};
 use std::num::NonZeroUsize;
 
@@ -152,7 +152,7 @@ impl<T: FormattableText> Text<T> {
     ///
     /// This forwards to [`FormattableText::color_tokens`].
     #[inline]
-    pub fn color_tokens(&self) -> &[(u32, Colors)] {
+    pub fn color_tokens(&self) -> &[(u32, TextColors)] {
         self.text.color_tokens()
     }
 
@@ -244,8 +244,8 @@ impl<T: FormattableText> Text<T> {
     pub fn draw_with_color(&self, mut draw: DrawCx, color: text::Color) {
         if let Ok(forme) = self.forme_if_ready() {
             let rect = self.rect();
-            let tokens = [(0, Colors {
-                foreground: color,
+            let tokens = [(0, TextColors {
+                text: color,
                 ..Default::default()
             })];
             draw.text(rect.pos, rect, forme, &tokens);
@@ -259,7 +259,7 @@ impl Text<String> {
     ///
     /// This is a convenience method. Construct a [`DecoratedString`]
     /// directly for more control.
-    pub fn with_colors(self, colors: Colors) -> Text<DecoratedString> {
+    pub fn with_colors(self, colors: TextColors) -> Text<DecoratedString> {
         Text {
             inner: self.inner,
             text: DecoratedString::from(self.text).with_colors(colors),

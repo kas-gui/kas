@@ -8,7 +8,7 @@
 use kas::cast::Ceil;
 use kas::geom::Vec2;
 use kas::prelude::*;
-use kas::theme::{Background, FrameStyle};
+use kas::theme::{Color, FrameStyle};
 
 /// Make a [`Frame`] widget
 ///
@@ -60,7 +60,7 @@ mod Frame {
     pub struct Frame<W: Widget> {
         core: widget_core!(),
         style: FrameStyle,
-        bg: Background,
+        bg: Color,
         /// The inner widget
         #[widget]
         pub inner: W,
@@ -77,7 +77,7 @@ mod Frame {
             Frame {
                 core: Default::default(),
                 style: FrameStyle::Frame,
-                bg: Background::default(),
+                bg: Color::default(),
                 inner,
             }
         }
@@ -93,7 +93,7 @@ mod Frame {
         ///
         /// Dependant on the [style](Self::with_style), this may not be used.
         #[inline]
-        pub fn set_background(&mut self, cx: &mut ConfigCx, bg: Background) {
+        pub fn set_background(&mut self, cx: &mut ConfigCx, bg: Color) {
             self.bg = bg;
             cx.redraw();
         }
@@ -115,10 +115,10 @@ mod Frame {
         ///
         /// Dependant on the [style](Self::with_style), this may not be used.
         ///
-        /// The default background is [`Background::Default`].
+        /// The default background is [`Color::DEFAULT`].
         #[inline]
         #[must_use]
-        pub fn with_background(mut self, bg: Background) -> Self {
+        pub fn with_background(mut self, bg: Color) -> Self {
             self.bg = bg;
             self
         }
@@ -164,10 +164,10 @@ mod Container {
 
         /// Set the frame background color (inline)
         ///
-        /// The default background is [`Background::Default`].
+        /// The default background is [`Color::Default`].
         #[inline]
         #[must_use]
-        pub fn with_background(mut self, bg: Background) -> Self {
+        pub fn with_background(mut self, bg: Color) -> Self {
             self.inner.bg = bg;
             self
         }

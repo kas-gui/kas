@@ -9,7 +9,6 @@ use std::cell::RefCell;
 use std::f32;
 use std::time::Instant;
 
-use super::ColorsSrgb;
 use crate::cast::traits::*;
 use crate::config::{Config, WindowConfig};
 use crate::dir::{Direction, Directional};
@@ -17,10 +16,9 @@ use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
 use crate::geom::*;
 use crate::text::{self, Forme};
-use crate::theme::{Background, FrameStyle, MarkStyle};
-use crate::theme::{ColorsLinear, InputState, Theme};
-use crate::theme::{SelectionStyle, ThemeDraw};
-use crate::theme::{TextClass, dimensions as dim};
+use crate::theme::dimensions as dim;
+use crate::theme::palette::{self, InputState, Linear as Palette};
+use crate::theme::{self, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
 
 /// A simple theme
@@ -29,7 +27,7 @@ use crate::{ActionResize, Id};
 /// other themes and to have the least possible requirements of the backend.
 #[derive(Clone, Debug)]
 pub struct SimpleTheme {
-    pub cols: ColorsLinear,
+    pub palette: Palette,
     dims: dim::Unscaled,
 }
 
@@ -44,7 +42,7 @@ impl SimpleTheme {
     #[inline]
     pub fn new() -> Self {
         SimpleTheme {
-            cols: ColorsSrgb::LIGHT.into(), // value is unimportant
+            palette: palette::Srgb::LIGHT.into(), // value is unimportant
             dims: Default::default(),
         }
     }
@@ -54,7 +52,7 @@ pub struct DrawHandle<'a, DS: DrawSharedImpl> {
     pub(crate) draw: DrawIface<'a, DS>,
     pub(crate) ev: &'a mut EventState,
     pub(crate) w: &'a mut dim::Window,
-    pub(crate) cols: &'a ColorsLinear,
+    pub(crate) palette: &'a Palette,
 }
 
 impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
@@ -63,7 +61,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
     fn init(&mut self, _: &RefCell<Config>) {}
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.cols = config.theme().get_active_scheme().into();
+        self.palette = config.theme().get_active_palette().into();
         dim::Window::new(&self.dims, config)
     }
 
@@ -72,7 +70,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.cols = config.theme().get_active_scheme().into();
+        self.palette = config.theme().get_active_palette().into();
         w.update(&self.dims, config)
     }
 
@@ -88,7 +86,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
             draw,
             ev,
             w,
-            cols: &self.cols,
+            palette: &self.palette,
         }
     }
 
@@ -96,13 +94,18 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
         w: &'a mut dim::Window,
-        cols: &'a ColorsLinear,
+        palette: &'a Palette,
     ) -> Self::Draw<'a> {
-        DrawHandle { draw, ev, w, cols }
+        DrawHandle {
+            draw,
+            ev,
+            w,
+            palette,
+        }
     }
 
     fn clear_color(&self) -> Rgba {
-        self.cols.background
+        self.palette.background
     }
 }
 
@@ -129,24 +132,25 @@ impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Background) {
+    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
         let state = InputState::new_except_depress(self.ev, id);
-        let col_bg = self.cols.from_edit_bg(bg, state);
-        if col_bg != self.cols.background {
+        let col_bg = bg.as_field(self.palette, state);
+        if col_bg != self.palette.background {
             let inner = outer.shrink(self.w.dims.button_frame as f32);
             self.draw.rect(inner, col_bg);
         }
 
         let inner = outer.shrink(self.w.dims.button_frame as f32);
-        self.draw.frame(outer, inner, self.cols.frame);
+        self.draw.frame(outer, inner, self.palette.frame);
 
-        if !state.disabled() && !self.cols.is_dark && (state.nav_focus() || state.under_mouse()) {
+        if !state.disabled() && !self.palette.is_dark && (state.nav_focus() || state.under_mouse())
+        {
             let mut line = outer;
             line.a.1 = line.b.1 - self.w.dims.button_frame as f32;
             let col = if state.nav_focus() {
-                self.cols.nav_focus
+                self.palette.nav_focus
             } else {
-                self.cols.text
+                self.palette.text
             };
             self.draw.rect(line, col);
         }
@@ -230,8 +234,8 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         (self.w, &mut self.draw, self.ev)
     }
 
-    fn colors(&self) -> &ColorsLinear {
-        self.cols
+    fn palette(&self) -> &Palette {
+        self.palette
     }
 
     fn draw_rounded(&mut self) -> Option<&mut dyn DrawRounded> {
@@ -251,7 +255,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
             draw,
             ev: self.ev,
             w: self.w,
-            cols: self.cols,
+            palette: self.palette,
         };
         f(&mut handle);
     }
@@ -263,7 +267,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
     fn event_state_overlay(&mut self) {
         if let Some((coord, used)) = self.ev.mouse_pin() {
             let center = coord.round().cast_approx();
-            let c = self.cols.accent;
+            let c = self.palette.accent;
             if !used {
                 let outer = Quad::from_center(center, self.w.dims.scale * 3.6);
                 self.draw.rect(outer, c);
@@ -275,17 +279,16 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Background) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
-                let state = InputState::new_except_depress(self.ev, id);
-                let col = self.cols.from_bg(bg, state, false);
+                let col = bg.as_background(self.palette);
                 self.draw.rect(outer, col);
             }
             FrameStyle::Frame | FrameStyle::Window => {
                 let inner = outer.shrink(self.w.dims.frame as f32);
-                self.draw.frame(outer, inner, self.cols.frame);
+                self.draw.frame(outer, inner, self.palette.frame);
             }
             FrameStyle::Popup => {
                 // We cheat here by using zero-sized popup-frame, but assuming that contents are
@@ -293,18 +296,18 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 // widgets are used in the popup.
                 let size = self.w.dims.menu_frame as f32;
                 let inner = outer.shrink(size);
-                self.draw.frame(outer, inner, self.cols.frame);
-                self.draw.rect(inner, self.cols.background);
+                self.draw.frame(outer, inner, self.palette.frame);
+                self.draw.rect(inner, self.palette.background);
             }
             FrameStyle::MenuEntry => {
                 let state = InputState::new_all(self.ev, id);
-                if let Some(col) = self.cols.menu_entry(state) {
+                if let Some(col) = self.palette.menu_entry(state) {
                     self.draw.rect(outer, col);
                 }
             }
             FrameStyle::NavFocus => {
                 let state = InputState::new_all(self.ev, id);
-                if let Some(col) = self.cols.nav_region(state) {
+                if let Some(col) = self.palette.nav_region(state) {
                     let inner = outer.shrink(self.w.dims.m_inner as f32);
                     self.draw.frame(outer, inner, col);
                 }
@@ -316,8 +319,8 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 }
                 let outer = Quad::conv(rect);
 
-                let col_bg = self.cols.from_bg(bg, state, false);
-                let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
+                let col_bg = bg.as_button(self.palette, state);
+                let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.button_frame(outer, col_frame, col_bg, state);
             }
             FrameStyle::EditBox => self.edit_box(id, outer, bg),
@@ -326,25 +329,25 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
 
     fn separator(&mut self, rect: Rect) {
         let outer = Quad::conv(rect);
-        self.draw.rect(outer, self.cols.frame);
+        self.draw.rect(outer, self.palette.frame);
     }
 
     fn selection(&mut self, rect: Rect, style: SelectionStyle) {
         let inner = Quad::conv(rect);
         match style {
             SelectionStyle::Highlight => {
-                self.draw.rect(inner, self.cols.text_sel_bg);
+                self.draw.rect(inner, self.palette.text_selection);
             }
             SelectionStyle::Frame => {
                 let outer = inner.grow(self.w.dims.m_inner.into());
                 // TODO: this should use its own colour and a stippled pattern
-                let col = self.cols.accent;
+                let col = self.palette.accent;
                 self.draw.frame(outer, inner, col);
             }
             SelectionStyle::Both => {
                 let outer = inner.grow(self.w.dims.m_inner.into());
-                self.draw.rect(outer, self.cols.accent);
-                self.draw.rect(inner, self.cols.text_sel_bg);
+                self.draw.rect(outer, self.palette.accent);
+                self.draw.rect(inner, self.palette.text_selection);
             }
         }
     }
@@ -355,14 +358,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        tokens: &[(u32, text::Colors)],
+        tokens: &[(u32, theme::TextColors)],
     ) {
-        // NOTE: id is passed to allow usage of self.cols.text_disabled if self.ev.is_disabled(id).
-        // We could do this by passing the pair (text, text_invert) instead of self.cols.
-        let _ = id;
+        let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
-        self.draw.text(pos.cast(), bb, text, self.cols, tokens);
+        self.draw
+            .text(pos.cast(), bb, text, self.palette, tokens, is_disabled);
     }
 
     fn decorate_text(
@@ -373,12 +375,11 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
     ) {
-        // NOTE: see above note on usage of self.cols.text_disabled.
-        let _ = id;
+        let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
         self.draw
-            .decorate_text(pos.cast(), bb, text, self.cols, decorations);
+            .decorate_text(pos.cast(), bb, text, self.palette, decorations, is_disabled);
     }
 
     fn text_cursor(
@@ -388,7 +389,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         byte: usize,
-        color: text::Color,
+        color: theme::Color,
     ) {
         if self.ev.window_has_focus() && !self.w.anim.text_cursor(&mut self.draw, id, byte) {
             return;
@@ -399,7 +400,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let bb = Quad::conv(rect);
         let l_half = (0.5 * width).floor();
 
-        let mut col = color.as_rgba().unwrap_or(self.cols.nav_focus);
+        let mut col = color.as_rgba().unwrap_or(self.palette.nav_focus);
 
         for cursor in text.text_glyph_pos(byte).rev() {
             let mut p1 = pos + Vec2::from(cursor.pos);
@@ -436,11 +437,10 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         class: TextClass,
         text: &'static str,
-        col: text::Color,
+        col: theme::Color,
     ) {
-        let _ = id; // reserved for future use
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.resolve_foreground(self.cols);
+            let col = col.as_text(self.palette, self.ev.is_disabled(id));
             self.draw.text_run(rect.cast(), forme, col);
         }
     }
@@ -449,13 +449,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let state = InputState::new_all(self.ev, id);
         let outer = Quad::conv(rect);
 
-        let col_frame = self.cols.nav_region(state).unwrap_or(self.cols.frame);
-        let col_bg = self.cols.from_edit_bg(Default::default(), state);
+        let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
+        let col_bg = self.palette.field(state);
         let inner = self.button_frame(outer, col_frame, col_bg, state);
 
         if checked {
             let inner = inner.shrink(self.w.dims.m_inner as f32);
-            let col = self.cols.check_mark_state(state);
+            let col = self.palette.check_mark_state(state);
             self.draw.rect(inner, col);
         }
     }
@@ -466,13 +466,17 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
 
     fn mark(&mut self, id: &Id, rect: Rect, style: MarkStyle) {
         let col = if self.ev.is_disabled(id) {
-            self.cols.text_disabled
+            self.palette.text_disabled
         } else {
             let is_depressed = self.ev.is_depressed(id);
             if self.ev.is_under_mouse(id) || is_depressed {
-                self.draw.rect(rect.cast(), self.cols.accent_soft);
+                self.draw.rect(rect.cast(), self.palette.accent_soft);
             }
-            if is_depressed { self.cols.accent } else { self.cols.text }
+            if is_depressed {
+                self.palette.accent
+            } else {
+                self.palette.text
+            }
         };
 
         self.draw_mark(rect, style, col);
@@ -480,34 +484,34 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
 
     fn scroll_bar(&mut self, id: &Id, id2: &Id, rect: Rect, h_rect: Rect, _: Direction) {
         let track = Quad::conv(rect);
-        self.draw.rect(track, self.cols.frame);
+        self.draw.rect(track, self.palette.frame);
 
         let grip = Quad::conv(h_rect);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.cols.accent_soft_state(state);
+        let col = self.palette.accent_soft_state(state);
         self.draw.rect(grip, col);
     }
 
     fn slider(&mut self, id: &Id, id2: &Id, rect: Rect, h_rect: Rect, _: Direction) {
         let track = Quad::conv(rect);
-        self.draw.rect(track, self.cols.frame);
+        self.draw.rect(track, self.palette.frame);
 
         let grip = Quad::conv(h_rect);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.cols.accent_soft_state(state);
+        let col = self.palette.accent_soft_state(state);
         self.draw.rect(grip, col);
     }
 
     fn progress_bar(&mut self, _: &Id, rect: Rect, dir: Direction, value: f32) {
         let mut outer = Quad::conv(rect);
-        self.draw.rect(outer, self.cols.frame);
+        self.draw.rect(outer, self.palette.frame);
 
         if dir.is_horizontal() {
             outer.b.0 = outer.a.0 + value * (outer.b.0 - outer.a.0);
         } else {
             outer.b.1 = outer.a.1 + value * (outer.b.1 - outer.a.1);
         }
-        self.draw.rect(outer, self.cols.accent);
+        self.draw.rect(outer, self.palette.accent);
     }
 
     fn image(&mut self, id: ImageId, rect: Rect) {

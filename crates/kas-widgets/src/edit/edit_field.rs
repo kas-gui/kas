@@ -13,7 +13,7 @@ use kas::event::CursorIcon;
 use kas::messages::{ReplaceSelectedText, SetValueText};
 use kas::prelude::*;
 use kas::text::Direction;
-use kas::theme::{Background, TextClass};
+use kas::theme::{Color, TextClass};
 use std::ops::Deref;
 
 #[impl_self]
@@ -271,7 +271,7 @@ mod EditBoxCore {
 
         /// Get the background color
         #[inline]
-        pub fn background_color(&self) -> Background {
+        pub fn background_color(&self) -> Color {
             self.editor.background_color()
         }
 
