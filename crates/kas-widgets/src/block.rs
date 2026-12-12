@@ -5,7 +5,6 @@
 
 //! Block widget
 
-use kas::draw::color::Rgba;
 use kas::layout::Scaling;
 use kas::prelude::*;
 use kas::theme::{MarginStyle, MarkStyle};
@@ -19,10 +18,10 @@ mod Block {
     ///
     /// This is typically used to add an expansion point inside a row or column:
     /// ```
-    /// # use kas::{Widget, draw::color::Rgba};
+    /// # use kas::{Widget, theme::Color};
     /// # use kas_widgets::{column, Block};
     /// # fn widget() -> impl Widget<Data = ()> {
-    ///     Block::square(100.0).with_rounded_background(10.0, Rgba::WHITE)
+    ///     Block::square(100.0).with_rounded_background(10.0, Color::WHITE)
     /// # }
     /// ```
     #[autoimpl(Debug ignore self.draw)]
@@ -123,8 +122,11 @@ impl Block {
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
     #[inline]
-    pub fn with_background(self, color: Rgba) -> Self {
-        self.with_draw_fn(move |mut cx, rect| cx.draw().rect(rect.cast(), color))
+    pub fn with_background(self, color: Color) -> Self {
+        self.with_draw_fn(move |mut cx, rect| {
+            let color = color.as_background(cx.palette());
+            cx.draw().rect(rect.cast(), color);
+        })
     }
 
     /// Fill self with a background color, with rounded corners
@@ -134,9 +136,10 @@ impl Block {
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
     #[inline]
-    pub fn with_rounded_background(self, radius: f32, color: Rgba) -> Self {
+    pub fn with_rounded_background(self, radius: f32, color: Color) -> Self {
         self.with_draw_fn(move |mut cx, rect| {
             let quad = rect.cast();
+            let color = color.as_background(cx.palette());
             if let Some(draw) = cx.draw_rounded() {
                 draw.rounded_rect(quad, radius, color);
             } else {
@@ -151,8 +154,9 @@ impl Block {
     ///
     /// Note: this does not merge with other draw operations. Use
     /// [`Self::with_draw_fn`] instead where required.
-    pub fn with_circle(self, color: Rgba) -> Self {
+    pub fn with_circle(self, color: Color) -> Self {
         self.with_draw_fn(move |mut cx, mut rect| {
+            let color = color.as_background(cx.palette());
             if let Some(draw) = cx.draw_rounded() {
                 let size = Size::splat(rect.size.0.min(rect.size.1));
                 rect.pos += (rect.size - size) / 2;
