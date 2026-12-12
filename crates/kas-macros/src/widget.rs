@@ -1128,15 +1128,6 @@ fn widget_recursive_methods(core_path: &Toks) -> Toks {
         ) -> ::kas::event::IsUsed {
             ::kas::impls::_send(self, cx, data, id, event)
         }
-
-        fn _replay(
-            &mut self,
-            cx: &mut ::kas::event::EventCx,
-            data: &Self::Data,
-            id: ::kas::Id,
-        ) {
-            ::kas::impls::_replay(self, cx, data, id);
-        }
     }
 }
 

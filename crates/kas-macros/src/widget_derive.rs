@@ -581,17 +581,6 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             self.#inner._send(cx, data, id, event)
         }
     };
-    let fn_replay = quote! {
-        fn _replay(
-            &mut self,
-            cx: &mut ::kas::event::EventCx,
-            data: &Self::Data,
-            id: ::kas::Id,
-        ) {
-            #map_data
-            self.#inner._replay(cx, data, id);
-        }
-    };
 
     if let Some(index) = widget_impl {
         let widget_impl = &mut scope.impls[index];
@@ -625,10 +614,6 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
         if !has_item("_send") {
             widget_impl.items.push(Verbatim(fn_send));
         }
-
-        if !has_item("_replay") {
-            widget_impl.items.push(Verbatim(fn_replay));
-        }
     } else {
         scope.generated.push(quote! {
             impl #impl_generics ::kas::Widget for #impl_target {
@@ -638,7 +623,6 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                 #fn_configure
                 #fn_update
                 #fn_send
-                #fn_replay
             }
         });
     }

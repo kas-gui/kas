@@ -354,8 +354,6 @@ mod ScrollBar {
     }
 
     impl Events for Self {
-        const REDRAW_ON_MOUSE_OVER: bool = true;
-
         type Data = ();
 
         fn probe(&self, coord: Coord) -> Id {
@@ -363,6 +361,18 @@ mod ScrollBar {
                 return self.id();
             }
             self.grip.try_probe(coord).unwrap_or_else(|| self.id())
+        }
+
+        fn handle_mouse_over(&mut self, cx: &mut EventCx, state: bool) -> IsUsed {
+            self.is_under_mouse = state;
+            if state {
+                self.force_visible = self.invisible;
+            } else if self.invisible {
+                let delay = cx.config().event().touch_select_delay();
+                cx.request_timer(self.id(), TIMER_HIDE, delay);
+            }
+            cx.redraw();
+            Used
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
@@ -377,20 +387,6 @@ mod ScrollBar {
                 Event::PressStart(press) => {
                     let offset = self.grip.handle_press_on_track(cx, &press);
                     self.apply_grip_offset(cx, offset);
-                    Used
-                }
-                Event::MouseOver(true) => {
-                    self.is_under_mouse = true;
-                    self.force_visible = self.invisible;
-                    cx.redraw();
-                    Used
-                }
-                Event::MouseOver(false) => {
-                    self.is_under_mouse = false;
-                    if self.invisible {
-                        let delay = cx.config().event().touch_select_delay();
-                        cx.request_timer(self.id(), TIMER_HIDE, delay);
-                    }
                     Used
                 }
                 _ => Unused,

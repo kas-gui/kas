@@ -167,20 +167,6 @@ pub trait Widget: Tile {
     /// Do not implement this method directly!
     #[doc(hidden)]
     fn _send(&mut self, cx: &mut EventCx, data: &Self::Data, id: Id, event: Event) -> IsUsed;
-
-    /// Internal method: replay recursively
-    ///
-    /// Traverses the widget tree to `id`, then unwinds with standard handling
-    /// of event state.
-    ///
-    /// If a message is being sent, it must already be on the stack. If the
-    /// target is not found, unsent messages are dropped.
-    ///
-    /// Requires status: configured.
-    ///
-    /// Do not implement this method directly!
-    #[doc(hidden)]
-    fn _replay(&mut self, cx: &mut EventCx, data: &Self::Data, id: Id);
 }
 
 /// Layout routines for scrollable content

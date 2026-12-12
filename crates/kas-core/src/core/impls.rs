@@ -5,9 +5,8 @@
 
 //! Widget method implementations
 
-use crate::event::{
-    ConfigCx, Event, EventCx, EventState, FocusSource, IsUsed, NavAdvance, Scroll, Unused,
-};
+use crate::event::IsUsed::{self, Unused, Used};
+use crate::event::{ConfigCx, Event, EventCx, EventState, FocusSource, NavAdvance, Scroll};
 use crate::{Events, Id, Tile, Widget};
 
 /// Generic implementation of [`Widget::_configure`]
@@ -66,16 +65,9 @@ pub fn _send<W: Events>(
             return is_used;
         }
 
-        // Side-effects of receiving events at the target widget.
-        // These actions do not affect is_used or event propagation.
-        match &event {
-            Event::MouseOver(state) => {
-                widget.handle_mouse_over(cx, *state);
-            }
-            Event::NavFocus(FocusSource::Key) => {
-                cx.set_scroll(Scroll::Rect(widget.rect()));
-            }
-            _ => (),
+        // Special side-effect: ensure NavFocus recipient is visible
+        if let Event::NavFocus(FocusSource::Key) = event {
+            cx.set_scroll(Scroll::Rect(widget.rect()));
         }
 
         do_handle_event = true;
@@ -118,7 +110,11 @@ pub fn _send<W: Events>(
     }
 
     if do_handle_event {
-        is_used = widget.handle_event(cx, data, event);
+        is_used = match event {
+            Event::None => Used,
+            Event::MouseOver(state) => widget.handle_mouse_over(cx, state),
+            event => widget.handle_event(cx, data, event),
+        };
     }
 
     if cx.has_msg() {
@@ -126,44 +122,6 @@ pub fn _send<W: Events>(
     }
 
     is_used
-}
-
-/// Generic implementation of [`Widget::_replay`]
-#[inline(always)]
-pub fn _replay<W: Events>(widget: &mut W, cx: &mut EventCx, data: &<W as Widget>::Data, id: Id) {
-    if let Some(index) = widget.find_child_index(&id) {
-        let mut _found = false;
-        if let Some(mut node) = widget.as_node(data).get_child(index) {
-            node._replay(cx, id.clone());
-            _found = true;
-        }
-
-        #[cfg(debug_assertions)]
-        if !_found {
-            // This is an error in the widget. It's unlikely and not fatal
-            // so we ignore in release builds.
-            log::error!(
-                "_replay: {} found index {index} for {id} but not child",
-                widget.identify()
-            );
-        }
-
-        if cx.needs_resize() && widget.status().is_sized() {
-            if widget.handle_resize(cx) {
-                cx.clear_resize_action();
-            }
-        }
-
-        if let Some(scroll) = cx.post_send(index) {
-            widget.handle_scroll(cx, data, scroll);
-        }
-    } else if cfg!(debug_assertions) && id != widget.id_ref() {
-        log::debug!("_replay: broken path {id} after {}", widget.identify());
-    }
-
-    if cx.has_msg() {
-        widget.handle_messages(cx, data);
-    }
 }
 
 /// Generic implementation of [`Tile::_nav_next`]

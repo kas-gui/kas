@@ -54,9 +54,6 @@ trait NodeT {
     fn _send(&mut self, cx: &mut EventCx, id: Id, event: Event) -> IsUsed {
         self.0._send(cx, self.1, id, event)
     }
-    fn _replay(&mut self, cx: &mut EventCx, id: Id) {
-        self.0._replay(cx, self.1, id);
-    }
 }
 
 /// Type-erased widget with input data
@@ -261,18 +258,6 @@ impl<'a> Node<'a> {
                 self.0._send(cx, self.1, id, event)
             } else {
                 self.0._send(cx, id, event)
-            }
-        }
-    }
-
-    /// Internal method: replay recursively
-    #[inline(always)]
-    pub(crate) fn _replay(&mut self, cx: &mut EventCx, id: Id) {
-        cfg_if::cfg_if! {
-            if #[cfg(feature = "unsafe_node")] {
-                self.0._replay(cx, self.1, id);
-            } else {
-                self.0._replay(cx, id);
             }
         }
     }

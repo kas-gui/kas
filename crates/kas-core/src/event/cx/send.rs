@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! Event context: event send / replay
+//! Event context: event and message sending
 
 use super::{EventCx, EventState};
 use crate::event::{Command, Event, Scroll, ScrollDelta, Used};
@@ -275,12 +275,12 @@ impl<'a> EventCx<'a> {
         } else {
             self.pre_recursion();
             self.runner.message_stack_mut().set_base();
-            log::trace!(target: "kas_core::event", "replay: id={id}: {msg:?}");
+            log::trace!(target: "kas_core::event", "send {id} message {msg:?}");
 
             self.target_is_disabled = false;
             msg.set_sent();
             self.push_erased(msg);
-            widget._replay(self, id);
+            widget._send(self, id, Event::None);
             self.post_recursion();
         }
     }
@@ -288,13 +288,13 @@ impl<'a> EventCx<'a> {
     /// Replay a scroll action
     #[cfg(feature = "accesskit")]
     pub(super) fn replay_scroll(&mut self, mut widget: Node<'_>, id: Id, scroll: Scroll) {
-        log::trace!(target: "kas_core::event", "replay_scroll: id={id}: {scroll:?}");
+        log::trace!(target: "kas_core::event", "send {id} Scroll::{scroll:?}");
         self.pre_recursion();
         self.scroll = scroll;
         self.runner.message_stack_mut().set_base();
 
         self.target_is_disabled = false;
-        widget._replay(self, id);
+        widget._send(self, id, Event::None);
         self.post_recursion();
     }
 
@@ -302,7 +302,7 @@ impl<'a> EventCx<'a> {
     pub(super) fn send_event(&mut self, mut widget: Node<'_>, mut id: Id, event: Event) -> bool {
         self.pre_recursion();
         self.runner.message_stack_mut().set_base();
-        log::trace!(target: "kas_core::event", "send_event: id={id}: {event:?}");
+        log::trace!(target: "kas_core::event", "send {id} Event::{event:?}");
 
         // TODO(opt): we should be able to use binary search here
         let mut disabled = false;

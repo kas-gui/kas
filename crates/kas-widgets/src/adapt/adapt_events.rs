@@ -173,16 +173,5 @@ mod AdaptEvents {
 
             is_used
         }
-
-        fn _replay(&mut self, cx: &mut EventCx, data: &Self::Data, id: Id) {
-            self.inner._replay(cx, data, id);
-
-            if cx.has_msg() {
-                let mut cx = AdaptEventCx::new(cx, self.inner.id());
-                for handler in self.message_handlers.iter() {
-                    handler(&mut cx, &mut self.inner, data);
-                }
-            }
-        }
     }
 }
