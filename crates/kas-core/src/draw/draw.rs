@@ -13,7 +13,7 @@ use crate::geom::{Offset, Quad, Rect, Vec2};
 use crate::runner::graphics::WindowCommon;
 use crate::text::{self, Forme, RunForme};
 use crate::theme::palette::Linear as Palette;
-use crate::theme::{Color, Colors};
+use crate::theme::{Color, TextColors};
 use std::any::Any;
 use std::time::Instant;
 
@@ -132,8 +132,8 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         palette: &Palette,
         col: Rgba,
     ) {
-        let tokens = [(0, Colors {
-            foreground: Color::from_rgba(col),
+        let tokens = [(0, TextColors {
+            text: Color::from_rgba(col),
             ..Default::default()
         })];
         self.text(pos, bounding_box, text, palette, &tokens, false);
@@ -282,7 +282,7 @@ pub trait Draw {
         bounding_box: Quad,
         text: &Forme,
         palette: &Palette,
-        tokens: &[(u32, Colors)],
+        tokens: &[(u32, TextColors)],
         is_disabled: bool,
     ) {
         self.shared.draw.draw_text(

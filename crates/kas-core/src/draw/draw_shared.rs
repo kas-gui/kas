@@ -207,7 +207,7 @@ pub trait DrawSharedImpl: Any + Sized {
         bounding_box: Quad,
         text: &Forme,
         palette: &Palette,
-        tokens: &[(u32, theme::Colors)],
+        tokens: &[(u32, theme::TextColors)],
         is_disabled: bool,
     );
 

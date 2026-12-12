@@ -205,17 +205,17 @@ impl std::str::FromStr for Color {
 /// By default, this uses the theme's text color without a background.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct Colors {
-    /// The default text color
-    pub foreground: Color,
-    /// The text background (highlight) color
-    pub background: Option<Color>,
+pub struct TextColors {
+    /// The text color
+    pub text: Color,
+    /// The background (highlight) color
+    pub highlight: Option<Color>,
 }
 
-impl Colors {
+impl TextColors {
     /// Resolve as (foreground) text color
     pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
-        if let Some(col) = self.foreground.as_rgba() {
+        if let Some(col) = self.text.as_rgba() {
             col
         } else if state.is_disabled() {
             palette.text_disabled
@@ -230,7 +230,7 @@ impl Colors {
     ///
     /// This maps [`Self::SELECTION`] to [`Palette::text_selection`].
     pub fn as_background(self, palette: &Palette) -> Option<Rgba> {
-        self.background.and_then(|col| {
+        self.highlight.and_then(|col| {
             if col == Color::SELECTION {
                 Some(palette.text_selection)
             } else {
@@ -245,7 +245,7 @@ impl Colors {
 fn sizes() {
     use std::mem::size_of;
 
-    assert_eq!(size_of::<Colors>(), 8);
+    assert_eq!(size_of::<TextColors>(), 8);
     assert_eq!(size_of::<DecorationType>(), 1);
     assert_eq!(size_of::<LineStyle>(), 0);
     assert_eq!(size_of::<Decoration>(), 8);

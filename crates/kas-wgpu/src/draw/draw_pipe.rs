@@ -386,7 +386,7 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         bb: Quad,
         text: &text::Forme,
         palette: &Palette,
-        tokens: &[(u32, theme::Colors)],
+        tokens: &[(u32, theme::TextColors)],
         is_disabled: bool,
     ) {
         let time = std::time::Instant::now();

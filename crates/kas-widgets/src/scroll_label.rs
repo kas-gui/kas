@@ -74,13 +74,13 @@ mod ScrollTextCore {
             let pos = self.rect().pos - offset;
             let range: std::ops::Range<u32> = self.selection.to_range().cast();
 
-            let mut tokens = [(0, Colors::default()); 3];
+            let mut tokens = [(0, TextColors::default()); 3];
             let tokens = if range.is_empty() {
                 &[]
             } else {
                 tokens[1].0 = range.start;
-                tokens[1].1.foreground = Color::SELECTION;
-                tokens[1].1.background = Some(Color::SELECTION);
+                tokens[1].1.text = Color::SELECTION;
+                tokens[1].1.highlight = Some(Color::SELECTION);
                 tokens[2].0 = range.end;
                 let r0 = if range.start > 0 { 0 } else { 1 };
                 &tokens[r0..]

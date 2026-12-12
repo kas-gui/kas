@@ -15,7 +15,7 @@
 
 use crate::config::SubpixelMode;
 use crate::text::{Decoration, DecorationType, LineStyle};
-use crate::theme::{Color, Colors, palette::Linear as Palette};
+use crate::theme::{Color, TextColors, palette::Linear as Palette};
 use kas::cast::{Trunc, traits::*};
 use kas::config::RasterConfig;
 use kas::draw::alloc::{AllocError, Allocation};
@@ -592,7 +592,7 @@ impl State {
         bb: Quad,
         text: &Forme,
         palette: &Palette,
-        tokens: &[(u32, Colors)],
+        tokens: &[(u32, TextColors)],
         is_disabled: bool,
         mut draw_quad: impl FnMut(Quad, Rgba),
     ) {
@@ -611,7 +611,7 @@ impl State {
         for run in text.runs(pos.into(), tokens) {
             let face = run.face_id();
             let size = run.size();
-            let for_glyph = |glyph: Glyph, token: Colors| {
+            let for_glyph = |glyph: Glyph, token: TextColors| {
                 let desc = SpriteDescriptor::new(&self.config, face, glyph, size);
                 let sprite = match self.glyphs.get(&desc) {
                     Some(sprite) => sprite,
@@ -628,7 +628,7 @@ impl State {
                 queue.push_sprite(pass, glyph.position.into(), bb, col, sprite);
             };
 
-            let for_range = |p: kas_text::Vec2, x2, colors: Colors| {
+            let for_range = |p: kas_text::Vec2, x2, colors: TextColors| {
                 let Some(col) = colors.as_background(palette) else {
                     return;
                 };

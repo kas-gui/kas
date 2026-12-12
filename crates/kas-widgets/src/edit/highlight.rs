@@ -18,7 +18,7 @@ pub use syntect::{
 use kas::event::ConfigCx;
 use kas::text::Decoration;
 use kas::text::fonts::{FontStyle, FontWeight};
-use kas::theme::{Color, Colors};
+use kas::theme::{Color, TextColors};
 
 /// Action: highlighting must be restarted
 #[must_use]
@@ -61,7 +61,7 @@ pub struct Token {
     ///
     /// The background color should be `None` unless highlighting is desired.
     /// Specify the default background color using [`Palette::background`].
-    pub colors: Colors,
+    pub colors: TextColors,
     /// Text weight (bold/medium/light)
     pub weight: FontWeight,
     /// Text style (normal/italic/oblique)

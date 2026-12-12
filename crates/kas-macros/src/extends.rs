@@ -86,7 +86,7 @@ impl Methods {
                 pos: Coord,
                 rect: Rect,
                 text: &Forme,
-                tokens: &[(u32, ::kas::theme::Colors)],
+                tokens: &[(u32, ::kas::theme::TextColors)],
             ) {
                 (#base).text(id, pos, rect, text, tokens);
             }

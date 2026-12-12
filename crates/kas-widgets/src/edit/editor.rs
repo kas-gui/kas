@@ -981,9 +981,9 @@ impl Part {
         };
 
         let color_tokens = self.highlight.color_tokens();
-        let default_colors = Colors {
-            foreground: common.palette.foreground,
-            background: None,
+        let default_colors = TextColors {
+            text: common.palette.foreground,
+            highlight: None,
         };
         let mut buf = [(0, default_colors); 3];
         let mut vec = vec![];
@@ -995,17 +995,17 @@ impl Part {
             }
         } else if color_tokens.is_empty() {
             buf[1].0 = range.start;
-            buf[1].1.foreground = common.palette.selection_foreground;
-            buf[1].1.background = Some(common.palette.selection_background);
+            buf[1].1.text = common.palette.selection_foreground;
+            buf[1].1.highlight = Some(common.palette.selection_background);
             buf[2].0 = range.end;
             let r0 = if range.start > 0 { 0 } else { 1 };
             &buf[r0..]
         } else {
-            let set_selection_colors = |c: &mut Colors| {
-                if c.foreground == common.palette.foreground {
-                    c.foreground = common.palette.selection_foreground;
+            let set_selection_colors = |c: &mut TextColors| {
+                if c.text == common.palette.foreground {
+                    c.text = common.palette.selection_foreground;
                 }
-                c.background = Some(common.palette.selection_background);
+                c.highlight = Some(common.palette.selection_background);
             };
 
             vec.reserve(color_tokens.len() + 2);

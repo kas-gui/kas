@@ -359,7 +359,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         pos: Coord,
         rect: Rect,
         text: &Forme,
-        tokens: &[(u32, theme::Colors)],
+        tokens: &[(u32, theme::TextColors)],
     ) {
         let is_disabled = self.ev.is_disabled(id);
 

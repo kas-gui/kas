@@ -10,7 +10,7 @@ use crate::event::ConfigCx;
 use crate::geom::Rect;
 use crate::layout::AlignHints;
 use crate::text::{DecoratedString, FormattableText, Text, fonts};
-use crate::theme::{Color, Colors, SizeCx, TextClass};
+use crate::theme::{Color, SizeCx, TextClass, TextColors};
 use crate::{Events, Layout, Role, RoleCx, Tile};
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
 use kas_macros::impl_self;
@@ -202,7 +202,7 @@ mod Label {
         ///
         /// This is a convenience method. Construct a [`DecoratedString`]
         /// directly for more control.
-        pub fn with_colors(self, colors: Colors) -> Label<DecoratedString> {
+        pub fn with_colors(self, colors: TextColors) -> Label<DecoratedString> {
             Label {
                 core: self.core,
                 text: self.text.with_colors(colors),

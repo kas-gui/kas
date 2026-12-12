@@ -5,10 +5,8 @@
 
 //! Formatted text traits and types
 
-use crate::{
-    data_transfer::{DataTransferSend, PlainUtf8Transfer},
-    theme::{Color, Colors},
-};
+use crate::data_transfer::{DataTransferSend, PlainUtf8Transfer};
+use crate::theme::{Color, TextColors};
 use kas_macros::autoimpl;
 pub use kas_text::FontToken;
 use kas_text::fonts::{FontSelector, Size};
@@ -79,10 +77,10 @@ pub trait FormattableText: std::cmp::PartialEq {
     /// These tokens may be used for rendering effects: glyph color and
     /// background color.
     ///
-    /// Use `&[]` to use the default `Colors` everywhere, or use a sequence such
+    /// Use `&[]` to use the default [`TextColors`] everywhere, or use a sequence such
     /// that `tokens[i].0` values are strictly increasing. A glyph for index `j`
     /// in the source text will use the colors `tokens[i].1` where `i` is the
-    /// largest value such that `tokens[i].0 <= j`, or the default `Colors` if
+    /// largest value such that `tokens[i].0 <= j`, or the default [`TextColors`] if
     /// no such `i` exists.
     ///
     /// Changes to the result of this method do not require any re-preparation
@@ -90,7 +88,7 @@ pub trait FormattableText: std::cmp::PartialEq {
     ///
     /// The default implementation returns `&[]`.
     #[inline]
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         &[]
     }
 
@@ -159,7 +157,7 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
         F::font_tokens(self, size, font)
     }
 
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         F::color_tokens(self)
     }
 
@@ -177,7 +175,7 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
 #[autoimpl(Deref, DerefMut using self.text)]
 pub struct DecoratedString {
     text: String,
-    colors: [(u32, Colors); 1],
+    colors: [(u32, TextColors); 1],
     decoration: [(u32, Decoration); 1],
 }
 
@@ -192,18 +190,18 @@ impl<S: ToString> From<S> for DecoratedString {
 
 impl DecoratedString {
     /// Set text colors
-    pub fn set_colors(&mut self, colors: Colors) {
+    pub fn set_colors(&mut self, colors: TextColors) {
         self.colors[0].1 = colors;
     }
 
     /// Set the text foreground color
     pub fn set_color(&mut self, color: Color) {
-        self.colors[0].1.foreground = color;
+        self.colors[0].1.text = color;
     }
 
     /// Set the text background color
     pub fn set_background_color(&mut self, color: Color) {
-        self.colors[0].1.background = Some(color);
+        self.colors[0].1.highlight = Some(color);
     }
 
     /// Set the decoration
@@ -227,20 +225,20 @@ impl DecoratedString {
     }
 
     /// Set text colors (inline)
-    pub fn with_colors(mut self, colors: Colors) -> Self {
+    pub fn with_colors(mut self, colors: TextColors) -> Self {
         self.colors[0].1 = colors;
         self
     }
 
     /// Set the text foreground color (inline)
     pub fn with_color(mut self, color: Color) -> Self {
-        self.colors[0].1.foreground = color;
+        self.colors[0].1.text = color;
         self
     }
 
     /// Set the text background color (inline)
     pub fn with_background_color(mut self, color: Color) -> Self {
-        self.colors[0].1.background = Some(color);
+        self.colors[0].1.highlight = Some(color);
         self
     }
 
@@ -269,7 +267,7 @@ impl FormattableText for DecoratedString {
         std::iter::once(FontToken { start, size, font })
     }
 
-    fn color_tokens(&self) -> &[(u32, Colors)] {
+    fn color_tokens(&self) -> &[(u32, TextColors)] {
         &self.colors
     }
 
@@ -283,7 +281,7 @@ impl FormattableText for DecoratedString {
 fn sizes() {
     use std::mem::size_of;
 
-    assert_eq!(size_of::<Colors>(), 8);
+    assert_eq!(size_of::<TextColors>(), 8);
     assert_eq!(size_of::<DecorationType>(), 1);
     assert_eq!(size_of::<LineStyle>(), 0);
     assert_eq!(size_of::<Decoration>(), 8);
