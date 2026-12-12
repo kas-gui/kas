@@ -404,6 +404,15 @@ impl Linear {
         }
     }
 
+    /// Get the color of an input field background
+    pub fn field(&self, state: InputState) -> Rgba {
+        if state.disabled() {
+            self.field_disabled
+        } else {
+            self.field
+        }
+    }
+
     /// Get colour for navigation highlight region, if any
     pub fn nav_region(&self, state: InputState) -> Option<Rgba> {
         if state.nav_focus() && !state.disabled() {

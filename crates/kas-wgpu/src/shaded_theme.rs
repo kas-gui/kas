@@ -294,7 +294,7 @@ where
 
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
-        let bg_col = self.palette.field_from_bg(Default::default(), state);
+        let bg_col = self.palette.field(state);
         let inner = self.draw_edit_box(rect, bg_col, state.nav_focus());
 
         self.as_flat()
@@ -305,7 +305,7 @@ where
         let state = InputState::new_all(self.ev, id);
         let anim_fade = 1.0 - self.w.anim.fade_bool(&mut self.draw, checked, last_change);
 
-        let bg_col = self.palette.field_from_bg(Default::default(), state);
+        let bg_col = self.palette.field(state);
 
         let inner = self
             .draw_edit_box(rect, bg_col, state.nav_focus())

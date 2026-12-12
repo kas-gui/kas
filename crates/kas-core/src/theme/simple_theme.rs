@@ -451,7 +451,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         let outer = Quad::conv(rect);
 
         let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-        let col_bg = self.palette.field_from_bg(Default::default(), state);
+        let col_bg = self.palette.field(state);
         let inner = self.button_frame(outer, col_frame, col_bg, state);
 
         if checked {
