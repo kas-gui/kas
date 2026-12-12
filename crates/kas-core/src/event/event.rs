@@ -257,6 +257,7 @@ pub enum Event<'a> {
     ///
     /// Note: actions other than redraw requests and changing the mouse pointer
     /// (on mouse motion) may not have immediate effect.
+    #[doc(hidden)]
     MouseOver(bool),
 }
 
