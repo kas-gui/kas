@@ -124,44 +124,6 @@ pub fn _send<W: Events>(
     is_used
 }
 
-/// Generic implementation of [`Widget::_replay`]
-#[inline(always)]
-pub fn _replay<W: Events>(widget: &mut W, cx: &mut EventCx, data: &<W as Widget>::Data, id: Id) {
-    if let Some(index) = widget.find_child_index(&id) {
-        let mut _found = false;
-        if let Some(mut node) = widget.as_node(data).get_child(index) {
-            node._replay(cx, id.clone());
-            _found = true;
-        }
-
-        #[cfg(debug_assertions)]
-        if !_found {
-            // This is an error in the widget. It's unlikely and not fatal
-            // so we ignore in release builds.
-            log::error!(
-                "_replay: {} found index {index} for {id} but not child",
-                widget.identify()
-            );
-        }
-
-        if cx.needs_resize() && widget.status().is_sized() {
-            if widget.handle_resize(cx) {
-                cx.clear_resize_action();
-            }
-        }
-
-        if let Some(scroll) = cx.post_send(index) {
-            widget.handle_scroll(cx, data, scroll);
-        }
-    } else if cfg!(debug_assertions) && id != widget.id_ref() {
-        log::debug!("_replay: broken path {id} after {}", widget.identify());
-    }
-
-    if cx.has_msg() {
-        widget.handle_messages(cx, data);
-    }
-}
-
 /// Generic implementation of [`Tile::_nav_next`]
 #[inline(always)]
 pub fn _nav_next<W: Events>(
