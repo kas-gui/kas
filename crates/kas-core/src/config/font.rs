@@ -317,6 +317,20 @@ impl FontConfig {
             ConfigAction::THEME_DATA
         }
     }
+
+    /// Replace a font class
+    ///
+    /// Unlike [`Self::add_class`], this method will replace existing class
+    /// specifications. **This is a temporary interface** which should not be
+    /// used when configuration changes may be saved to standard paths.
+    pub fn override_class(&mut self, class: TextClass, spec: FontClass) -> ConfigAction {
+        if self.classes.insert(class, spec).is_some() {
+            self.init();
+            ConfigAction::THEME_DATA
+        } else {
+            ConfigAction::empty()
+        }
+    }
 }
 
 /// Other functions
