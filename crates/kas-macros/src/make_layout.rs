@@ -688,12 +688,7 @@ impl Layout {
             Layout::Frame(stor, layout, style, _) => {
                 let inner = layout.size_rules(core_path);
                 quote! {
-                    let child_rules = {
-                        let cx = &*cx;
-                        let axis = #core_path.#stor.child_axis(axis);
-                        #inner
-                    };
-                    #core_path.#stor.size_rules(cx, axis, child_rules, #style)
+                    #core_path.#stor.size_rules(cx, axis, |cx, axis| { #inner }, #style)
                 }
             }
             Layout::List(stor, dir, list) => {
@@ -787,11 +782,7 @@ impl Layout {
             Layout::Frame(stor, layout, _, _) => {
                 let inner = layout.set_rect(core_path);
                 quote! {{
-                    #core_path.#stor.rect = rect;
-                    let rect = ::kas::geom::Rect {
-                        pos: rect.pos + #core_path.#stor.offset,
-                        size: rect.size - #core_path.#stor.size,
-                    };
+                    let rect = #core_path.#stor.set_rect(rect);
                     #inner
                 }}
             }
