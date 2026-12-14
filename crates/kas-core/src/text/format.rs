@@ -170,25 +170,26 @@ impl<F: FormattableText + ?Sized> FormattableText for &F {
     }
 }
 
-/// A [`String`] with decorations
+/// A text with decorations
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 #[autoimpl(Deref, DerefMut using self.text)]
-pub struct DecoratedString {
-    text: String,
+pub struct Decorated<T> {
+    text: T,
     colors: [(u32, TextColors); 1],
     decoration: [(u32, Decoration); 1],
 }
 
-impl<S: ToString> From<S> for DecoratedString {
-    fn from(s: S) -> Self {
-        DecoratedString {
-            text: s.to_string(),
-            ..Default::default()
+impl<T> From<T> for Decorated<T> {
+    fn from(text: T) -> Self {
+        Decorated {
+            text,
+            colors: Default::default(),
+            decoration: Default::default(),
         }
     }
 }
 
-impl DecoratedString {
+impl<T> Decorated<T> {
     /// Set text colors
     pub fn set_colors(&mut self, colors: TextColors) {
         self.colors[0].1 = colors;
@@ -255,10 +256,10 @@ impl DecoratedString {
     }
 }
 
-impl FormattableText for DecoratedString {
+impl<T: AsRef<str> + PartialEq> FormattableText for Decorated<T> {
     #[inline]
     fn as_str(&self) -> &str {
-        &self.text
+        self.text.as_ref()
     }
 
     #[inline]
@@ -275,6 +276,12 @@ impl FormattableText for DecoratedString {
         &self.decoration
     }
 }
+
+/// A [`Decorated`] [`String`]
+pub type DecoratedString = Decorated<String>;
+
+/// A [`Decorated`] [`str`]
+pub type DecoratedStr<'a> = Decorated<&'a str>;
 
 #[cfg(test)]
 #[test]
