@@ -5,8 +5,6 @@
 
 //! Widget extension traits
 
-use crate::frame::Container;
-
 use super::*;
 #[allow(unused)] use kas::Events;
 use kas::Widget;

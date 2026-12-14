@@ -104,7 +104,7 @@ pub use event_config::EventConfig;
 pub use filler::Filler;
 pub use float::Float;
 pub use flow::Flow;
-pub use frame::{Container, Frame};
+pub use frame::Frame;
 pub use grid::Grid;
 pub use grip::{GripMsg, GripPart};
 pub use list::*;

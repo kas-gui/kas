@@ -45,9 +45,10 @@ fn main() -> kas::runner::Result<()> {
         .align(AlignHints::CENTER)
         .draw_if(|_, data: &AppData| data.color.is_none())
         .contain_in_square(100.0)
+        .with_background(Color::DEFAULT)
         .on_update(|cx, container, data| {
             if let Some(c) = data.color {
-                container.set_background(cx, c);
+                container.set_background_color(cx, c);
             }
         });
 
