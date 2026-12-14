@@ -126,23 +126,43 @@ pub trait Events: Widget + Sized {
     ///
     /// # Implementation
     ///
-    /// The callee may usually assume that it occupies `coord` and may thus
-    /// return its own [`Id`] when no child occupies the input `coord`.
-    /// If there are cases where a click within [`Layout::rect`] should be
-    /// considered a miss (non-rectangular hit-testing) then
-    /// [`Tile::try_probe`] must be implemented instead.
+    /// If the callee has children, it should test whether any child occupies
+    /// `coord`, otherwise returning its own [`Id`]:
+    /// ```
+    /// # use kas_core::{Id, Tile, geom::Coord, widgets::Label};
+    /// # struct Thing {
+    /// #   first_child: Label,
+    /// #   second_child: Label,
+    /// # }
+    /// # impl Thing {
+    /// # fn id(&self) -> Id { Id::default() }
+    /// fn probe(&self, coord: Coord) -> Id {
+    ///     self
+    ///         .first_child
+    ///         .try_probe(coord)
+    ///         .or_else(|| self.second_child.try_probe(coord))
+    ///         .unwrap_or_else(|| self.id())
+    /// }
+    /// # }
+    /// ```
     ///
-    /// If the [`Tile::translation`] is non-zero for any child, then the
+    /// In case the [`Tile::translation`] is non-zero for any child, then the
     /// coordinate passed to that child must be translated:
     /// `coord + translation`.
     ///
+    /// The callee may usually assume that it occupies `coord` and may thus
+    /// return its own [`Id`] when no child occupies the input `coord`.
+    /// If there are cases where a click within [`self.rect()`](Layout::rect)
+    /// should be considered a miss (non-rectangular hit-testing) then
+    /// [`Tile::try_probe`] must be implemented instead.
+    ///
     /// ## Default implementation
     ///
-    /// The default implementation returns `self.id()` and may be used for
-    /// childless widgets. If the [`layout`](macro@crate::layout) attribute
-    /// macro is used or an explicit implementation of [`Tile::try_probe`] is
-    /// provided, these are used instead of the default implementation of this
-    /// method.
+    /// The default implementation suffices for childless widgets.
+    ///
+    /// Note: while it would be possible to generate a default implementation
+    /// for widgets with children, in practice it appears that most parent
+    /// widgets modify hit-testing in some way.
     fn probe(&self, coord: Coord) -> Id {
         let _ = coord;
         self.id()
