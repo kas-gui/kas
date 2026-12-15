@@ -5,11 +5,12 @@
 
 //! Wrapper around multiple themes, supporting run-time switching
 
-use super::{Theme, ThemeDraw, ThemeDst, dimensions::Window, palette};
+use super::{Theme, ThemeDraw, ThemeDst, palette};
 use crate::ActionResize;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
+use crate::theme::dimensions::{self, Window};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -83,6 +84,10 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         for theme in &mut self.themes {
             theme.init(config);
         }
+    }
+
+    fn dimensions(&self) -> &dimensions::Unscaled {
+        self.themes[self.active].dimensions()
     }
 
     fn theme_switch(&mut self, config: &WindowConfig) {

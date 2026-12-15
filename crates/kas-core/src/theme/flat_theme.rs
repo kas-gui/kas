@@ -59,20 +59,16 @@ impl FlatTheme {
     /// Construct
     #[inline]
     pub fn new() -> Self {
-        let base = SimpleTheme::new();
+        let base = SimpleTheme::new(dim::Unscaled {
+            // NOTE: visual thickness is (button_frame * scale_factor).round() * (1 - BG_SHRINK_FACTOR)
+            button_frame: 2.4,
+            button_inner: 0.0,
+            slider_size: Vec2(24.0, 18.0),
+            shadow_size: Vec2(4.0, 4.0),
+            shadow_rel_offset: Vec2(0.2, 0.3),
+            ..Default::default()
+        });
         FlatTheme { base }
-    }
-}
-
-fn dimensions() -> dim::Unscaled {
-    dim::Unscaled {
-        // NOTE: visual thickness is (button_frame * scale_factor).round() * (1 - BG_SHRINK_FACTOR)
-        button_frame: 2.4,
-        button_inner: 0.0,
-        slider_size: Vec2(24.0, 18.0),
-        shadow_size: Vec2(4.0, 4.0),
-        shadow_rel_offset: Vec2(0.2, 0.3),
-        ..Default::default()
     }
 }
 
@@ -93,9 +89,13 @@ where
         <SimpleTheme as Theme<DS>>::init(&mut self.base, config)
     }
 
+    fn dimensions(&self) -> &dim::Unscaled {
+        &self.base.dims
+    }
+
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
         self.base.palette = config.theme().get_active_palette().into();
-        dim::Window::new(&dimensions(), config)
+        dim::Window::new(&self.base.dims, config)
     }
 
     fn update_window(
@@ -104,7 +104,7 @@ where
         config: &WindowConfig,
     ) -> Option<ActionResize> {
         self.base.palette = config.theme().get_active_palette().into();
-        w.update(&dimensions(), config)
+        w.update(&self.base.dims, config)
     }
 
     fn draw<'a>(

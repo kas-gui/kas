@@ -28,22 +28,22 @@ use crate::{ActionResize, Id};
 #[derive(Clone, Debug)]
 pub struct SimpleTheme {
     pub palette: Palette,
-    dims: dim::Unscaled,
+    pub dims: dim::Unscaled,
 }
 
 impl Default for SimpleTheme {
     fn default() -> Self {
-        Self::new()
+        Self::new(dim::Unscaled::default())
     }
 }
 
 impl SimpleTheme {
     /// Construct
     #[inline]
-    pub fn new() -> Self {
+    pub fn new(dims: dim::Unscaled) -> Self {
         SimpleTheme {
             palette: palette::Srgb::LIGHT.into(), // value is unimportant
-            dims: Default::default(),
+            dims,
         }
     }
 }
@@ -59,6 +59,10 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
     type Draw<'a> = DrawHandle<'a, DS>;
 
     fn init(&mut self, _: &RefCell<Config>) {}
+
+    fn dimensions(&self) -> &dim::Unscaled {
+        &self.dims
+    }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
         self.palette = config.theme().get_active_palette().into();

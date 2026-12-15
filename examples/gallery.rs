@@ -838,7 +838,7 @@ fn main() -> kas::runner::Result<()> {
     runner.add(ui, "Gallery — Widgets", Properties::dialog_defaults());
 
     let mut theme = kas::theme::MultiTheme::new();
-    theme.add("simple", kas::theme::SimpleTheme::new());
+    theme.add("simple", kas::theme::SimpleTheme::default());
     #[cfg(feature = "wgpu")]
     {
         let index = theme.add("flat", kas::theme::FlatTheme::new());

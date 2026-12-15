@@ -11,7 +11,7 @@ use crate::ActionResize;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
-use crate::theme::{Theme, ThemeDraw, dimensions::Window};
+use crate::theme::{Theme, ThemeDraw, dimensions};
 
 /// As [`Theme`], but without associated types
 ///
@@ -27,10 +27,15 @@ pub trait ThemeDst<DS: DrawSharedImpl> {
         self.init(config);
     }
 
+    /// Get theme dimensions
+    fn dimensions(&self) -> &dimensions::Unscaled {
+        self.dimensions()
+    }
+
     /// Construct per-window storage
     ///
     /// See also [`Theme::new_window`].
-    fn new_window(&mut self, config: &WindowConfig) -> Window {
+    fn new_window(&mut self, config: &WindowConfig) -> dimensions::Window {
         <T as Theme<DS>>::new_window(self, config)
     }
 
@@ -41,7 +46,7 @@ pub trait ThemeDst<DS: DrawSharedImpl> {
     /// Returns whether a resize is required based on changes to the scale factor or font size.
     fn update_window(
         &mut self,
-        window: &mut Window,
+        window: &mut dimensions::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
         <T as Theme<DS>>::update_window(self, window, config)
@@ -51,7 +56,7 @@ pub trait ThemeDst<DS: DrawSharedImpl> {
         &'a self,
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
-        window: &'a mut Window,
+        window: &'a mut dimensions::Window,
     ) -> Box<dyn ThemeDraw + 'a> {
         Box::new(<T as Theme<DS>>::draw(self, draw, ev, window))
     }

@@ -9,7 +9,7 @@ use super::{ThemeDraw, palette};
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
-use crate::theme::dimensions::Window;
+use crate::theme::dimensions::{self, Window};
 use crate::{ActionResize, autoimpl};
 use std::cell::RefCell;
 
@@ -40,6 +40,9 @@ pub trait Theme<DS: DrawSharedImpl> {
     fn theme_switch(&mut self, config: &WindowConfig) {
         let _ = config;
     }
+
+    /// Get theme dimensions
+    fn dimensions(&self) -> &dimensions::Unscaled;
 
     /// Construct per-window storage
     ///
