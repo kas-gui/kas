@@ -342,14 +342,14 @@ mod TextReservation {
 /// ```
 #[macro_export]
 macro_rules! format_text {
-    ($data:ident, $($arg:tt)*) => {
-        $crate::Text::new_gen(move |$data| format!($($arg)*))
+    ($data:ident, $($arg:expr),*) => {
+        $crate::Text::new_gen(move |$data| format!($($arg),*))
     };
-    ($data:ident : $data_ty:ty , $($arg:tt)*) => {
-        $crate::Text::new_gen(move |$data : $data_ty| format!($($arg)*))
+    ($data:ident : $data_ty:ty , $($arg:expr),*) => {
+        $crate::Text::new_gen(move |$data : $data_ty| format!($($arg),*))
     };
-    ($lit:literal $(, $arg:tt)*) => {
-        $crate::Text::new_gen(move |data| format!($lit $(, $arg)*, data))
+    ($lit:literal $(, $arg:expr),*) => {
+        $crate::Text::new_gen(move |data| format!($lit $(, $arg),*, data))
     };
 }
 
@@ -363,16 +363,16 @@ macro_rules! format_text {
 /// which is identical aside from the [`TextClass`].
 #[macro_export]
 macro_rules! format_label {
-    ($data:ident, $($arg:tt)*) => {
-        $crate::Text::new_gen(move |$data| format!($($arg)*))
+    ($data:ident, $($arg:expr),*) => {
+        $crate::Text::new_gen(move |$data| format!($($arg),*))
             .with_class(::kas::theme::TextClass::Label)
     };
-    ($data:ident : $data_ty:ty , $($arg:tt)*) => {
-        $crate::Text::new_gen(move |$data : $data_ty| format!($($arg)*))
+    ($data:ident : $data_ty:ty , $($arg:expr),*) => {
+        $crate::Text::new_gen(move |$data : $data_ty| format!($($arg),*))
             .with_class(::kas::theme::TextClass::Label)
     };
-    ($lit:literal $(, $arg:tt)*) => {
-        $crate::Text::new_gen(move |data| format!($lit $(, $arg)*, data))
+    ($lit:literal $(, $arg:expr),*) => {
+        $crate::Text::new_gen(move |data| format!($lit $(, $arg),*, data))
             .with_class(::kas::theme::TextClass::Label)
     };
 }
