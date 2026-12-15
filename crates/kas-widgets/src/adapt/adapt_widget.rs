@@ -107,9 +107,11 @@ pub trait AdaptWidget: Widget + Sized {
     }
 
     /// Contain in a size allocation of at least `size` (virtual pixels)`
+    ///
+    /// Example: `Label::new("text").contain_in((100.0, 50.0))`.
     #[must_use]
-    fn contain_in(self, size: Vec2) -> Container<Self> {
-        Container::new(self, size)
+    fn contain_in(self, size: impl Into<Vec2>) -> Container<Self> {
+        Container::new(self, size.into())
     }
 
     /// Contain in a size allocation of at least `size` by `size` (virtual pixels)`
