@@ -9,6 +9,7 @@ mod adapt;
 mod adapt_cx;
 mod adapt_events;
 mod adapt_widget;
+mod background;
 mod reserve;
 mod with_label;
 
@@ -16,6 +17,7 @@ pub use adapt::{Adapt, Map};
 pub use adapt_cx::{AdaptConfigCx, AdaptEventCx};
 pub use adapt_events::AdaptEvents;
 pub use adapt_widget::*;
+pub use background::*;
 #[doc(inline)] pub use kas::widgets::adapt::*;
 pub use reserve::WithMarginStyle;
 pub use with_label::{WithHiddenLabel, WithLabel};

@@ -13,10 +13,10 @@ use kas::theme::{MarginStyle, MarkStyle};
 mod Block {
     /// A basic block
     ///
-    /// This widget is not interactive. The block is not painted by default;
-    /// several (exclusive) options are supported.
+    /// This widget is not interactive or painted; it is "just" a rectangle of
+    /// space.
     ///
-    /// This is typically used to add an expansion point inside a row or column:
+    /// This may be used as a building block by painting the background.
     /// ```
     /// # use kas::{Widget, theme::Color};
     /// # use kas_widgets::{column, Block};
@@ -67,7 +67,9 @@ impl From<Scaling> for Block {
 }
 
 impl Block {
-    /// Construct a rectangular
+    /// Construct a rectangular block
+    ///
+    /// `(width, height)` is the minimum size in virtual pixels.
     #[inline]
     pub fn new(width: f32, height: f32) -> Self {
         Block::from(Scaling {
