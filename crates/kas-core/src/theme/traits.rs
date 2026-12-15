@@ -33,6 +33,14 @@ pub trait Theme<DS: DrawSharedImpl> {
     /// to allow initialisation specific to the `DrawIface`.
     fn init(&mut self, config: &RefCell<Config>);
 
+    /// Notification of theme-switch
+    ///
+    /// Don't use this outside of `MultiTheme`.
+    #[doc(hidden)]
+    fn theme_switch(&mut self, config: &WindowConfig) {
+        let _ = config;
+    }
+
     /// Construct per-window storage
     ///
     /// Updates theme from configuration and constructs a scaled per-window size

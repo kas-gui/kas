@@ -85,15 +85,16 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         }
     }
 
-    fn new_window(&mut self, config: &WindowConfig) -> Window {
-        // We may switch themes here
+    fn theme_switch(&mut self, config: &WindowConfig) {
         let theme = &config.theme().active_theme;
         if let Some(index) = self.names.get(theme).cloned()
             && index != self.active
         {
             self.active = index;
         }
+    }
 
+    fn new_window(&mut self, config: &WindowConfig) -> Window {
         self.themes[self.active].new_window(config)
     }
 

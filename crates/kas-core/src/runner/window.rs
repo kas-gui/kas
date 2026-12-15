@@ -496,6 +496,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
 
         if action.contains(ConfigAction::THEME_SWITCH) {
             let config = self.ev_state.config();
+            shared.theme.theme_switch(config);
             *theme = shared.theme.new_window(config);
             self.actions.upgrade(ActionResize);
         } else if action.contains(ConfigAction::THEME_DATA) {
