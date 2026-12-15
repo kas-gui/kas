@@ -412,6 +412,7 @@ pub trait ThemeDraw {
     fn draw_rounded(&mut self) -> Option<&mut dyn DrawRounded>;
 
     /// Construct a new pass
+    // TODO(Rust RFC #4000): use &own dyn ... instead of Box<dyn ...>
     fn new_pass<'a>(
         &mut self,
         rect: Rect,
