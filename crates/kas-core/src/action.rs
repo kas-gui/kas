@@ -43,6 +43,8 @@ bitflags! {
     pub struct ConfigAction: u32 {
         /// Event configuration data must be updated
         const EVENT = 1 << 0;
+        /// The active color scheme's palette changed
+        const PALETTE = 1 << 9;
         /// Theme configuration data must be updated
         const THEME_DATA = 1 << 10;
         /// The theme must be switched

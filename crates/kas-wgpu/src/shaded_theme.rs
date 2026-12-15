@@ -15,12 +15,12 @@ use kas::config::{Config, WindowConfig};
 use kas::dir::{Direction, Directional};
 use kas::draw::{color::Rgba, *};
 use kas::event::EventState;
-use kas::geom::*;
 use kas::text::Forme;
 use kas::theme::dimensions as dim;
 use kas::theme::palette::{InputState, Linear as Palette};
 use kas::theme::{Color, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
 use kas::{ActionResize, Id};
+use kas::{ConfigAction, geom::*};
 
 /// A theme using simple shading to give apparent depth to elements
 #[derive(Clone, Debug)]
@@ -72,8 +72,8 @@ where
 {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
-        <SimpleTheme as Theme<DS>>::init(&mut self.base, config)
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        <SimpleTheme as Theme<DS>>::configure(&mut self.base, config, change);
     }
 
     fn dimensions(&self) -> &dim::Unscaled {
@@ -81,7 +81,6 @@ where
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.palette = config.theme().get_active_palette().into();
         dim::Window::new(&self.base.dims, config)
     }
 
@@ -90,7 +89,6 @@ where
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.base.palette = config.theme().get_active_palette().into();
         w.update(&self.base.dims, config)
     }
 

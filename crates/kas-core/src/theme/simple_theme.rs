@@ -14,12 +14,12 @@ use crate::config::{Config, WindowConfig};
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
-use crate::geom::*;
 use crate::text::{self, Forme};
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{self, InputState, Linear as Palette};
 use crate::theme::{self, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
+use crate::{ConfigAction, geom::*};
 
 /// A simple theme
 ///
@@ -58,14 +58,17 @@ pub struct DrawHandle<'a, DS: DrawSharedImpl> {
 impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, _: &RefCell<Config>) {}
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        if change.contains(ConfigAction::PALETTE) {
+            self.palette = config.borrow().theme.get_active_palette().into();
+        }
+    }
 
     fn dimensions(&self) -> &dim::Unscaled {
         &self.dims
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.palette = config.theme().get_active_palette().into();
         dim::Window::new(&self.dims, config)
     }
 
@@ -74,7 +77,6 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.palette = config.theme().get_active_palette().into();
         w.update(&self.dims, config)
     }
 

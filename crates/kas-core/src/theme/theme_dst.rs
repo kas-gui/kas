@@ -7,11 +7,11 @@
 
 use std::cell::RefCell;
 
-use crate::ActionResize;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::{Theme, ThemeDraw, dimensions};
+use crate::{ActionResize, ConfigAction};
 
 /// As [`Theme`], but without associated types
 ///
@@ -20,11 +20,9 @@ use crate::theme::{Theme, ThemeDraw, dimensions};
 /// trait is required.
 #[crate::split_impl(for<T: Theme<DS>> T)]
 pub trait ThemeDst<DS: DrawSharedImpl> {
-    /// Theme initialisation
-    ///
-    /// See also [`Theme::init`].
-    fn init(&mut self, config: &RefCell<Config>) {
-        self.init(config);
+    /// Theme configuration
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        self.configure(config, change);
     }
 
     /// Get theme dimensions

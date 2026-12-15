@@ -6,11 +6,11 @@
 //! Wrapper around multiple themes, supporting run-time switching
 
 use super::{Theme, ThemeDraw, ThemeDst, palette};
-use crate::ActionResize;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::dimensions::{self, Window};
+use crate::{ActionResize, ConfigAction};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -63,7 +63,7 @@ impl<DS> MultiTheme<DS> {
 impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
     type Draw<'a> = Box<dyn ThemeDraw + 'a>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
         if self.active >= self.themes.len() {
             panic!(
                 "MultiTheme: invalid index {} in list of {} themes added",
@@ -82,7 +82,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         }
 
         for theme in &mut self.themes {
-            theme.init(config);
+            theme.configure(config, change);
         }
     }
 

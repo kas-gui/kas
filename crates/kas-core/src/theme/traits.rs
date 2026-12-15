@@ -10,7 +10,7 @@ use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::dimensions::{self, Window};
-use crate::{ActionResize, autoimpl};
+use crate::{ActionResize, ConfigAction, autoimpl};
 use std::cell::RefCell;
 
 /// A *theme* provides widget sizing and drawing implementations.
@@ -27,11 +27,11 @@ pub trait Theme<DS: DrawSharedImpl> {
         DS: 'a,
         Self: 'a;
 
-    /// Theme initialisation
+    /// Theme configuration
     ///
-    /// The toolkit must call this method before [`Theme::new_window`]
-    /// to allow initialisation specific to the `DrawIface`.
-    fn init(&mut self, config: &RefCell<Config>);
+    /// The toolkit calls this method on start-up with [`ConfigAction::all()`]
+    /// as well as on changes to [`Config`] data.
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction);
 
     /// Notification of theme-switch
     ///

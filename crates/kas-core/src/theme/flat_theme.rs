@@ -15,12 +15,12 @@ use crate::config::{Config, WindowConfig};
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
-use crate::geom::*;
 use crate::text::Forme;
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{InputState, Linear as Palette};
 use crate::theme::{Color, FrameStyle, MarkStyle, Theme, ThemeDraw};
 use crate::{ActionResize, Id};
+use crate::{ConfigAction, geom::*};
 
 // Used to ensure a rectangular background is inside a circular corner.
 // Also the maximum inner radius of circular borders to overlap with this rect.
@@ -85,8 +85,8 @@ where
 {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
-        <SimpleTheme as Theme<DS>>::init(&mut self.base, config)
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        <SimpleTheme as Theme<DS>>::configure(&mut self.base, config, change)
     }
 
     fn dimensions(&self) -> &dim::Unscaled {
@@ -94,7 +94,6 @@ where
     }
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.palette = config.theme().get_active_palette().into();
         dim::Window::new(&self.base.dims, config)
     }
 
@@ -103,7 +102,6 @@ where
         w: &mut dim::Window,
         config: &WindowConfig,
     ) -> Option<ActionResize> {
-        self.base.palette = config.theme().get_active_palette().into();
         w.update(&self.base.dims, config)
     }
 

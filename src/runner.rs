@@ -306,7 +306,7 @@ impl<Data: AppData, B: GraphicsBackend> Runner<Data, B> {
     where
         T: Theme<<B::Instance as GraphicsInstance>::Shared> + 'static,
     {
-        theme.init(self.state.config());
+        theme.configure(self.state.config(), kas_core::ConfigAction::all());
 
         self.state
             .run(self.data, self.graphics, theme, self.windows)

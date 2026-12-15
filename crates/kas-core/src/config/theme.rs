@@ -73,7 +73,10 @@ impl ThemeConfig {
             ThemeConfigMsg::SwitchTheme(name) => self.switch_theme(name),
             ThemeConfigMsg::SwitchScheme(name) => self.switch_scheme(name),
             ThemeConfigMsg::AddScheme(name, palette) => self.add_scheme(name, palette),
-            ThemeConfigMsg::RemoveScheme(name) => self.remove_scheme(&name),
+            ThemeConfigMsg::RemoveScheme(name) => {
+                self.remove_scheme(&name);
+                ConfigAction::empty()
+            }
             ThemeConfigMsg::FadeDurationMs(dur) => {
                 self.transition_fade_ms = dur;
                 ConfigAction::THEME_DATA
@@ -109,7 +112,7 @@ impl ThemeConfig {
         let scheme = scheme.to_string();
         if self.color_schemes.keys().any(|k| *k == scheme) {
             self.active_scheme = scheme.to_string();
-            ConfigAction::THEME_DATA
+            ConfigAction::PALETTE
         } else {
             ConfigAction::empty()
         }
@@ -140,17 +143,23 @@ impl ThemeConfig {
     ///
     /// Replaces any existing scheme with the same name.
     pub fn add_scheme(&mut self, scheme: impl ToString, palette: Palette) -> ConfigAction {
-        self.color_schemes.insert(scheme.to_string(), palette);
-        ConfigAction::empty()
+        let scheme = scheme.to_string();
+        let action = if scheme == self.active_scheme {
+            ConfigAction::PALETTE
+        } else {
+            ConfigAction::empty()
+        };
+
+        self.color_schemes.insert(scheme, palette);
+        action
     }
 
     /// Remove a colour scheme
-    pub fn remove_scheme(&mut self, scheme: &str) -> ConfigAction {
-        self.color_schemes.remove(scheme);
-        if scheme == self.active_scheme {
-            ConfigAction::THEME_DATA
-        } else {
-            ConfigAction::empty()
+    ///
+    /// This method will never remove the [active scheme](Self::active_scheme).
+    pub fn remove_scheme(&mut self, scheme: &str) {
+        if scheme != self.active_scheme {
+            self.color_schemes.remove(scheme);
         }
     }
 
