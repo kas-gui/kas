@@ -157,10 +157,6 @@ mod EditBoxCore {
 
         type Data = G::Data;
 
-        fn probe(&self, _: Coord) -> Id {
-            self.id()
-        }
-
         #[inline]
         fn mouse_over_icon(&self) -> Option<CursorIcon> {
             Some(CursorIcon::Text)

@@ -79,10 +79,6 @@ mod MenuEntry {
     impl Events for Self {
         type Data = ();
 
-        fn probe(&self, _: Coord) -> Id {
-            self.id()
-        }
-
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
             match event {
                 Event::Command(cmd, code) if cmd.is_activate() => {

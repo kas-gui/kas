@@ -34,7 +34,7 @@ pub struct PreLaunchState {
 impl PreLaunchState {
     /// Construct
     pub fn new<C: ConfigFactory>(mut cf: C, el: EventLoop) -> Result<Self> {
-        let config = cf.read_config()?;
+        let config = cf.make()?;
         config.borrow_mut().init();
 
         let platform = Platform::new(&el);
@@ -43,7 +43,7 @@ impl PreLaunchState {
 
         Ok(PreLaunchState {
             config,
-            config_writer: cf.writer(),
+            config_writer: cf.into_writer(),
             el,
             platform,
             proxy_tx,

@@ -5,32 +5,30 @@
 
 //! Block widget
 
-use kas::draw::color::Rgba;
 use kas::layout::Scaling;
 use kas::prelude::*;
-use kas::theme::{MarginStyle, MarkStyle};
+use kas::theme::MarginStyle;
 
 #[impl_self]
 mod Block {
     /// A basic block
     ///
-    /// This widget is not interactive. The block is not painted by default;
-    /// several (exclusive) options are supported.
+    /// This widget is not interactive or painted; it is "just" a rectangle of
+    /// space.
     ///
-    /// This is typically used to add an expansion point inside a row or column:
+    /// This may be used as a building block by painting the background.
     /// ```
-    /// # use kas::{Widget, draw::color::Rgba};
-    /// # use kas_widgets::{column, Block};
+    /// # use kas::{Widget, theme::Color};
+    /// # use kas_widgets::{column, Block, AdaptWidget};
     /// # fn widget() -> impl Widget<Data = ()> {
-    ///     Block::square(100.0).with_rounded_background(10.0, Rgba::WHITE)
+    ///     Block::square(100.0).with_rounded_background(10.0, Color::WHITE)
     /// # }
     /// ```
-    #[autoimpl(Debug ignore self.draw)]
+    #[autoimpl(Debug)]
     #[widget]
     pub struct Block {
         core: widget_core!(),
         scaling: Scaling,
-        draw: Box<dyn Fn(DrawCx, Rect)>,
     }
 
     impl Layout for Block {
@@ -44,9 +42,7 @@ mod Block {
             self.core.set_rect(rect);
         }
 
-        fn draw(&self, cx: DrawCx) {
-            (self.draw)(cx, self.rect());
-        }
+        fn draw(&self, _: DrawCx) {}
     }
 
     impl Tile for Self {
@@ -62,13 +58,14 @@ impl From<Scaling> for Block {
         Block {
             core: Default::default(),
             scaling,
-            draw: Box::new(|_, _| ()),
         }
     }
 }
 
 impl Block {
-    /// Construct a rectangular
+    /// Construct a rectangular block
+    ///
+    /// `(width, height)` is the minimum size in virtual pixels.
     #[inline]
     pub fn new(width: f32, height: f32) -> Self {
         Block::from(Scaling {
@@ -100,65 +97,5 @@ impl Block {
         self.scaling.stretch = stretch;
         self.scaling.fix_aspect = fix_aspect;
         self
-    }
-
-    /// Add a draw function (generic)
-    #[inline]
-    pub fn with_draw_fn(mut self, f: impl Fn(DrawCx, Rect) + 'static) -> Self {
-        self.draw = Box::new(f);
-        self
-    }
-
-    /// Draw a mark
-    ///
-    /// The mark is not stretched; normally it is recommended to use the
-    /// [`Mark`](super::Mark) widget instead.
-    #[inline]
-    pub fn with_mark(self, style: MarkStyle) -> Self {
-        self.with_draw_fn(move |mut cx, rect| cx.mark(rect, style))
-    }
-
-    /// Fill self with a background color
-    ///
-    /// Note: this does not merge with other draw operations. Use
-    /// [`Self::with_draw_fn`] instead where required.
-    #[inline]
-    pub fn with_background(self, color: Rgba) -> Self {
-        self.with_draw_fn(move |mut cx, rect| cx.draw().rect(rect.cast(), color))
-    }
-
-    /// Fill self with a background color, with rounded corners
-    ///
-    /// (Rounded corners require [`DrawCx::draw_rounded`] support.)
-    ///
-    /// Note: this does not merge with other draw operations. Use
-    /// [`Self::with_draw_fn`] instead where required.
-    #[inline]
-    pub fn with_rounded_background(self, radius: f32, color: Rgba) -> Self {
-        self.with_draw_fn(move |mut cx, rect| {
-            let quad = rect.cast();
-            if let Some(draw) = cx.draw_rounded() {
-                draw.rounded_rect(quad, radius, color);
-            } else {
-                cx.draw().rect(quad, color)
-            }
-        })
-    }
-
-    /// Draw a circle in self
-    ///
-    /// (Requires [`DrawCx::draw_rounded`] support.)
-    ///
-    /// Note: this does not merge with other draw operations. Use
-    /// [`Self::with_draw_fn`] instead where required.
-    pub fn with_circle(self, color: Rgba) -> Self {
-        self.with_draw_fn(move |mut cx, mut rect| {
-            if let Some(draw) = cx.draw_rounded() {
-                let size = Size::splat(rect.size.0.min(rect.size.1));
-                rect.pos += (rect.size - size) / 2;
-                rect.size = size;
-                draw.circle(rect.cast(), 0.0, color);
-            }
-        })
     }
 }

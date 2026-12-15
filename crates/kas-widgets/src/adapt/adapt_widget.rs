@@ -5,8 +5,6 @@
 
 //! Widget extension traits
 
-use crate::frame::Container;
-
 use super::*;
 #[allow(unused)] use kas::Events;
 use kas::Widget;
@@ -14,7 +12,7 @@ use kas::dir::Directional;
 use kas::geom::Vec2;
 use kas::layout::{self, AlignHints};
 use kas::text::AccessString;
-use kas::theme::MarginStyle;
+use kas::theme::{Color, MarginStyle};
 use std::fmt::Debug;
 
 /// Provides `.map_any()`
@@ -109,15 +107,41 @@ pub trait AdaptWidget: Widget + Sized {
     }
 
     /// Contain in a size allocation of at least `size` (virtual pixels)`
+    ///
+    /// Example: `Label::new("text").contain_in((100.0, 50.0))`.
     #[must_use]
-    fn contain_in(self, size: Vec2) -> Container<Self> {
-        Container::new(self, size)
+    fn contain_in(self, size: impl Into<Vec2>) -> Container<Self> {
+        Container::new(self, size.into())
     }
 
     /// Contain in a size allocation of at least `size` by `size` (virtual pixels)`
     #[must_use]
     fn contain_in_square(self, size: f32) -> Container<Self> {
         Container::new(self, Vec2::splat(size))
+    }
+
+    /// Draw a flat background behind self
+    #[must_use]
+    fn with_background(self, color: Color) -> Background<Self> {
+        Background::new(self, color)
+    }
+
+    /// Draw a flat background with rounded corners behind self
+    ///
+    /// Correct draw order with respect to the rounded corners is not guaranteed
+    /// for all contents; see notes on [`BackgroundRounded`].
+    #[must_use]
+    fn with_rounded_background(self, radius: f32, color: Color) -> BackgroundRounded<Self> {
+        BackgroundRounded::new(self, radius, color)
+    }
+
+    /// Draw a circle behind self
+    ///
+    /// Correct draw order is not guaranteed for all contents; see notes on
+    /// [`BackgroundCircle`].
+    #[must_use]
+    fn with_background_circle(self, color: Color) -> BackgroundCircle<Self> {
+        BackgroundCircle::new(self, color)
     }
 
     /// Map data type via a function

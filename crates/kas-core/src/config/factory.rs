@@ -21,15 +21,26 @@ pub enum Error {
 }
 
 /// A factory able to source and (optionally) save [`Config`]
-pub trait ConfigFactory {
+pub trait ConfigFactory: Sized {
     /// Construct a [`Config`] object
     ///
+    /// This method may construct a default object and/or read configuration
+    /// data from an external source.
+    ///
     /// Returning an [`Error`] here will prevent startup of the UI. As such,
-    /// it may be preferable to return [`Config::default()`] than to fail.
-    fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error>;
+    /// it is often preferable to return a warning and return default
+    /// configuration data.
+    fn make(&mut self) -> Result<Rc<RefCell<Config>>, Error>;
 
-    /// Return optional config-writing fn
-    fn writer(self) -> Option<Box<dyn FnMut(&Config)>>;
+    /// Convert `Self` into a configuration-writer
+    ///
+    /// This method (if implemented) converts the `ConfigFactory` into a writer
+    /// able to save configuration data. This writer is normally called as the
+    /// application is being moved into the background or closed, but only if
+    /// configuration has changed.
+    fn into_writer(self) -> Option<Box<dyn FnMut(&Config)>> {
+        None
+    }
 }
 
 /// Always use default [`Config`]
@@ -37,12 +48,8 @@ pub trait ConfigFactory {
 pub struct DefaultFactory;
 
 impl ConfigFactory for DefaultFactory {
-    fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
+    fn make(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
         Ok(Rc::new(RefCell::new(Config::default())))
-    }
-
-    fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
-        None
     }
 }
 
@@ -183,7 +190,7 @@ impl ReadWriteFactory {
 
 #[cfg(feature = "toml")]
 impl ConfigFactory for ReadWriteFactory {
-    fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
+    fn make(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
         if !self.loaded {
             if let Some(dirs) = directories::ProjectDirs::from("", "", "Kas") {
                 self.path = dirs.config_dir().join("config.toml");
@@ -230,7 +237,7 @@ impl ConfigFactory for ReadWriteFactory {
         Ok(Rc::new(RefCell::new(config)))
     }
 
-    fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
+    fn into_writer(self) -> Option<Box<dyn FnMut(&Config)>> {
         if self.path.as_os_str().is_empty() || self.mode == ConfigMode::Read {
             return None;
         }
@@ -271,13 +278,13 @@ impl Default for AutoFactory {
 
 impl ConfigFactory for AutoFactory {
     #[inline]
-    fn read_config(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
-        self.0.read_config()
+    fn make(&mut self) -> Result<Rc<RefCell<Config>>, Error> {
+        self.0.make()
     }
 
     #[inline]
-    fn writer(self) -> Option<Box<dyn FnMut(&Config)>> {
-        self.0.writer()
+    fn into_writer(self) -> Option<Box<dyn FnMut(&Config)>> {
+        self.0.into_writer()
     }
 }
 

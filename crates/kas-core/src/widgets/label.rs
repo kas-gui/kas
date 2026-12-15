@@ -9,7 +9,7 @@ use super::adapt::MapAny;
 use crate::event::ConfigCx;
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::{DecoratedString, FormattableText, Text, fonts};
+use crate::text::{Decorated, FormattableText, Text, fonts};
 use crate::theme::{Color, SizeCx, TextClass, TextColors};
 use crate::{Events, Layout, Role, RoleCx, Tile};
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
@@ -197,12 +197,12 @@ mod Label {
         }
     }
 
-    impl Label<String> {
+    impl<'a> Label<&'a str> {
         /// Use the specified text colors
         ///
-        /// This is a convenience method. Construct a [`DecoratedString`]
+        /// This is a convenience method. Construct a [`Decorated`] text
         /// directly for more control.
-        pub fn with_colors(self, colors: TextColors) -> Label<DecoratedString> {
+        pub fn with_colors(self, colors: TextColors) -> Label<Decorated<&'a str>> {
             Label {
                 core: self.core,
                 text: self.text.with_colors(colors),
@@ -211,9 +211,33 @@ mod Label {
 
         /// Use the specified text foreground color
         ///
-        /// This is a convenience method. Construct a [`DecoratedString`]
+        /// This is a convenience method. Construct a [`Decorated`] text
         /// directly for more control.
-        pub fn with_color(self, color: Color) -> Label<DecoratedString> {
+        pub fn with_color(self, color: Color) -> Label<Decorated<&'a str>> {
+            Label {
+                core: self.core,
+                text: self.text.with_color(color),
+            }
+        }
+    }
+
+    impl Label<String> {
+        /// Use the specified text colors
+        ///
+        /// This is a convenience method. Construct a [`Decorated`] text
+        /// directly for more control.
+        pub fn with_colors(self, colors: TextColors) -> Label<Decorated<String>> {
+            Label {
+                core: self.core,
+                text: self.text.with_colors(colors),
+            }
+        }
+
+        /// Use the specified text foreground color
+        ///
+        /// This is a convenience method. Construct a [`Decorated`] text
+        /// directly for more control.
+        pub fn with_color(self, color: Color) -> Label<Decorated<String>> {
             Label {
                 core: self.core,
                 text: self.text.with_color(color),

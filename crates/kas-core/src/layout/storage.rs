@@ -34,26 +34,34 @@ pub struct FrameStorage {
     pub rect: Rect,
 }
 impl FrameStorage {
-    /// Calculate child's "other axis" size
-    pub fn child_axis(&self, mut axis: AxisInfo) -> AxisInfo {
-        let size = self.size.extract(axis.flipped());
-        axis.map_other(|v| v - size);
-        axis
-    }
-
     /// Generate [`SizeRules`]
     pub fn size_rules(
         &mut self,
         cx: &SizeCx,
         axis: AxisInfo,
-        child_rules: SizeRules,
+        mut child: impl FnMut(&SizeCx, AxisInfo) -> SizeRules,
         style: FrameStyle,
     ) -> SizeRules {
+        let child_rules = {
+            let mut axis = axis;
+            let size = self.size.extract(axis.flipped());
+            axis.map_other(|v| v - size);
+            child(cx, axis)
+        };
+
         let frame_rules = cx.frame(style, axis);
         let (rules, offset, size) = frame_rules.surround(child_rules);
         self.offset.set_component(axis, offset);
         self.size.set_component(axis, size);
         rules
+    }
+
+    /// Assign a [`Rect`] to the frame, returning the contents' [`Rect`]
+    pub fn set_rect(&mut self, mut rect: Rect) -> Rect {
+        self.rect = rect;
+        rect.pos += self.offset;
+        rect.size -= self.size;
+        rect
     }
 }
 
