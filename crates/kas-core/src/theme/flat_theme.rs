@@ -12,7 +12,7 @@ use std::time::Instant;
 use super::SimpleTheme;
 use crate::Id;
 use crate::cast::{Ceil, Floor, traits::*};
-use crate::config::{Config, WindowConfig};
+use crate::config::Config;
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
@@ -91,10 +91,6 @@ where
 
     fn dimensions(&self) -> &dim::Unscaled {
         &self.base.dims
-    }
-
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        dim::Window::new(&self.base.dims, config)
     }
 
     fn draw<'a>(

@@ -44,22 +44,6 @@ pub trait Theme<DS: DrawSharedImpl> {
     /// Get theme dimensions
     fn dimensions(&self) -> &dimensions::Unscaled;
 
-    /// Construct per-window storage
-    ///
-    /// Updates theme from configuration and constructs a scaled per-window size
-    /// cache.
-    ///
-    /// On "standard" monitors, the `dpi_factor` is 1. High-DPI screens may
-    /// have a factor of 2 or higher. The factor may not be an integer; e.g.
-    /// `9/8 = 1.125` works well with many 1440p screens. It is recommended to
-    /// round dimensions to the nearest integer, and cache the result:
-    /// ```notest
-    /// self.margin = i32::conv_to(Nearest, MARGIN * factor);
-    /// ```
-    ///
-    /// A reference to the draw backend is provided allowing configuration.
-    fn new_window(&mut self, config: &WindowConfig) -> Window;
-
     /// Prepare to draw and construct a [`ThemeDraw`] object
     ///
     /// This is called once per window per frame and should do any necessary
@@ -67,9 +51,6 @@ pub trait Theme<DS: DrawSharedImpl> {
     /// demand.
     ///
     /// Drawing via this [`ThemeDraw`] object is restricted to the specified `rect`.
-    ///
-    /// The `window` is guaranteed to be one created by a call to
-    /// [`Theme::new_window`] on `self`.
     fn draw<'a>(
         &'a self,
         draw: DrawIface<'a, DS>,

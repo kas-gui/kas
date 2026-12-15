@@ -12,7 +12,7 @@ use std::time::Instant;
 use crate::{DrawShaded, DrawShadedImpl};
 use kas::Id;
 use kas::cast::{Ceil, Floor, traits::*};
-use kas::config::{Config, WindowConfig};
+use kas::config::Config;
 use kas::dir::{Direction, Directional};
 use kas::draw::{color::Rgba, *};
 use kas::event::EventState;
@@ -78,10 +78,6 @@ where
 
     fn dimensions(&self) -> &dim::Unscaled {
         &self.base.dims
-    }
-
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        dim::Window::new(&self.base.dims, config)
     }
 
     fn draw<'a>(

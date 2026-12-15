@@ -105,7 +105,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
 
         self.ev_state.update_config(1.0);
         let config = self.ev_state.config();
-        let mut theme = shared.theme.new_window(config);
+        let mut theme = dimensions::Window::new(shared.theme.dimensions(), config);
 
         let node = self.widget.as_node(data);
         let _: WindowActions = self.ev_state.full_configure(&theme, node);
@@ -505,7 +505,7 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
         if action.contains(ConfigAction::THEME_SWITCH) {
             let config = self.ev_state.config();
             shared.theme.theme_switch(config);
-            *theme = shared.theme.new_window(config);
+            *theme = dimensions::Window::new(shared.theme.dimensions(), config);
             self.actions.upgrade(ActionResize);
         } else {
             let config = self.ev_state.config();

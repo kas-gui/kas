@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use crate::Id;
 use crate::cast::traits::*;
-use crate::config::{Config, WindowConfig};
+use crate::config::Config;
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
@@ -66,10 +66,6 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
 
     fn dimensions(&self) -> &dim::Unscaled {
         &self.dims
-    }
-
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        dim::Window::new(&self.dims, config)
     }
 
     fn draw<'a>(

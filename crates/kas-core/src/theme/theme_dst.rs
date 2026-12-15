@@ -5,13 +5,12 @@
 
 //! Stack-DST versions of theme traits
 
-use std::cell::RefCell;
-
 use crate::ConfigAction;
-use crate::config::{Config, WindowConfig};
+use crate::config::Config;
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::{Theme, ThemeDraw, dimensions};
+use std::cell::RefCell;
 
 /// As [`Theme`], but without associated types
 ///
@@ -28,13 +27,6 @@ pub trait ThemeDst<DS: DrawSharedImpl> {
     /// Get theme dimensions
     fn dimensions(&self) -> &dimensions::Unscaled {
         self.dimensions()
-    }
-
-    /// Construct per-window storage
-    ///
-    /// See also [`Theme::new_window`].
-    fn new_window(&mut self, config: &WindowConfig) -> dimensions::Window {
-        <T as Theme<DS>>::new_window(self, config)
     }
 
     fn draw<'a>(

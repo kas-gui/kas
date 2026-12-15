@@ -5,12 +5,11 @@
 
 //! Wrapper around multiple themes, supporting run-time switching
 
-use super::{Theme, ThemeDraw, ThemeDst, palette};
+use super::{Theme, ThemeDraw, ThemeDst, dimensions, palette};
 use crate::ConfigAction;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
-use crate::theme::dimensions::{self, Window};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -99,15 +98,11 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         }
     }
 
-    fn new_window(&mut self, config: &WindowConfig) -> Window {
-        self.themes[self.active].new_window(config)
-    }
-
     fn draw<'a>(
         &'a self,
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
-        window: &'a mut Window,
+        window: &'a mut dimensions::Window,
     ) -> Box<dyn ThemeDraw + 'a> {
         self.themes[self.active].draw(draw, ev, window)
     }
@@ -115,7 +110,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
     fn draw_upcast<'a>(
         _draw: DrawIface<'a, DS>,
         _ev: &'a mut EventState,
-        _w: &'a mut Window,
+        _w: &'a mut dimensions::Window,
         _palette: &'a palette::Linear,
     ) -> Self::Draw<'a> {
         unimplemented!()
