@@ -10,6 +10,7 @@ use std::f32;
 use std::time::Instant;
 
 use crate::{DrawShaded, DrawShadedImpl};
+use kas::Id;
 use kas::cast::{Ceil, Floor, traits::*};
 use kas::config::{Config, WindowConfig};
 use kas::dir::{Direction, Directional};
@@ -19,7 +20,6 @@ use kas::text::Forme;
 use kas::theme::dimensions as dim;
 use kas::theme::palette::{InputState, Linear as Palette};
 use kas::theme::{Color, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
-use kas::{ActionResize, Id};
 use kas::{ConfigAction, geom::*};
 
 /// A theme using simple shading to give apparent depth to elements
@@ -82,14 +82,6 @@ where
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
         dim::Window::new(&self.base.dims, config)
-    }
-
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        w.update(&self.base.dims, config)
     }
 
     fn draw<'a>(

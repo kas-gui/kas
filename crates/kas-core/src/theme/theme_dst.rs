@@ -7,11 +7,11 @@
 
 use std::cell::RefCell;
 
+use crate::ConfigAction;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::{Theme, ThemeDraw, dimensions};
-use crate::{ActionResize, ConfigAction};
 
 /// As [`Theme`], but without associated types
 ///
@@ -35,19 +35,6 @@ pub trait ThemeDst<DS: DrawSharedImpl> {
     /// See also [`Theme::new_window`].
     fn new_window(&mut self, config: &WindowConfig) -> dimensions::Window {
         <T as Theme<DS>>::new_window(self, config)
-    }
-
-    /// Update a window created by [`Theme::new_window`]
-    ///
-    /// See also [`Theme::update_window`].
-    ///
-    /// Returns whether a resize is required based on changes to the scale factor or font size.
-    fn update_window(
-        &mut self,
-        window: &mut dimensions::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        <T as Theme<DS>>::update_window(self, window, config)
     }
 
     fn draw<'a>(

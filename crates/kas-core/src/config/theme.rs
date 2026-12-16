@@ -79,7 +79,7 @@ impl ThemeConfig {
             }
             ThemeConfigMsg::FadeDurationMs(dur) => {
                 self.transition_fade_ms = dur;
-                ConfigAction::THEME_DATA
+                ConfigAction::ANIMATION
             }
         }
     }

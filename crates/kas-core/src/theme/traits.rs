@@ -10,7 +10,7 @@ use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
 use crate::theme::dimensions::{self, Window};
-use crate::{ActionResize, ConfigAction, autoimpl};
+use crate::{ConfigAction, autoimpl};
 use std::cell::RefCell;
 
 /// A *theme* provides widget sizing and drawing implementations.
@@ -59,14 +59,6 @@ pub trait Theme<DS: DrawSharedImpl> {
     ///
     /// A reference to the draw backend is provided allowing configuration.
     fn new_window(&mut self, config: &WindowConfig) -> Window;
-
-    /// Update a window created by [`Theme::new_window`]
-    ///
-    /// This is called when the DPI factor changes or theme config or dimensions change.
-    ///
-    /// Returns whether a resize is required based on changes to the scale factor or font size.
-    fn update_window(&mut self, window: &mut Window, config: &WindowConfig)
-    -> Option<ActionResize>;
 
     /// Prepare to draw and construct a [`ThemeDraw`] object
     ///

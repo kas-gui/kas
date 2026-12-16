@@ -294,7 +294,7 @@ impl FontConfig {
     pub fn set_size(&mut self, size: PxSize) -> ConfigAction {
         if self.size != size {
             self.size = size;
-            ConfigAction::THEME_DATA
+            ConfigAction::FONT
         } else {
             ConfigAction::empty()
         }
@@ -314,7 +314,7 @@ impl FontConfig {
             ConfigAction::empty()
         } else {
             self.init();
-            ConfigAction::THEME_DATA
+            ConfigAction::FONT
         }
     }
 
@@ -326,7 +326,7 @@ impl FontConfig {
     pub fn override_class(&mut self, class: TextClass, spec: FontClass) -> ConfigAction {
         if self.classes.insert(class, spec).is_some() {
             self.init();
-            ConfigAction::THEME_DATA
+            ConfigAction::FONT
         } else {
             ConfigAction::empty()
         }

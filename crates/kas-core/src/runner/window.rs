@@ -138,7 +138,11 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             self.ev_state.update_config(scale_factor as f32);
 
             let config = self.ev_state.config();
-            shared.theme.update_window(&mut theme, config);
+            theme.update(
+                shared.theme.dimensions(),
+                config,
+                ConfigAction::SCALE_FACTOR,
+            );
 
             // Update text size which is assigned during configure
             let node = self.widget.as_node(data);
@@ -302,7 +306,11 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
                 self.ev_state.update_config(scale_factor as f32);
 
                 let config = self.ev_state.config();
-                shared.theme.update_window(theme, config);
+                theme.update(
+                    shared.theme.dimensions(),
+                    config,
+                    ConfigAction::SCALE_FACTOR,
+                );
 
                 // Force a reconfigure to update text objects:
                 self.reconfigure(data);
@@ -499,9 +507,9 @@ impl<A: AppData, G: GraphicsInstance> Window<A, G> {
             shared.theme.theme_switch(config);
             *theme = shared.theme.new_window(config);
             self.actions.upgrade(ActionResize);
-        } else if action.contains(ConfigAction::THEME_DATA) {
+        } else {
             let config = self.ev_state.config();
-            let actions = shared.theme.update_window(theme, config);
+            let actions = theme.update(shared.theme.dimensions(), config, action);
             self.actions.upgrade(actions);
         }
 

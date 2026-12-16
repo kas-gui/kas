@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::f32;
 use std::time::Instant;
 
+use crate::Id;
 use crate::cast::traits::*;
 use crate::config::{Config, WindowConfig};
 use crate::dir::{Direction, Directional};
@@ -18,7 +19,6 @@ use crate::text::{self, Forme};
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{self, InputState, Linear as Palette};
 use crate::theme::{self, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw};
-use crate::{ActionResize, Id};
 use crate::{ConfigAction, geom::*};
 
 /// A simple theme
@@ -70,14 +70,6 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
         dim::Window::new(&self.dims, config)
-    }
-
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        w.update(&self.dims, config)
     }
 
     fn draw<'a>(

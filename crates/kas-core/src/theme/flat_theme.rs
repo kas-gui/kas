@@ -10,6 +10,7 @@ use std::f32;
 use std::time::Instant;
 
 use super::SimpleTheme;
+use crate::Id;
 use crate::cast::{Ceil, Floor, traits::*};
 use crate::config::{Config, WindowConfig};
 use crate::dir::{Direction, Directional};
@@ -19,7 +20,6 @@ use crate::text::Forme;
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{InputState, Linear as Palette};
 use crate::theme::{Color, FrameStyle, MarkStyle, Theme, ThemeDraw};
-use crate::{ActionResize, Id};
 use crate::{ConfigAction, geom::*};
 
 // Used to ensure a rectangular background is inside a circular corner.
@@ -95,14 +95,6 @@ where
 
     fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
         dim::Window::new(&self.base.dims, config)
-    }
-
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        w.update(&self.base.dims, config)
     }
 
     fn draw<'a>(
