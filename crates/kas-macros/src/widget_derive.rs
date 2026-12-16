@@ -296,6 +296,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             self.#inner.status()
         }
         #[inline]
+        fn status_mut(&mut self) -> &mut ::kas::WidgetStatus {
+            self.#inner.status_mut()
+        }
+        #[inline]
         fn id_ref(&self) -> &::kas::Id {
             self.#inner.id_ref()
         }

@@ -250,7 +250,7 @@ pub trait WidgetCoreRect: WidgetCore {
 #[derive(Default, Debug)]
 pub struct DefaultCoreType {
     pub _id: Id,
-    pub status: WidgetStatus,
+    pub _status: WidgetStatus,
 }
 
 impl WidgetCore for DefaultCoreType {
@@ -261,12 +261,12 @@ impl WidgetCore for DefaultCoreType {
 
     #[inline]
     fn status(&self) -> WidgetStatus {
-        self.status
+        self._status
     }
 
     #[inline]
     fn set_status(&mut self, status: WidgetStatus) {
-        self.status = status;
+        self._status = status;
     }
 }
 
@@ -278,7 +278,7 @@ impl WidgetCore for DefaultCoreType {
 pub struct DefaultCoreRectType {
     pub _rect: Rect,
     pub _id: Id,
-    pub status: WidgetStatus,
+    pub _status: WidgetStatus,
 }
 
 impl WidgetCore for DefaultCoreRectType {
@@ -289,12 +289,12 @@ impl WidgetCore for DefaultCoreRectType {
 
     #[inline]
     fn status(&self) -> WidgetStatus {
-        self.status
+        self._status
     }
 
     #[inline]
     fn set_status(&mut self, status: WidgetStatus) {
-        self.status = status;
+        self._status = status;
     }
 }
 

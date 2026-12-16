@@ -79,6 +79,12 @@ pub trait Tile: Layout {
         unimplemented!() // make rustdoc show that this is a provided method
     }
 
+    /// Get mutable access to the widget configuration status
+    #[doc(hidden)]
+    fn status_mut(&mut self) -> &mut WidgetStatus {
+        unimplemented!() // make rustdoc show that this is a provided method
+    }
+
     /// Get a reference to the widget's identifier
     ///
     /// The widget identifier is assigned when the widget is configured (see

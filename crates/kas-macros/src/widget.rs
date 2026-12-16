@@ -239,7 +239,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                     struct #core_type {
                         #rect_ty
                         _id: ::kas::Id,
-                        status: ::kas::WidgetStatus,
+                        _status: ::kas::WidgetStatus,
                         #stor_ty
                     }
 
@@ -248,7 +248,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                             #core_type {
                                 #rect_def
                                 _id: Default::default(),
-                                status: ::kas::WidgetStatus::New,
+                                _status: ::kas::WidgetStatus::New,
                                 #stor_def
                             }
                         }
@@ -262,12 +262,12 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
 
                         #[inline]
                         fn status(&self) -> ::kas::WidgetStatus {
-                            self.status
+                            self._status
                         }
 
                         #[inline]
                         fn set_status(&mut self, status: ::kas::WidgetStatus) {
-                            self.status = status;
+                            self._status = status;
                         }
                     }
                 });
@@ -1052,7 +1052,11 @@ pub fn required_tile_methods(name: &str, core_path: &Toks) -> Toks {
         }
         #[inline]
         fn status(&self) -> ::kas::WidgetStatus {
-            #core_path.status
+            #core_path._status
+        }
+        #[inline]
+        fn status_mut(&mut self) -> &mut ::kas::WidgetStatus {
+            &mut #core_path._status
         }
         #[inline]
         fn id_ref(&self) -> &::kas::Id {

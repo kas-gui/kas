@@ -274,7 +274,7 @@ mod MultiPartEditor {
         }
 
         fn update_content_size(&mut self, cx: &mut dyn CanRedraw) {
-            if !self.core.status.is_sized() {
+            if !self.status().is_sized() {
                 return;
             }
             let size = self.inner.rect().size;
