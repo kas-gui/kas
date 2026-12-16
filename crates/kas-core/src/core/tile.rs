@@ -8,7 +8,7 @@
 use crate::event::{EventState, NavAdvance};
 use crate::geom::{Coord, Offset, Rect};
 use crate::util::IdentifyWidget;
-use crate::{ChildIndices, DefaultCoreType, WidgetCore, WidgetStatus};
+use crate::{ChildIndices, WidgetStatus};
 use crate::{HasId, Id, Layout, Role, RoleCx};
 use kas_macros::autoimpl;
 
@@ -46,26 +46,6 @@ use kas_macros::autoimpl;
 /// [`#widget`]: macros::widget
 #[autoimpl(for<T: trait + ?Sized> &'_ mut T, Box<T>)]
 pub trait Tile: Layout {
-    /// Get the widget core
-    #[doc(hidden)]
-    fn core(&self) -> &impl WidgetCore
-    where
-        Self: Sized,
-    {
-        // make rustdoc show that this is a provided method
-        unimplemented!() as &DefaultCoreType
-    }
-
-    /// Get the widget core (mut)
-    #[doc(hidden)]
-    fn core_mut(&mut self) -> &mut impl WidgetCore
-    where
-        Self: Sized,
-    {
-        // make rustdoc show that this is a provided method
-        unimplemented!() as &mut DefaultCoreType
-    }
-
     /// Get as a `dyn Tile`
     ///
     /// This method is implemented by the `#[widget]` macro.
