@@ -6,10 +6,10 @@
 //! Label widgets
 
 use super::adapt::MapAny;
-use crate::event::ConfigCx;
+use crate::event::{CanRedraw, ConfigCx};
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::{Decorated, FormattableText, Text, fonts};
+use crate::text::{Decorated, Decoration, DecorationType, FormattableText, LineStyle, Text, fonts};
 use crate::theme::{Color, SizeCx, TextClass, TextColors};
 use crate::{Events, Layout, Role, RoleCx, Tile};
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
@@ -264,6 +264,84 @@ mod Label {
         fn configure(&mut self, cx: &mut ConfigCx) {
             self.text.configure(&cx.size_cx());
         }
+    }
+}
+
+impl<T: AsRef<str> + PartialEq> Label<Decorated<T>> {
+    /// Set text colors
+    pub fn set_colors(&mut self, mut cx: impl CanRedraw, colors: TextColors) {
+        self.text.text_mut().set_colors(colors);
+        cx.redraw();
+    }
+
+    /// Set the text foreground color
+    pub fn set_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_color(color);
+        cx.redraw();
+    }
+
+    /// Set the text background color
+    pub fn set_background_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_background_color(color);
+        cx.redraw();
+    }
+
+    /// Set the decoration
+    pub fn set_decoration(&mut self, mut cx: impl CanRedraw, decoration: Decoration) {
+        self.text.text_mut().set_decoration(decoration);
+        cx.redraw();
+    }
+
+    /// Set the decoration type
+    pub fn set_decoration_type(&mut self, mut cx: impl CanRedraw, dec: DecorationType) {
+        self.text.text_mut().set_decoration_type(dec);
+        cx.redraw();
+    }
+
+    /// Set the decoration line style
+    pub fn set_decoration_style(&mut self, mut cx: impl CanRedraw, style: LineStyle) {
+        self.text.text_mut().set_decoration_style(style);
+        cx.redraw();
+    }
+
+    /// Set the decoration color
+    pub fn set_decoration_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_decoration_color(color);
+        cx.redraw();
+    }
+
+    /// Set text colors (inline)
+    pub fn with_colors(mut self, colors: TextColors) -> Self {
+        self.text.text_mut().set_colors(colors);
+        self
+    }
+
+    /// Set the text foreground color (inline)
+    pub fn with_color(mut self, color: Color) -> Self {
+        self.text.text_mut().set_color(color);
+        self
+    }
+
+    /// Set the text background color (inline)
+    pub fn with_background_color(mut self, color: Color) -> Self {
+        self.text.text_mut().set_background_color(color);
+        self
+    }
+
+    /// Set decoration: underline (inline)
+    pub fn with_underline(mut self) -> Self {
+        self.text
+            .text_mut()
+            .set_decoration_type(DecorationType::Underline);
+        self
+    }
+
+    /// Set decoration: strike-through (inline)
+    pub fn with_strikethrough(mut self) -> Self {
+        self.text
+            .text_mut()
+            .set_decoration_type(DecorationType::Strikethrough);
+        self
     }
 }
 
