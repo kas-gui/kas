@@ -62,6 +62,7 @@ mod BackgroundRounded {
     pub struct BackgroundRounded<W: Widget> {
         #[widget]
         pub inner: W,
+        radius_px: f32,
         radius: f32,
         color: Color,
     }
@@ -75,6 +76,7 @@ mod BackgroundRounded {
         pub fn new(inner: W, radius: f32, color: Color) -> Self {
             BackgroundRounded {
                 inner,
+                radius_px: radius,
                 radius,
                 color,
             }
@@ -82,7 +84,8 @@ mod BackgroundRounded {
 
         /// Set the corner radius
         pub fn set_corner_radius(&mut self, cx: &mut dyn CanRedraw, radius: f32) {
-            self.radius = radius;
+            self.radius_px = radius;
+            self.radius = radius * cx.scale_factor();
             cx.redraw();
         }
 
@@ -104,6 +107,12 @@ mod BackgroundRounded {
             }
 
             self.inner.draw(cx);
+        }
+    }
+
+    impl Events for Self {
+        fn configure(&mut self, cx: &mut ConfigCx) {
+            self.radius = self.radius_px * cx.scale_factor();
         }
     }
 }
