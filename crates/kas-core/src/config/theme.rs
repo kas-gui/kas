@@ -24,6 +24,8 @@ pub enum ThemeConfigMsg {
     AddScheme(String, Palette),
     /// Removes a color scheme
     RemoveScheme(String),
+    /// Set the text cursor blink rate (ms)
+    CursorBlinkRate(u32),
     /// Set the fade duration (ms)
     FadeDurationMs(u32),
 }
@@ -76,6 +78,10 @@ impl ThemeConfig {
             ThemeConfigMsg::RemoveScheme(name) => {
                 self.remove_scheme(&name);
                 ConfigAction::empty()
+            }
+            ThemeConfigMsg::CursorBlinkRate(dur) => {
+                self.cursor_blink_rate_ms = dur;
+                ConfigAction::ANIMATION
             }
             ThemeConfigMsg::FadeDurationMs(dur) => {
                 self.transition_fade_ms = dur;
