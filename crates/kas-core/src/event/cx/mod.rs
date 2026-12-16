@@ -195,6 +195,14 @@ impl EventState {
         false
     }
 
+    /// Get the scale factor
+    ///
+    /// See also notes on [`SizeCx::scale_factor`].
+    #[inline]
+    pub fn scale_factor(&self) -> f32 {
+        self.config.scale_factor()
+    }
+
     /// Access configuration data
     ///
     /// All widgets will be reconfigured if configuration data changes.
