@@ -142,7 +142,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             any_error = true;
             emit_error!(
                 span,
-                "not supported: #[widget_derive] does not support modifiers on Events trait impl"
+                "not supported: #[derive_widget] does not support modifiers on Events trait impl"
             );
         }
 
@@ -175,7 +175,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                     any_error = true;
                     emit_error!(
                         item,
-                        "not supported: #[widget_derive] can only emulate the functionality of a subset of Events items",
+                        "not supported: #[derive_widget] can only emulate the functionality of a subset of Events items",
                     );
                 }
             }
@@ -263,7 +263,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
     }
     let data_ty = data_ty
         .or(inferred_data_ty)
-        .expect("widget_derive: have data_ty");
+        .expect("derive_widget: have data_ty");
 
     let (impl_generics, ty_generics, where_clause) = scope.generics.split_for_impl();
     let impl_generics = impl_generics.to_token_stream();
