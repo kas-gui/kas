@@ -81,7 +81,7 @@ fn main() -> kas::runner::Result<()> {
         ..Properties::dialog_defaults()
     };
     app.with_boxed(calc_ui(), "Calculator", props)
-        .run_with(Theme::new())
+        .run_with(Theme::default())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

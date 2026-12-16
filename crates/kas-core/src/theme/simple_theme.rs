@@ -9,17 +9,17 @@ use std::cell::RefCell;
 use std::f32;
 use std::time::Instant;
 
+use crate::Id;
 use crate::cast::traits::*;
-use crate::config::{Config, WindowConfig};
+use crate::config::Config;
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
-use crate::geom::*;
 use crate::text::{self, Forme};
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{self, InputState, Linear as Palette};
 use crate::theme::{self, FrameStyle, MarkStyle, SelectionStyle, TextClass, Theme, ThemeDraw};
-use crate::{ActionResize, Id};
+use crate::{ConfigAction, geom::*};
 
 /// A simple theme
 ///
@@ -28,22 +28,26 @@ use crate::{ActionResize, Id};
 #[derive(Clone, Debug)]
 pub struct SimpleTheme {
     pub palette: Palette,
-    dims: dim::Unscaled,
+    pub dims: dim::Unscaled,
 }
 
 impl Default for SimpleTheme {
     fn default() -> Self {
-        Self::new()
+        Self::new(dim::Unscaled::default())
     }
 }
 
 impl SimpleTheme {
-    /// Construct
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `SimpleTheme::default()` instead (which uses default-constructed
+    /// [`Unscaled`](dim::Unscaled) dimensions).
     #[inline]
-    pub fn new() -> Self {
+    pub fn new(dims: dim::Unscaled) -> Self {
         SimpleTheme {
             palette: palette::Srgb::LIGHT.into(), // value is unimportant
-            dims: Default::default(),
+            dims,
         }
     }
 }
@@ -58,20 +62,14 @@ pub struct DrawHandle<'a, DS: DrawSharedImpl> {
 impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, _: &RefCell<Config>) {}
-
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.palette = config.theme().get_active_palette().into();
-        dim::Window::new(&self.dims, config)
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        if change.contains(ConfigAction::PALETTE) {
+            self.palette = config.borrow().theme.get_active_palette().into();
+        }
     }
 
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        self.palette = config.theme().get_active_palette().into();
-        w.update(&self.dims, config)
+    fn dimensions(&self) -> &dim::Unscaled {
+        &self.dims
     }
 
     fn draw<'a>(

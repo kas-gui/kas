@@ -269,6 +269,7 @@ impl<A: AppData, G: GraphicsInstance, T: Theme<G::Shared>> Loop<A, G, T> {
                     }
                 }
                 Pending::ConfigUpdate(action) => {
+                    self.shared.theme.configure(&self.shared.config, action);
                     for window in self.windows.values_mut() {
                         window.config_update(&mut self.shared, &self.data, action);
                     }

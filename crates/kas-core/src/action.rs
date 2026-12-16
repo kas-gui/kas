@@ -43,8 +43,14 @@ bitflags! {
     pub struct ConfigAction: u32 {
         /// Event configuration data must be updated
         const EVENT = 1 << 0;
-        /// Theme configuration data must be updated
-        const THEME_DATA = 1 << 10;
+        /// Animation configuration changed
+        const ANIMATION = 1 << 6;
+        /// The active color scheme's palette changed
+        const PALETTE = 1 << 9;
+        /// The scale factor changed
+        const SCALE_FACTOR = 1 << 10;
+        /// Font sizes / classes changed
+        const FONT = 1 << 11;
         /// The theme must be switched
         const THEME_SWITCH = 1 << 12;
     }

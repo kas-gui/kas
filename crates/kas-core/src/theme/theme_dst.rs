@@ -5,13 +5,12 @@
 
 //! Stack-DST versions of theme traits
 
-use std::cell::RefCell;
-
-use crate::ActionResize;
-use crate::config::{Config, WindowConfig};
+use crate::ConfigAction;
+use crate::config::Config;
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
-use crate::theme::{Theme, ThemeDraw, dimensions::Window};
+use crate::theme::{Theme, ThemeDraw, dimensions};
+use std::cell::RefCell;
 
 /// As [`Theme`], but without associated types
 ///
@@ -20,38 +19,21 @@ use crate::theme::{Theme, ThemeDraw, dimensions::Window};
 /// trait is required.
 #[crate::split_impl(for<T: Theme<DS>> T)]
 pub trait ThemeDst<DS: DrawSharedImpl> {
-    /// Theme initialisation
-    ///
-    /// See also [`Theme::init`].
-    fn init(&mut self, config: &RefCell<Config>) {
-        self.init(config);
+    /// Theme configuration
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        self.configure(config, change);
     }
 
-    /// Construct per-window storage
-    ///
-    /// See also [`Theme::new_window`].
-    fn new_window(&mut self, config: &WindowConfig) -> Window {
-        <T as Theme<DS>>::new_window(self, config)
-    }
-
-    /// Update a window created by [`Theme::new_window`]
-    ///
-    /// See also [`Theme::update_window`].
-    ///
-    /// Returns whether a resize is required based on changes to the scale factor or font size.
-    fn update_window(
-        &mut self,
-        window: &mut Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        <T as Theme<DS>>::update_window(self, window, config)
+    /// Get theme dimensions
+    fn dimensions(&self) -> &dimensions::Unscaled {
+        self.dimensions()
     }
 
     fn draw<'a>(
         &'a self,
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
-        window: &'a mut Window,
+        window: &'a mut dimensions::Window,
     ) -> Box<dyn ThemeDraw + 'a> {
         Box::new(<T as Theme<DS>>::draw(self, draw, ev, window))
     }

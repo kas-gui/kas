@@ -197,5 +197,5 @@ fn main() -> kas::runner::Result<()> {
 
     let ui = column![menus(), Editor::new()];
     app.with(ui, "Editor", Properties::top_defaults())
-        .run_with(kas::theme::FlatTheme::new())
+        .run_with(kas::theme::FlatTheme::default())
 }

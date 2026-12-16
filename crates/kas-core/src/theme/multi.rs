@@ -5,8 +5,8 @@
 
 //! Wrapper around multiple themes, supporting run-time switching
 
-use super::{Theme, ThemeDraw, ThemeDst, dimensions::Window, palette};
-use crate::ActionResize;
+use super::{Theme, ThemeDraw, ThemeDst, dimensions, palette};
+use crate::ConfigAction;
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
@@ -62,7 +62,7 @@ impl<DS> MultiTheme<DS> {
 impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
     type Draw<'a> = Box<dyn ThemeDraw + 'a>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
         if self.active >= self.themes.len() {
             panic!(
                 "MultiTheme: invalid index {} in list of {} themes added",
@@ -81,35 +81,28 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
         }
 
         for theme in &mut self.themes {
-            theme.init(config);
+            theme.configure(config, change);
         }
     }
 
-    fn new_window(&mut self, config: &WindowConfig) -> Window {
-        // We may switch themes here
+    fn dimensions(&self) -> &dimensions::Unscaled {
+        self.themes[self.active].dimensions()
+    }
+
+    fn theme_switch(&mut self, config: &WindowConfig) {
         let theme = &config.theme().active_theme;
         if let Some(index) = self.names.get(theme).cloned()
             && index != self.active
         {
             self.active = index;
         }
-
-        self.themes[self.active].new_window(config)
-    }
-
-    fn update_window(
-        &mut self,
-        window: &mut Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        self.themes[self.active].update_window(window, config)
     }
 
     fn draw<'a>(
         &'a self,
         draw: DrawIface<'a, DS>,
         ev: &'a mut EventState,
-        window: &'a mut Window,
+        window: &'a mut dimensions::Window,
     ) -> Box<dyn ThemeDraw + 'a> {
         self.themes[self.active].draw(draw, ev, window)
     }
@@ -117,7 +110,7 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
     fn draw_upcast<'a>(
         _draw: DrawIface<'a, DS>,
         _ev: &'a mut EventState,
-        _w: &'a mut Window,
+        _w: &'a mut dimensions::Window,
         _palette: &'a palette::Linear,
     ) -> Self::Draw<'a> {
         unimplemented!()

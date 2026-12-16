@@ -10,17 +10,17 @@ use std::f32;
 use std::time::Instant;
 
 use crate::{DrawShaded, DrawShadedImpl};
+use kas::Id;
 use kas::cast::{Ceil, Floor, traits::*};
-use kas::config::{Config, WindowConfig};
+use kas::config::Config;
 use kas::dir::{Direction, Directional};
 use kas::draw::{color::Rgba, *};
 use kas::event::EventState;
-use kas::geom::*;
 use kas::text::Forme;
 use kas::theme::dimensions as dim;
 use kas::theme::palette::{InputState, Linear as Palette};
 use kas::theme::{Color, FlatTheme, FrameStyle, MarkStyle, SimpleTheme, Theme, ThemeDraw};
-use kas::{ActionResize, Id};
+use kas::{ConfigAction, geom::*};
 
 /// A theme using simple shading to give apparent depth to elements
 #[derive(Clone, Debug)]
@@ -30,31 +30,36 @@ pub struct ShadedTheme {
 
 impl Default for ShadedTheme {
     fn default() -> Self {
-        Self::new()
+        Self::new(Self::dimensions())
     }
 }
 
 impl ShadedTheme {
-    /// Construct
-    pub fn new() -> Self {
-        let base = SimpleTheme::new();
-        ShadedTheme { base }
+    /// The default dimensions used by this theme
+    pub fn dimensions() -> dim::Unscaled {
+        dim::Unscaled {
+            m_large: 5.0,
+            m_text: (3.4, 0.8),
+            frame: 5.0,
+            button_frame: 2.0,
+            button_inner: 3.0,
+            check_box: 24.0,
+            mark: 9.0,
+            grip_len: 8.0,
+            shadow_size: Vec2::splat(6.0),
+            shadow_rel_offset: Vec2::ZERO,
+            ..Default::default()
+        }
     }
-}
 
-fn dimensions() -> dim::Unscaled {
-    dim::Unscaled {
-        m_large: 5.0,
-        m_text: (3.4, 0.8),
-        frame: 5.0,
-        button_frame: 2.0,
-        button_inner: 3.0,
-        check_box: 24.0,
-        mark: 9.0,
-        grip_len: 8.0,
-        shadow_size: Vec2::splat(6.0),
-        shadow_rel_offset: Vec2::ZERO,
-        ..Default::default()
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `ShadedTheme::default()` instead.
+    #[inline]
+    pub fn new(dims: dim::Unscaled) -> Self {
+        let base = SimpleTheme::new(dims);
+        ShadedTheme { base }
     }
 }
 
@@ -76,22 +81,12 @@ where
 {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
-        <SimpleTheme as Theme<DS>>::init(&mut self.base, config)
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        <SimpleTheme as Theme<DS>>::configure(&mut self.base, config, change);
     }
 
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.palette = config.theme().get_active_palette().into();
-        dim::Window::new(&dimensions(), config)
-    }
-
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        self.base.palette = config.theme().get_active_palette().into();
-        w.update(&dimensions(), config)
+    fn dimensions(&self) -> &dim::Unscaled {
+        &self.base.dims
     }
 
     fn draw<'a>(

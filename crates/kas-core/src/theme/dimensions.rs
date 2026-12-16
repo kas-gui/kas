@@ -16,13 +16,13 @@ use std::collections::HashMap;
 use std::f32;
 
 use super::{BarStyle, BoxStyle, FrameStyle, MarginStyle, MarkStyle, TextClass};
-use crate::ActionResize;
 use crate::cast::{Ceil, Nearest, traits::*};
 use crate::config::WindowConfig;
 use crate::dir::{Direction, Directional};
 use crate::geom::{Rect, Size, Vec2};
 use crate::layout::{AlignPair, FrameRules, Margins, SizeRules, Stretch};
 use crate::text::fonts;
+use crate::{ActionResize, ConfigAction};
 
 crate::impl_scope! {
     /// Parameterisation of [`Scaled`]
@@ -177,6 +177,7 @@ pub struct Window {
 }
 
 impl Window {
+    /// Construct
     pub fn new(dims: &Unscaled, config: &WindowConfig) -> Self {
         let dims = Scaled::new(dims, config);
         let anim = super::anim::AnimState::new(&config.theme());
@@ -185,18 +186,23 @@ impl Window {
     }
 
     /// Updates self based on new `config` data
-    ///
-    /// Returns whether a resize is needed based on changes to `config` data.
-    /// Does not test whether `dims` have changed.
-    pub fn update(&mut self, dims: &Unscaled, config: &WindowConfig) -> Option<ActionResize> {
-        let old_dims = std::mem::replace(&mut self.dims, Scaled::new(dims, config));
-        let scale_changed = old_dims.scale != self.dims.scale
-            || old_dims.font_size != self.dims.font_size
-            || old_dims.class_size != self.dims.class_size;
-        if scale_changed {
-            self.glyphs.borrow_mut().clear();
+    pub(crate) fn update(
+        &mut self,
+        dims: &Unscaled,
+        config: &WindowConfig,
+        action: ConfigAction,
+    ) -> Option<ActionResize> {
+        if action.contains(ConfigAction::ANIMATION) {
+            self.anim = super::anim::AnimState::new(&config.theme());
         }
-        scale_changed.then_some(ActionResize)
+
+        if action.intersects(ConfigAction::SCALE_FACTOR | ConfigAction::FONT) {
+            self.dims = Scaled::new(dims, config);
+            self.glyphs.borrow_mut().clear();
+            Some(ActionResize)
+        } else {
+            None
+        }
     }
 
     /// Get the scale factor

@@ -10,17 +10,17 @@ use std::f32;
 use std::time::Instant;
 
 use super::SimpleTheme;
+use crate::Id;
 use crate::cast::{Ceil, Floor, traits::*};
-use crate::config::{Config, WindowConfig};
+use crate::config::Config;
 use crate::dir::{Direction, Directional};
 use crate::draw::{color::Rgba, *};
 use crate::event::EventState;
-use crate::geom::*;
 use crate::text::Forme;
 use crate::theme::dimensions as dim;
 use crate::theme::palette::{InputState, Linear as Palette};
 use crate::theme::{Color, FrameStyle, MarkStyle, Theme, ThemeDraw};
-use crate::{ActionResize, Id};
+use crate::{ConfigAction, geom::*};
 
 // Used to ensure a rectangular background is inside a circular corner.
 // Also the maximum inner radius of circular borders to overlap with this rect.
@@ -51,28 +51,32 @@ pub struct FlatTheme {
 
 impl Default for FlatTheme {
     fn default() -> Self {
-        Self::new()
+        FlatTheme::new(Self::dimensions())
     }
 }
 
 impl FlatTheme {
-    /// Construct
-    #[inline]
-    pub fn new() -> Self {
-        let base = SimpleTheme::new();
-        FlatTheme { base }
+    /// The default dimensions used by this theme
+    pub fn dimensions() -> dim::Unscaled {
+        dim::Unscaled {
+            // NOTE: visual thickness is (button_frame * scale_factor).round() * (1 - BG_SHRINK_FACTOR)
+            button_frame: 2.4,
+            button_inner: 0.0,
+            slider_size: Vec2(24.0, 18.0),
+            shadow_size: Vec2(4.0, 4.0),
+            shadow_rel_offset: Vec2(0.2, 0.3),
+            ..Default::default()
+        }
     }
-}
 
-fn dimensions() -> dim::Unscaled {
-    dim::Unscaled {
-        // NOTE: visual thickness is (button_frame * scale_factor).round() * (1 - BG_SHRINK_FACTOR)
-        button_frame: 2.4,
-        button_inner: 0.0,
-        slider_size: Vec2(24.0, 18.0),
-        shadow_size: Vec2(4.0, 4.0),
-        shadow_rel_offset: Vec2(0.2, 0.3),
-        ..Default::default()
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `FlatTheme::default()` instead.
+    #[inline]
+    pub fn new(dims: dim::Unscaled) -> Self {
+        let base = SimpleTheme::new(dims);
+        FlatTheme { base }
     }
 }
 
@@ -89,22 +93,12 @@ where
 {
     type Draw<'a> = DrawHandle<'a, DS>;
 
-    fn init(&mut self, config: &RefCell<Config>) {
-        <SimpleTheme as Theme<DS>>::init(&mut self.base, config)
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
+        <SimpleTheme as Theme<DS>>::configure(&mut self.base, config, change)
     }
 
-    fn new_window(&mut self, config: &WindowConfig) -> dim::Window {
-        self.base.palette = config.theme().get_active_palette().into();
-        dim::Window::new(&dimensions(), config)
-    }
-
-    fn update_window(
-        &mut self,
-        w: &mut dim::Window,
-        config: &WindowConfig,
-    ) -> Option<ActionResize> {
-        self.base.palette = config.theme().get_active_palette().into();
-        w.update(&dimensions(), config)
+    fn dimensions(&self) -> &dim::Unscaled {
+        &self.base.dims
     }
 
     fn draw<'a>(

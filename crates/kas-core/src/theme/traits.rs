@@ -9,8 +9,8 @@ use super::{ThemeDraw, palette};
 use crate::config::{Config, WindowConfig};
 use crate::draw::{DrawIface, DrawSharedImpl, color};
 use crate::event::EventState;
-use crate::theme::dimensions::Window;
-use crate::{ActionResize, autoimpl};
+use crate::theme::dimensions::{self, Window};
+use crate::{ConfigAction, autoimpl};
 use std::cell::RefCell;
 
 /// A *theme* provides widget sizing and drawing implementations.
@@ -27,35 +27,22 @@ pub trait Theme<DS: DrawSharedImpl> {
         DS: 'a,
         Self: 'a;
 
-    /// Theme initialisation
+    /// Theme configuration
     ///
-    /// The toolkit must call this method before [`Theme::new_window`]
-    /// to allow initialisation specific to the `DrawIface`.
-    fn init(&mut self, config: &RefCell<Config>);
+    /// The toolkit calls this method on start-up with [`ConfigAction::all()`]
+    /// as well as on changes to [`Config`] data.
+    fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction);
 
-    /// Construct per-window storage
+    /// Notification of theme-switch
     ///
-    /// Updates theme from configuration and constructs a scaled per-window size
-    /// cache.
-    ///
-    /// On "standard" monitors, the `dpi_factor` is 1. High-DPI screens may
-    /// have a factor of 2 or higher. The factor may not be an integer; e.g.
-    /// `9/8 = 1.125` works well with many 1440p screens. It is recommended to
-    /// round dimensions to the nearest integer, and cache the result:
-    /// ```notest
-    /// self.margin = i32::conv_to(Nearest, MARGIN * factor);
-    /// ```
-    ///
-    /// A reference to the draw backend is provided allowing configuration.
-    fn new_window(&mut self, config: &WindowConfig) -> Window;
+    /// Don't use this outside of `MultiTheme`.
+    #[doc(hidden)]
+    fn theme_switch(&mut self, config: &WindowConfig) {
+        let _ = config;
+    }
 
-    /// Update a window created by [`Theme::new_window`]
-    ///
-    /// This is called when the DPI factor changes or theme config or dimensions change.
-    ///
-    /// Returns whether a resize is required based on changes to the scale factor or font size.
-    fn update_window(&mut self, window: &mut Window, config: &WindowConfig)
-    -> Option<ActionResize>;
+    /// Get theme dimensions
+    fn dimensions(&self) -> &dimensions::Unscaled;
 
     /// Prepare to draw and construct a [`ThemeDraw`] object
     ///
@@ -64,9 +51,6 @@ pub trait Theme<DS: DrawSharedImpl> {
     /// demand.
     ///
     /// Drawing via this [`ThemeDraw`] object is restricted to the specified `rect`.
-    ///
-    /// The `window` is guaranteed to be one created by a call to
-    /// [`Theme::new_window`] on `self`.
     fn draw<'a>(
         &'a self,
         draw: DrawIface<'a, DS>,
