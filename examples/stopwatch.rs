@@ -87,5 +87,5 @@ fn main() -> kas::runner::Result<()> {
     });
     let _ = app.config_mut().theme.switch_scheme("dark");
     app.with(make_ui(), "Stopwatch", props)
-        .run_with(Theme::new())
+        .run_with(Theme::default())
 }

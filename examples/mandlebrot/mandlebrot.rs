@@ -506,5 +506,5 @@ fn main() -> kas::runner::Result<()> {
     let _ = runner.config_mut().theme.switch_scheme("dark");
     runner
         .with(MandlebrotUI::new(), "Mandlebrot", props)
-        .run_with(kas::theme::FlatTheme::new())
+        .run_with(kas::theme::FlatTheme::default())
 }

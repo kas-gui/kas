@@ -30,14 +30,14 @@ pub struct ShadedTheme {
 
 impl Default for ShadedTheme {
     fn default() -> Self {
-        Self::new()
+        Self::new(Self::dimensions())
     }
 }
 
 impl ShadedTheme {
-    /// Construct
-    pub fn new() -> Self {
-        let base = SimpleTheme::new(dim::Unscaled {
+    /// The default dimensions used by this theme
+    pub fn dimensions() -> dim::Unscaled {
+        dim::Unscaled {
             m_large: 5.0,
             m_text: (3.4, 0.8),
             frame: 5.0,
@@ -49,7 +49,16 @@ impl ShadedTheme {
             shadow_size: Vec2::splat(6.0),
             shadow_rel_offset: Vec2::ZERO,
             ..Default::default()
-        });
+        }
+    }
+
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `ShadedTheme::default()` instead.
+    #[inline]
+    pub fn new(dims: dim::Unscaled) -> Self {
+        let base = SimpleTheme::new(dims);
         ShadedTheme { base }
     }
 }

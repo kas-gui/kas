@@ -38,7 +38,11 @@ impl Default for SimpleTheme {
 }
 
 impl SimpleTheme {
-    /// Construct
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `SimpleTheme::default()` instead (which uses default-constructed
+    /// [`Unscaled`](dim::Unscaled) dimensions).
     #[inline]
     pub fn new(dims: dim::Unscaled) -> Self {
         SimpleTheme {

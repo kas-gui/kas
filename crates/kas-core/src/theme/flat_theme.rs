@@ -51,15 +51,14 @@ pub struct FlatTheme {
 
 impl Default for FlatTheme {
     fn default() -> Self {
-        Self::new()
+        FlatTheme::new(Self::dimensions())
     }
 }
 
 impl FlatTheme {
-    /// Construct
-    #[inline]
-    pub fn new() -> Self {
-        let base = SimpleTheme::new(dim::Unscaled {
+    /// The default dimensions used by this theme
+    pub fn dimensions() -> dim::Unscaled {
+        dim::Unscaled {
             // NOTE: visual thickness is (button_frame * scale_factor).round() * (1 - BG_SHRINK_FACTOR)
             button_frame: 2.4,
             button_inner: 0.0,
@@ -67,7 +66,16 @@ impl FlatTheme {
             shadow_size: Vec2(4.0, 4.0),
             shadow_rel_offset: Vec2(0.2, 0.3),
             ..Default::default()
-        });
+        }
+    }
+
+    /// Construct using the given ([`Unscaled`](dim::Unscaled)) dimensions
+    ///
+    /// Unless you require precise control over dimensions, it is recommended to
+    /// use `FlatTheme::default()` instead.
+    #[inline]
+    pub fn new(dims: dim::Unscaled) -> Self {
+        let base = SimpleTheme::new(dims);
         FlatTheme { base }
     }
 }
