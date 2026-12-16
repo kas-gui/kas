@@ -142,7 +142,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
             any_error = true;
             emit_error!(
                 span,
-                "not supported: #[widget_derive] does not support modifiers on Events trait impl"
+                "not supported: #[derive_widget] does not support modifiers on Events trait impl"
             );
         }
 
@@ -175,7 +175,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                     any_error = true;
                     emit_error!(
                         item,
-                        "not supported: #[widget_derive] can only emulate the functionality of a subset of Events items",
+                        "not supported: #[derive_widget] can only emulate the functionality of a subset of Events items",
                     );
                 }
             }
@@ -263,7 +263,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
     }
     let data_ty = data_ty
         .or(inferred_data_ty)
-        .expect("widget_derive: have data_ty");
+        .expect("derive_widget: have data_ty");
 
     let (impl_generics, ty_generics, where_clause) = scope.generics.split_for_impl();
     let impl_generics = impl_generics.to_token_stream();
@@ -272,28 +272,16 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
 
     let required_tile_methods = quote! {
         #[inline]
-        fn core(&self) -> &impl ::kas::WidgetCore
-        where
-            Self: Sized,
-        {
-            self.#inner.core()
-        }
-
-        #[inline]
-        fn core_mut(&mut self) -> &mut impl ::kas::WidgetCore
-        where
-            Self: Sized,
-        {
-            self.#inner.core_mut()
-        }
-
-        #[inline]
         fn as_tile(&self) -> &dyn ::kas::Tile {
             self
         }
         #[inline]
         fn status(&self) -> ::kas::WidgetStatus {
             self.#inner.status()
+        }
+        #[inline]
+        fn status_mut(&mut self) -> &mut ::kas::WidgetStatus {
+            self.#inner.status_mut()
         }
         #[inline]
         fn id_ref(&self) -> &::kas::Id {
@@ -376,7 +364,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                     if let Pat::Ident(ref pat_ident) = *arg.pat {
                         let axis = &pat_ident.ident;
                         f.block.stmts.insert(0, parse_quote! {
-                            ::kas::WidgetCore::update_status_size_rules(::kas::Tile::core_mut(self), #axis);
+                            {
+                                let id = ::kas::Tile::id(self);
+                                ::kas::Tile::status_mut(self).update_size_rules(&id, #axis);
+                            }
                         });
                     } else {
                         emit_error!(
@@ -393,10 +384,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "set_rect") {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_size_rules(::kas::Tile::core(self));
+                    ::kas::Tile::status(self).require_size_rules(::kas::Tile::id_ref(self));
                 });
                 f.block.stmts.push(parse_quote! {
-                    ::kas::WidgetCore::set_status_set_rect(::kas::Tile::core_mut(self));
+                    ::kas::Tile::status_mut(self).update_set_rect();
                 });
             }
         } else {
@@ -405,7 +396,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
 
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "draw") {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
-                modify_draw(f, &parse_quote! { ::kas::Tile::core(self) });
+                modify_draw(f);
             }
         } else {
             layout_impl.items.push(Verbatim(fn_draw));
@@ -497,7 +488,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "try_probe") {
             if let ImplItem::Fn(f) = &mut tile_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_set_rect(::kas::Tile::core(self));
+                    ::kas::Tile::status(self).require_set_rect(::kas::Tile::id_ref(self));
                 });
             }
         } else {

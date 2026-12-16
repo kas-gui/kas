@@ -239,7 +239,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                     struct #core_type {
                         #rect_ty
                         _id: ::kas::Id,
-                        status: ::kas::WidgetStatus,
+                        _status: ::kas::WidgetStatus,
                         #stor_ty
                     }
 
@@ -248,7 +248,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                             #core_type {
                                 #rect_def
                                 _id: Default::default(),
-                                status: ::kas::WidgetStatus::New,
+                                _status: ::kas::WidgetStatus::New,
                                 #stor_def
                             }
                         }
@@ -258,16 +258,6 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                         #[inline]
                         fn id_ref(&self) -> &::kas::Id {
                             &self._id
-                        }
-
-                        #[inline]
-                        fn status(&self) -> ::kas::WidgetStatus {
-                            self.status
-                        }
-
-                        #[inline]
-                        fn set_status(&mut self, status: ::kas::WidgetStatus) {
-                            self.status = status;
                         }
                     }
                 });
@@ -517,7 +507,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
     let fn_set_rect;
     let mut fn_try_probe = (fn_probe_span.is_some() || children.is_empty()).then_some(quote! {
         fn try_probe(&self, coord: ::kas::geom::Coord) -> Option<::kas::Id> {
-            ::kas::WidgetCore::require_status_set_rect(&#core_path);
+            #core_path._status.require_set_rect(&#core_path._id);
 
             self.rect().contains(coord).then(|| ::kas::Events::probe(self, coord))
         }
@@ -599,7 +589,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                 cx: &::kas::theme::SizeCx,
                 axis: ::kas::layout::AxisInfo,
             ) -> ::kas::layout::SizeRules {
-                ::kas::WidgetCore::update_status_size_rules(&mut #core_path, axis);
+                #core_path._status.update_size_rules(&#core_path._id, axis);
 
                 ::kas::MacroDefinedLayout::size_rules(self, cx, axis)
             }
@@ -612,9 +602,9 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                 rect: ::kas::geom::Rect,
                 hints: ::kas::layout::AlignHints,
             ) {
-                ::kas::WidgetCore::require_status_size_rules(&#core_path);
+                #core_path._status.require_size_rules(&#core_path._id);
                 ::kas::MacroDefinedLayout::set_rect(self, cx, rect, hints);
-                ::kas::WidgetCore::set_status_set_rect(&mut #core_path);
+                #core_path._status.update_set_rect();
             }
         };
 
@@ -623,7 +613,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
         {
             fn_try_probe = Some(quote! {
                 fn try_probe(&self, coord: ::kas::geom::Coord) -> Option<::kas::Id> {
-                    ::kas::WidgetCore::require_status_set_rect(&#core_path);
+                    #core_path._status.require_set_rect(&#core_path._id);
 
                     #toks
                 }
@@ -633,7 +623,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
         if fn_draw.is_none() {
             fn_draw = Some(quote! {
                 fn draw(&self, draw: ::kas::theme::DrawCx) {
-                    ::kas::WidgetCore::require_status_set_rect(&#core_path);
+                    #core_path._status.require_set_rect(&#core_path._id);
 
                     ::kas::MacroDefinedLayout::draw(self, draw);
                 }
@@ -655,9 +645,9 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                 rect: ::kas::geom::Rect,
                 _: ::kas::layout::AlignHints,
             ) {
-                ::kas::WidgetCore::require_status_size_rules(&#core_path);
+                #core_path._status.require_size_rules(&#core_path._id);
                 self.#core._rect = rect;
-                ::kas::WidgetCore::set_status_set_rect(&mut #core_path);
+                #core_path._status.update_set_rect();
             }
         };
 
@@ -683,7 +673,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                     if let Pat::Ident(ref pat_ident) = *arg.pat {
                         let axis = &pat_ident.ident;
                         f.block.stmts.insert(0, parse_quote! {
-                            ::kas::WidgetCore::update_status_size_rules(&mut #core_path, #axis);
+                            #core_path._status.update_size_rules(&#core_path._id, #axis);
                         });
                     } else {
                         emit_error!(
@@ -708,10 +698,10 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                 }
 
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_size_rules(&self.#core);
+                    #core_path._status.require_size_rules(&#core_path._id);
                 });
                 f.block.stmts.push(parse_quote! {
-                    ::kas::WidgetCore::set_status_set_rect(&mut #core_path);
+                    #core_path._status.update_set_rect();
                 });
             }
         } else {
@@ -722,7 +712,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
                 layout_draw_span = Some(f.span());
 
-                modify_draw(f, &quote! { &#core_path });
+                modify_draw(f);
             }
 
             if viewport_impl.is_some() {
@@ -762,7 +752,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                     );
                 }
 
-                modify_draw(f, &quote! { &#core_path });
+                modify_draw(f);
             }
         }
 
@@ -776,7 +766,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
                     coord: ::kas::geom::Coord,
                     offset: ::kas::geom::Offset,
                 ) -> Option<::kas::Id> {
-                    ::kas::WidgetCore::require_status_set_rect(&#core_path);
+                    #core_path._status.require_set_rect(&#core_path._id);
 
                     self.rect().contains(coord).then(|| ::kas::Events::probe(self, coord + offset))
                 }
@@ -828,7 +818,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "try_probe") {
             if let ImplItem::Fn(f) = &mut tile_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_set_rect(&#core_path);
+                    #core_path._status.require_set_rect(&#core_path._id);
                 });
             }
 
@@ -924,7 +914,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
             _: &Self::Data,
             _: ::kas::event::Event,
         ) -> ::kas::event::IsUsed {
-            ::kas::WidgetCore::require_status_set_rect(&#core_path);
+            #core_path._status.require_set_rect(&#core_path._id);
             ::kas::event::Unused
         }
     };
@@ -939,7 +929,7 @@ pub fn widget(attr_span: Span, scope: &mut Scope) -> Result<()> {
         {
             if let ImplItem::Fn(f) = &mut events_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_set_rect(&#core_path);
+                    #core_path._status.require_set_rect(&#core_path._id);
                 });
             }
         } else {
@@ -1031,28 +1021,16 @@ pub fn collect_idents(item_impl: &ItemImpl) -> Vec<(usize, Ident)> {
 pub fn required_tile_methods(name: &str, core_path: &Toks) -> Toks {
     quote! {
         #[inline]
-        fn core(&self) -> &impl ::kas::WidgetCore
-        where
-            Self: Sized,
-        {
-            &#core_path
-        }
-
-        #[inline]
-        fn core_mut(&mut self) -> &mut impl ::kas::WidgetCore
-        where
-            Self: Sized,
-        {
-            &mut #core_path
-        }
-
-        #[inline]
         fn as_tile(&self) -> &dyn ::kas::Tile {
             self
         }
         #[inline]
         fn status(&self) -> ::kas::WidgetStatus {
-            #core_path.status
+            #core_path._status
+        }
+        #[inline]
+        fn status_mut(&mut self) -> &mut ::kas::WidgetStatus {
+            &mut #core_path._status
         }
         #[inline]
         fn id_ref(&self) -> &::kas::Id {
@@ -1066,9 +1044,9 @@ pub fn required_tile_methods(name: &str, core_path: &Toks) -> Toks {
     }
 }
 
-pub fn modify_draw(f: &mut ImplItemFn, core_path: &Toks) {
+pub fn modify_draw(f: &mut ImplItemFn) {
     f.block.stmts.insert(0, parse_quote! {
-        ::kas::WidgetCore::require_status_set_rect(#core_path);
+        ::kas::Tile::status(self).require_set_rect(::kas::Tile::id_ref(self));
     });
 
     if let Some(FnArg::Typed(arg)) = f.sig.inputs.iter().nth(1) {
@@ -1107,7 +1085,7 @@ fn widget_recursive_methods(core_path: &Toks) -> Toks {
 
             #core_path._id = id;
             ::kas::impls::_configure(self, cx, data);
-            ::kas::WidgetCore::update_status_configured(&mut #core_path);
+            #core_path._status.update_configured();
         }
 
         fn _update(
@@ -1115,7 +1093,7 @@ fn widget_recursive_methods(core_path: &Toks) -> Toks {
             cx: &mut ::kas::event::ConfigCx,
             data: &Self::Data,
         ) {
-            ::kas::WidgetCore::require_status(&#core_path, ::kas::WidgetStatus::Configured);
+            #core_path._status.require_configured(&#core_path._id);
             ::kas::impls::_update(self, cx, data);
         }
 
