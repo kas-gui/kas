@@ -380,7 +380,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
                     if let Pat::Ident(ref pat_ident) = *arg.pat {
                         let axis = &pat_ident.ident;
                         f.block.stmts.insert(0, parse_quote! {
-                            ::kas::WidgetCore::update_status_size_rules(::kas::Tile::core_mut(self), #axis);
+                            {
+                                let id = ::kas::Tile::id(self);
+                                ::kas::Tile::status_mut(self).update_size_rules(&id, #axis);
+                            }
                         });
                     } else {
                         emit_error!(
@@ -397,10 +400,10 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "set_rect") {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_size_rules(::kas::Tile::core(self));
+                    ::kas::Tile::status(self).require_size_rules(::kas::Tile::id_ref(self));
                 });
                 f.block.stmts.push(parse_quote! {
-                    ::kas::WidgetCore::set_status_set_rect(::kas::Tile::core_mut(self));
+                    ::kas::Tile::status_mut(self).update_set_rect();
                 });
             }
         } else {
@@ -409,7 +412,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
 
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "draw") {
             if let ImplItem::Fn(f) = &mut layout_impl.items[*index] {
-                modify_draw(f, &parse_quote! { ::kas::Tile::core(self) });
+                modify_draw(f);
             }
         } else {
             layout_impl.items.push(Verbatim(fn_draw));
@@ -501,7 +504,7 @@ fn derive_widget(attr_span: Span, _: DeriveArgs, scope: &mut Scope) -> Result<()
         if let Some((index, _)) = item_idents.iter().find(|(_, ident)| *ident == "try_probe") {
             if let ImplItem::Fn(f) = &mut tile_impl.items[*index] {
                 f.block.stmts.insert(0, parse_quote! {
-                    ::kas::WidgetCore::require_status_set_rect(::kas::Tile::core(self));
+                    ::kas::Tile::status(self).require_set_rect(::kas::Tile::id_ref(self));
                 });
             }
         } else {

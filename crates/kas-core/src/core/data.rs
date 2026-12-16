@@ -158,75 +158,6 @@ pub trait WidgetCore: Default {
     fn id(&self) -> Id {
         self.id_ref().clone()
     }
-
-    /// Get the widget configuration status
-    #[doc(hidden)]
-    fn status(&self) -> WidgetStatus;
-
-    /// Require configuration status of at least `status`
-    #[doc(hidden)]
-    #[inline]
-    fn require_status(&self, status: WidgetStatus) {
-        self.status().require(self.id_ref(), status);
-    }
-
-    /// Require that [`Layout::size_rules`] has been called for both axes
-    #[doc(hidden)]
-    #[inline]
-    fn require_status_size_rules(&self) {
-        self.require_status(WidgetStatus::SizeRulesY);
-    }
-
-    /// Require that [`Layout::set_rect`] has been called
-    #[doc(hidden)]
-    #[inline]
-    fn require_status_set_rect(&self) {
-        self.require_status(WidgetStatus::SetRect);
-    }
-
-    /// Set the widget configuration status
-    #[doc(hidden)]
-    fn set_status(&mut self, status: WidgetStatus);
-
-    /// Update status for [`Events::configure`]
-    ///
-    /// Requires no prior state. Does not imply further actions.
-    #[doc(hidden)]
-    fn update_status_configured(&mut self) {
-        // re-configure does not require repeating other actions
-        let status = self.status().max(WidgetStatus::Configured);
-        self.set_status(status);
-    }
-
-    /// Update status for [`Layout::size_rules`]
-    ///
-    /// Requires at least [`WidgetStatus::Configured`]. When
-    /// `axis.is_vertical()`, requires at least [`WidgetStatus::SizeRulesX`].
-    ///
-    /// Re-calling `size_rules` does not require additional actions.
-    #[doc(hidden)]
-    fn update_status_size_rules(&mut self, axis: AxisInfo) {
-        let id = self.id_ref();
-        let mut status = self.status();
-        if axis.is_horizontal() {
-            status.require(id, WidgetStatus::Configured);
-            status = status.max(WidgetStatus::SizeRulesX);
-        } else {
-            status.require(id, WidgetStatus::SizeRulesX);
-            status = status.max(WidgetStatus::SizeRulesY);
-        }
-        self.set_status(status);
-    }
-
-    /// Set status signifying that [`Layout::set_rect`] has been called
-    ///
-    /// This does not check the prior status; the caller should call
-    /// [`Self::require_status_size_rules`] before this method.
-    #[doc(hidden)]
-    #[inline]
-    fn set_status_set_rect(&mut self) {
-        self.set_status(WidgetStatus::SetRect);
-    }
 }
 
 /// Extension for a widget core with a [`Rect`]
@@ -258,16 +189,6 @@ impl WidgetCore for DefaultCoreType {
     fn id_ref(&self) -> &Id {
         &self._id
     }
-
-    #[inline]
-    fn status(&self) -> WidgetStatus {
-        self._status
-    }
-
-    #[inline]
-    fn set_status(&mut self, status: WidgetStatus) {
-        self._status = status;
-    }
 }
 
 /// Common widget data
@@ -285,16 +206,6 @@ impl WidgetCore for DefaultCoreRectType {
     #[inline]
     fn id_ref(&self) -> &Id {
         &self._id
-    }
-
-    #[inline]
-    fn status(&self) -> WidgetStatus {
-        self._status
-    }
-
-    #[inline]
-    fn set_status(&mut self, status: WidgetStatus) {
-        self._status = status;
     }
 }
 
@@ -336,6 +247,24 @@ impl WidgetStatus {
         }
     }
 
+    /// Require that the widget is configured
+    #[track_caller]
+    pub fn require_configured(self, id: &Id) {
+        self.require(id, WidgetStatus::Configured);
+    }
+
+    /// Require that [`Layout::size_rules`] has been called for both axes
+    #[track_caller]
+    pub fn require_size_rules(self, id: &Id) {
+        self.require(id, WidgetStatus::SizeRulesY);
+    }
+
+    /// Require that [`Layout::set_rect`] has been called
+    #[track_caller]
+    pub fn require_set_rect(self, id: &Id) {
+        self.require(id, WidgetStatus::SetRect);
+    }
+
     /// Get whether the widget is configured
     #[inline]
     pub fn is_configured(self) -> bool {
@@ -346,5 +275,39 @@ impl WidgetStatus {
     #[inline]
     pub fn is_sized(self) -> bool {
         self >= WidgetStatus::SetRect
+    }
+
+    /// Update status for [`Events::configure`]
+    ///
+    /// Requires no prior state. Does not imply further actions.
+    pub fn update_configured(&mut self) {
+        // re-configure does not require repeating other actions
+        let status = (*self).max(WidgetStatus::Configured);
+        *self = status;
+    }
+
+    /// Update status for [`Layout::size_rules`]
+    ///
+    /// Requires at least [`WidgetStatus::Configured`]. When
+    /// `axis.is_vertical()`, requires at least [`WidgetStatus::SizeRulesX`].
+    ///
+    /// Re-calling `size_rules` does not require additional actions.
+    pub fn update_size_rules(&mut self, id: &Id, axis: AxisInfo) {
+        if axis.is_horizontal() {
+            self.require(id, WidgetStatus::Configured);
+            *self = (*self).max(WidgetStatus::SizeRulesX);
+        } else {
+            self.require(id, WidgetStatus::SizeRulesX);
+            *self = (*self).max(WidgetStatus::SizeRulesY);
+        }
+    }
+
+    /// Update status for [`Layout::set_rect`]
+    ///
+    /// This does not check the prior status; the caller should call
+    /// [`Self::require_size_rules`] before this method.
+    #[inline]
+    pub fn update_set_rect(&mut self) {
+        *self = WidgetStatus::SetRect;
     }
 }
