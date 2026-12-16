@@ -98,12 +98,20 @@ pub trait AdaptWidget: Widget + Sized {
         WithStretch::new(self, horiz, vert)
     }
 
-    /// Set the margin style
+    /// Set the margin style (single)
     ///
     /// Returns a wrapper around the input widget.
     #[must_use]
     fn with_margin_style(self, style: MarginStyle) -> WithMarginStyle<Self> {
-        WithMarginStyle::new(self, style)
+        WithMarginStyle::new(self, style, style)
+    }
+
+    /// Set the margin styles (horizontal, vertical)
+    ///
+    /// Returns a wrapper around the input widget.
+    #[must_use]
+    fn with_margin_style_hv(self, horiz: MarginStyle, vert: MarginStyle) -> WithMarginStyle<Self> {
+        WithMarginStyle::new(self, horiz, vert)
     }
 
     /// Contain in a size allocation of at least `size` (virtual pixels)`

@@ -23,21 +23,23 @@ mod WithMarginStyle {
     pub struct WithMarginStyle<W: Widget> {
         #[widget]
         pub inner: W,
-        style: MarginStyle,
+        horiz: MarginStyle,
+        vert: MarginStyle,
     }
 
     impl Self {
         /// Construct
         #[inline]
-        pub fn new(inner: W, style: MarginStyle) -> Self {
-            WithMarginStyle { inner, style }
+        pub fn new(inner: W, horiz: MarginStyle, vert: MarginStyle) -> Self {
+            WithMarginStyle { inner, horiz, vert }
         }
     }
 
     impl Layout for Self {
         fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
             let child_rules = self.inner.size_rules(cx, axis);
-            let margins = cx.margins(self.style).extract(axis);
+            let style = if axis.is_vertical() { self.vert } else { self.horiz };
+            let margins = cx.margins(style).extract(axis);
             child_rules.with_margins(margins)
         }
     }
