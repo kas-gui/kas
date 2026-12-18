@@ -30,7 +30,9 @@ use kas::geom::{Rect, Vec2};
 use kas::layout::{AlignHints, AxisInfo, SizeRules};
 use kas::prelude::*;
 use kas::text::fonts::{self, FontSelector};
-use kas::text::{self, CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status};
+use kas::text::{
+    self, CursorRange, Direction, Forme, LineBreakBytes, LineRanges, NotReady, Status,
+};
 use kas::theme::{Color, DrawCx, SizeCx, TextClass};
 use kas::util::UndoStack;
 use kas::{Layout, autoimpl};
@@ -2310,9 +2312,19 @@ impl Common {
                     return Ok(EventAction::Used);
                 }
             }
-            Command::Home if c_byte > 0 => Action::Move(TextIndex::new(c_p, 0), None),
+            Command::Home if c_byte > 0 => {
+                let b = LineRanges::new(c_part.as_str())
+                    .filter_map(|(range, _)| (range.start <= c_byte).then_some(range.start))
+                    .last()
+                    .unwrap_or(0);
+                Action::Move(TextIndex::new(c_p, b), None)
+            }
             Command::End if c_byte < c_part_len => {
-                Action::Move(TextIndex::new(c_p, c_part_len), None)
+                let b = LineRanges::new(c_part.as_str())
+                    .filter_map(|(range, _)| (range.end >= c_byte).then_some(range.end))
+                    .next()
+                    .unwrap_or(c_part_len);
+                Action::Move(TextIndex::new(c_p, b), None)
             }
             Command::DocHome if c_p > 0 || c_byte > 0 => Action::Move(TextIndex::new(0, 0), None),
             Command::DocEnd if c_p + 1 < parts.len() || c_byte < c_part_len => {
