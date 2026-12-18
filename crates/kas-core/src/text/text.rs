@@ -256,53 +256,17 @@ impl<T: FormattableText> Text<T> {
     }
 }
 
-impl<'a> Text<&'a str> {
-    /// Use the specified text colors
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_colors(self, colors: TextColors) -> Text<Decorated<&'a str>> {
+impl<T: AsDecorated> Text<T> {
+    /// Support text decorations (colors, lines)
+    pub fn as_decorated(self) -> Text<Decorated<T>> {
         Text {
             inner: self.inner,
-            text: Decorated::from(self.text).with_colors(colors),
-        }
-    }
-
-    /// Use the specified text foreground color
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_color(self, color: Color) -> Text<Decorated<&'a str>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_color(color),
+            text: self.text.as_decorated(),
         }
     }
 }
 
 impl Text<String> {
-    /// Use the specified text colors
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_colors(self, colors: TextColors) -> Text<Decorated<String>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_colors(colors),
-        }
-    }
-
-    /// Use the specified text foreground color
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_color(self, color: Color) -> Text<Decorated<String>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_color(color),
-        }
-    }
-
     /// Insert a `text` at the given position
     ///
     /// This may be used to edit the raw text instead of replacing it.
