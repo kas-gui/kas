@@ -299,7 +299,7 @@ where
             FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
                 let bg_col = bg.as_field(self.palette, state);
-                self.input_field(rect, bg_col, state.nav_focus());
+                self.input_field(rect, bg_col, state.has_focus());
             }
             FrameStyle::Window => {
                 let outer = Quad::conv(rect);
@@ -324,7 +324,7 @@ where
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
         let bg_col = self.palette.field(state);
-        let inner = self.input_field(rect, bg_col, state.nav_focus());
+        let inner = self.input_field(rect, bg_col, state.has_focus());
 
         self.as_flat()
             .check_mark(inner, state, checked, last_change);
@@ -337,7 +337,7 @@ where
         let bg_col = self.palette.field(state);
 
         let inner = self
-            .input_field(rect, bg_col, state.nav_focus())
+            .input_field(rect, bg_col, state.has_focus())
             .shrink(self.w.dims.m_inner as f32);
 
         if anim_fade < 1.0 {

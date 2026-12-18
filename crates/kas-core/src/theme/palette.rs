@@ -113,6 +113,12 @@ impl InputState {
         self.contains(InputState::INPUT_FOCUS)
     }
 
+    /// Check for any of `UNDER_MOUSE`, `NAV_FOCUS` or `INPUT_FOCUS`
+    #[inline]
+    pub fn has_focus(self) -> bool {
+        self.intersects(InputState::UNDER_MOUSE | InputState::NAV_FOCUS | InputState::INPUT_FOCUS)
+    }
+
     /// Extract `SEL_FOCUS` bit
     #[inline]
     pub fn sel_focus(self) -> bool {
