@@ -319,7 +319,7 @@ Demonstration of *as-you-type* formatting from **Markdown**.
         Splitter::new(collection![
             MultiPartEditor::new(DOC)
                 .with_highlighter(SyntectHighlighter::new_by_name("Markdown"))
-                .on_edit(|cx, editor| {
+                .after_edit(|cx, editor| {
                     cx.push(UpdateContents(editor.text_to_string()));
                 })
                 .map_any(),

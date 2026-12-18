@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! Supporting elements for syntax highlighting
+//! Highlighting machinery for text editors
 
 mod cache;
 #[cfg(feature = "syntect")] mod syntect;
@@ -70,6 +70,7 @@ pub struct Token {
     pub decoration: Decoration,
 }
 
+/// Requirements on a highlighter
 pub trait Highlighter {
     /// Error type
     ///
@@ -86,7 +87,7 @@ pub trait Highlighter {
     #[must_use]
     fn configure(&mut self, cx: &mut ConfigCx) -> Option<ActionRestart>;
 
-    /// Get scheme colors
+    /// Get the color scheme
     ///
     /// This method allows usage of the highlighter's colors by the editor.
     fn palette(&self) -> Palette;
@@ -121,7 +122,7 @@ pub trait Highlighter {
     ) -> Result<(), Self::Error>;
 }
 
-/// An implementation of [`Highlighter`] which doesn't highlight anything
+/// A [`Highlighter`] which doesn't do anything
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Plain;
 impl Highlighter for Plain {
