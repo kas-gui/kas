@@ -28,7 +28,7 @@ use std::num::NonZeroUsize;
 /// -   Size and draw using [`Layout`] methods
 #[derive(Clone, Debug)]
 #[autoimpl(Deref, DerefMut using self.inner)]
-pub struct Text<T: FormattableText> {
+pub struct Text<T> {
     inner: ConfiguredForme,
     text: T,
 }
@@ -62,7 +62,7 @@ impl<T: FormattableText> Layout for Text<T> {
     }
 }
 
-impl<T: FormattableText> Text<T> {
+impl<T> Text<T> {
     /// Construct from a text model
     ///
     /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
@@ -104,7 +104,9 @@ impl<T: FormattableText> Text<T> {
     pub fn take_text(self) -> T {
         self.text
     }
+}
 
+impl<T: FormattableText> Text<T> {
     /// Set the text
     ///
     /// Returns `true` when new `text` contents do not match old contents. In
