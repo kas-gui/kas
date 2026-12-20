@@ -12,8 +12,8 @@ mod guard;
 pub mod highlight;
 mod multi_part;
 
-pub use edit_box::EditBox;
-pub use edit_field::EditBoxCore;
+pub use edit_box::TextInput;
+pub use edit_field::TextInputCore;
 pub use editor::Editor;
 pub use guard::*;
 use kas::data_transfer::DataTransferId;

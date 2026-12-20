@@ -20,7 +20,7 @@
 //! is still fast.
 
 use kas::prelude::*;
-use kas::widgets::edit::{AutoEditGuard, EditBox, Editor};
+use kas::widgets::edit::{AutoEditGuard, Editor, TextInput};
 use kas::widgets::{Button, Label, List, RadioButton, ScrollRegion, Separator, Text};
 use kas::widgets::{column, row};
 use std::rc::Rc;
@@ -105,7 +105,7 @@ mod ListEntry {
     #[widget]
     #[layout(column! [
         row! [self.label, self.radio],
-        self.edit,
+        self.text,
     ])]
     struct ListEntry {
         core: widget_core!(),
@@ -114,7 +114,7 @@ mod ListEntry {
         #[widget(&data.active)]
         radio: RadioButton<usize>,
         #[widget(&())]
-        edit: EditBox<ListEntryGuard>,
+        text: TextInput<ListEntryGuard>,
     }
 
     impl Events for Self {
@@ -123,7 +123,7 @@ mod ListEntry {
         fn handle_messages(&mut self, cx: &mut EventCx, data: &Data) {
             if let Some(SelectEntry(n)) = cx.try_pop() {
                 if data.active != n {
-                    cx.push(Update::Select(n, self.edit.text().clone()));
+                    cx.push(Update::Select(n, self.text.text().clone()));
                 }
             }
         }
@@ -139,7 +139,7 @@ mod ListEntry {
                     move |_, active| *active == n,
                     move || SelectEntry(n),
                 ),
-                edit: EditBox::new(ListEntryGuard(n)).with_text(format!("Entry #{}", n + 1)),
+                text: TextInput::new(ListEntryGuard(n)).with_text(format!("Entry #{}", n + 1)),
             }
         }
     }
@@ -150,7 +150,7 @@ fn main() -> kas::runner::Result<()> {
 
     let controls = row![
         "Number of rows:",
-        EditBox::parser(Control::SetLen),
+        TextInput::parser(Control::SetLen),
         row![
             // This button is just a click target; it doesn't do anything!
             Button::label_msg("Set", Control::None),

@@ -100,8 +100,8 @@ pub enum FrameStyle {
     InvisibleButton,
     /// Border of a tab
     Tab,
-    /// Frame with a background, often used for editable text
-    EditBox,
+    /// A (text) input field: background using the `field` color with a border
+    Input,
     /// Window decoration (excludes top buttons)
     Window,
 }

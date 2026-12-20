@@ -263,7 +263,7 @@ where
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
             }
-            FrameStyle::EditBox => {
+            FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
                 let bg_col = bg.as_field(self.palette, state);
                 self.draw_edit_box(rect, bg_col, state.nav_focus());

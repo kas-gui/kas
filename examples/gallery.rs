@@ -183,8 +183,8 @@ fn widgets() -> Page<AppData> {
     let widgets = grid! {
         row!["ScrollLabel", ScrollLabel::new(text).map_any()],
         row![
-            "EditBox",
-            EditBox::new(MagicGuard)
+            "TextInput",
+            TextInput::new(MagicGuard)
                 .with_highlighter(MagicHighlighter)
                 .with_text("length must not be a multiple of 8!")
                 .map_any(),
@@ -624,8 +624,8 @@ fn filter_list() -> Page<AppData> {
         struct {
             core: widget_core!(),
             filter: MonthYearFilter,
-            #[widget(&())] filter_field: EditBox<AutoInstantParseGuard<MonthYearFilter>> =
-                EditBox::auto_instant_parser(FilterUpdate),
+            #[widget(&())] filter_field: TextInput<AutoInstantParseGuard<MonthYearFilter>> =
+                TextInput::auto_instant_parser(FilterUpdate),
             #[widget(&self.filter)] list: ScrollRegion<ListView<Generator, driver::View, Down>>
                 =
                 ScrollRegion::new_viewport(ListView::new(clerk, driver::View).with_num_visible(24)),

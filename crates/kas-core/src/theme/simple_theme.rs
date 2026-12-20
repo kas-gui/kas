@@ -321,7 +321,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.button_frame(outer, col_frame, col_bg, state);
             }
-            FrameStyle::EditBox => self.edit_box(id, outer, bg),
+            FrameStyle::Input => self.edit_box(id, outer, bg),
         }
     }
 

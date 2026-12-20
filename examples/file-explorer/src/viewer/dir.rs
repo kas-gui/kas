@@ -127,7 +127,7 @@ mod DirView {
     #[widget]
     #[layout(
         frame!(self.list)
-            .with_style(FrameStyle::EditBox)
+            .with_style(FrameStyle::Input)
             .with_margin_style(MarginStyle::None)
     )]
     pub struct DirView {

@@ -5,10 +5,8 @@
 
 //! SpinBox widget
 
-use crate::{
-    MarkButton,
-    edit::{EditBoxCore, EditGuard, Editor},
-};
+use crate::MarkButton;
+use crate::edit::{EditGuard, Editor, TextInputCore};
 use kas::messages::{DecrementStep, IncrementStep, ReplaceSelectedText, SetValueF64, SetValueText};
 use kas::prelude::*;
 use kas::text::Text;
@@ -208,13 +206,13 @@ mod SpinBox {
     #[widget]
     #[layout(
         frame!(row![self.edit, self.unit, column! [self.b_up, self.b_down]])
-            .with_style(FrameStyle::EditBox)
+            .with_style(FrameStyle::Input)
             .with_stretch(None, Stretch::Filler)
     )]
     pub struct SpinBox<A, T: SpinValue> {
         core: widget_core!(),
         #[widget]
-        edit: EditBoxCore<SpinGuard<A, T>>,
+        edit: TextInputCore<SpinGuard<A, T>>,
         unit: Text<String>,
         #[widget(&())]
         b_up: MarkButton<SpinBtn>,
@@ -235,7 +233,7 @@ mod SpinBox {
         ) -> Self {
             SpinBox {
                 core: Default::default(),
-                edit: EditBoxCore::new(SpinGuard::new(range, Box::new(state_fn)))
+                edit: TextInputCore::new(SpinGuard::new(range, Box::new(state_fn)))
                     .with_width_em(3.0, 8.0),
                 unit: Text::new("".to_string(), false).with_class(TextClass::Label),
                 b_up: MarkButton::new_msg(
@@ -345,7 +343,7 @@ mod SpinBox {
             } else {
                 Color::DEFAULT
             };
-            draw_edit.frame(self.rect(), FrameStyle::EditBox, bg);
+            draw_edit.frame(self.rect(), FrameStyle::Input, bg);
 
             self.edit.draw(draw_edit);
             self.unit.draw(draw.re());

@@ -65,7 +65,7 @@ mod MultiPartEditor {
                 rules.append(bar_rules);
             }
 
-            let frame_rules = cx.frame(FrameStyle::EditBox, axis);
+            let frame_rules = cx.frame(FrameStyle::Input, axis);
             self.frame_offset_ex_margin
                 .set_component(axis, frame_rules.size());
             let (rules, offset, size) = frame_rules.surround(rules);
@@ -113,7 +113,7 @@ mod MultiPartEditor {
 
         fn draw(&self, mut draw: DrawCx) {
             let bg = self.inner.common.background_color();
-            draw.frame(self.rect(), FrameStyle::EditBox, bg);
+            draw.frame(self.rect(), FrameStyle::Input, bg);
 
             self.inner
                 .draw_with_offset(draw.re(), self.clip_rect, self.scroll.offset());

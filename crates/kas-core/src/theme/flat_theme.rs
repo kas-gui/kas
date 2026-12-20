@@ -399,7 +399,7 @@ where
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
             }
-            FrameStyle::EditBox => self.edit_box(id, outer, bg),
+            FrameStyle::Input => self.edit_box(id, outer, bg),
         }
     }
 

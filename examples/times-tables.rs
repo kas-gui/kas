@@ -3,7 +3,7 @@
 use kas::prelude::*;
 use kas::view::clerk::{Clerk, GeneratorChanges, IndexedGenerator, Len};
 use kas::view::{GridIndex, GridView, SelectionMode, SelectionMsg, driver};
-use kas::widgets::{EditBox, ScrollRegion, column, row};
+use kas::widgets::{ScrollRegion, TextInput, column, row};
 
 /// A cache of the visible part of our table
 #[derive(Debug, Default)]
@@ -58,7 +58,7 @@ fn main() -> kas::runner::Result<()> {
     struct SetLen(u32);
 
     let ui = column![
-        row!["From 1 to", EditBox::parser(SetLen)],
+        row!["From 1 to", TextInput::parser(SetLen)],
         table.h_align(Align::BR),
     ];
     let ui = ui

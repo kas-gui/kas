@@ -8,7 +8,7 @@
 //! The struct [`Editor`] provides a public API for text-editing actions.
 //!
 //! [`Component`] is a lower-level type for integrating a text editor into a
-//! widget (this is used, for example, in [`EditBoxCore`].
+//! widget (this is used, for example, in [`TextInputCore`].
 //!
 //! [`Common`] and [`Part`] are lower-level components of [`Component`]: a
 //! single-paragraph editor should have one of each while a multi-paragraph
@@ -466,7 +466,7 @@ impl PartList for Vec<Part> {
 /// Inner editor interface
 ///
 /// This type provides an API usable by [`EditGuard`] and (read-only) via
-/// [`Deref`](std::ops::Deref) from [`EditBoxCore`] and [`EditBox`].
+/// [`Deref`](std::ops::Deref) from [`TextInputCore`] and [`TextInput`].
 #[autoimpl(Debug)]
 pub struct Editor {
     common: Common,
@@ -477,7 +477,7 @@ pub struct Editor {
 /// Editor component
 ///
 /// This is a component used to implement an editor widget. It is used, for
-/// example, in [`EditBoxCore`].
+/// example, in [`TextInputCore`].
 ///
 /// ### Special behaviour
 ///

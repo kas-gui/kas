@@ -6,7 +6,7 @@
 //! Counter example (simple button)
 
 use kas::prelude::*;
-use kas::widgets::{Adapt, Button, EditBox, Splitter, column, row};
+use kas::widgets::{Adapt, Button, Splitter, TextInput, column, row};
 
 #[derive(Clone, Debug)]
 enum Message {
@@ -24,7 +24,7 @@ fn main() -> kas::runner::Result<()> {
         ]
         .map_any(),
         Splitter::right(vec![]).on_update(|cx, panes, len| panes.resize_with(len, cx, *len, |n| {
-            EditBox::text(format!("Pane {}", n + 1))
+            TextInput::text(format!("Pane {}", n + 1))
                 .with_multi_line(true)
                 .map_any()
         })),
