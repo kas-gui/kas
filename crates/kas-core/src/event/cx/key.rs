@@ -28,7 +28,7 @@ struct LostFocus {
 
 /// Keyboard and IME focus tracking
 #[derive(Debug, Default)]
-pub(super) struct Input {
+pub(super) struct KeyInput {
     focus: Option<Id>,
     key_focus: bool,
     ime_focus: bool,
@@ -44,7 +44,7 @@ pub(super) struct Input {
     has_reported_ime_not_supported: bool,
 }
 
-impl Input {
+impl KeyInput {
     #[inline]
     pub(super) fn sel_focus(&self) -> Option<&Id> {
         self.focus.as_ref()

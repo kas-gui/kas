@@ -28,7 +28,7 @@ use crate::runner::{Platform, RunnerT, WindowDataErased};
 use crate::theme::dimensions::Window as ThemeWindow;
 use crate::window::{Decorations, PopupDescriptor, WindowId};
 use crate::{ConfigAction, Id, Node};
-use key::Input;
+use key::KeyInput;
 use nav::NavFocus;
 
 #[cfg(feature = "accesskit")] mod accessibility;
@@ -76,7 +76,7 @@ pub struct EventState {
     #[cfg(feature = "accesskit")]
     accesskit_is_enabled: bool,
     modifiers: ModifiersState,
-    input: Input,
+    input: KeyInput,
     nav: NavFocus,
     key_depress: LinearMap<PhysicalKey, Id>,
     pub(crate) mouse: Mouse,
@@ -110,7 +110,7 @@ impl EventState {
             #[cfg(feature = "accesskit")]
             accesskit_is_enabled: false,
             modifiers: ModifiersState::empty(),
-            input: Input::default(),
+            input: KeyInput::default(),
             nav: NavFocus::default(),
             key_depress: Default::default(),
             mouse: Default::default(),
