@@ -14,7 +14,7 @@ mod multi_part;
 
 pub use edit_box::EditBox;
 pub use edit_field::EditBoxCore;
-pub use editor::{Common, Editor, Part};
+pub use editor::Editor;
 pub use guard::*;
 use kas::data_transfer::DataTransferId;
 pub use multi_part::MultiPartEditor;
