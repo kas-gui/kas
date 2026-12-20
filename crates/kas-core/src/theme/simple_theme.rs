@@ -130,7 +130,7 @@ impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
+    pub fn input_field(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = bg.as_field(self.palette, state);
         if col_bg != self.palette.background {
@@ -321,7 +321,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.button_frame(outer, col_frame, col_bg, state);
             }
-            FrameStyle::Input => self.edit_box(id, outer, bg),
+            FrameStyle::Input => self.input_field(id, outer, bg),
         }
     }
 
