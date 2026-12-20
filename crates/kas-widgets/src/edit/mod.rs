@@ -17,7 +17,7 @@ pub use edit_field::TextInputCore;
 pub use editor::Editor;
 pub use guard::*;
 use kas::data_transfer::DataTransferId;
-pub use multi_part::MultiPartEditor;
+pub use multi_part::TextEditor;
 
 use kas::cast::Cast;
 use kas::event::{FocusSource, PhysicalKey};

@@ -351,7 +351,7 @@ Demonstration of *as-you-type* formatting from **Markdown**.
             .map_any()
             .pack(AlignHints::TOP_RIGHT),
         Splitter::new(collection![
-            MultiPartEditor::new(DOC)
+            TextEditor::new(DOC)
                 .with_highlighter(SyntectHighlighter::new_by_name("Markdown"))
                 .after_edit(|cx, editor| {
                     cx.push(UpdateContents(editor.text_to_string()));

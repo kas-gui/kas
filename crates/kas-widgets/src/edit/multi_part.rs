@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! The [`MultiPartEditor`] widget
+//! The [`TextEditor`] widget
 
 use super::editor::{Common, EventAction, Part};
 use crate::edit::editor::{ActionResetStatus, PartList, TextIndex};
@@ -25,7 +25,7 @@ const AFTER_EDIT: TimerId = TimerId::new(1, false);
 struct CallOnEdit(Range<TextIndex>);
 
 #[impl_self]
-mod MultiPartEditor {
+mod TextEditor {
     /// A scalable editor with highlighting support
     ///
     /// This editor is designed from the ground up to be scalable to large
@@ -36,7 +36,7 @@ mod MultiPartEditor {
     /// A [`Highlighter`] may be used.
     #[autoimpl(Debug ignore self.on_edit, self.after_edit where H: trait)]
     #[widget]
-    pub struct MultiPartEditor<H: Highlighter = Plain> {
+    pub struct TextEditor<H: Highlighter = Plain> {
         core: widget_core!(),
         scroll: ScrollComponent,
         // NOTE: inner is a Viewport which doesn't use update methods, therefore we don't call them.
@@ -213,18 +213,18 @@ mod MultiPartEditor {
         }
     }
 
-    impl Default for MultiPartEditor<Plain> {
+    impl Default for TextEditor<Plain> {
         #[inline]
         fn default() -> Self {
-            MultiPartEditor::new("")
+            TextEditor::new("")
         }
     }
 
-    impl MultiPartEditor<Plain> {
-        /// Construct a `MultiPartEditor`
+    impl TextEditor<Plain> {
+        /// Construct a `TextEditor`
         #[inline]
         pub fn new(text: &str) -> Self {
-            MultiPartEditor {
+            TextEditor {
                 core: Default::default(),
                 scroll: Default::default(),
                 inner: Inner::default().with_text(text),
@@ -248,9 +248,9 @@ mod MultiPartEditor {
         /// Note: this method discards the edit handlers; call before
         /// [`Self::on_edit`] or [`Self::after_edit`].
         #[inline]
-        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> MultiPartEditor<H2> {
+        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> TextEditor<H2> {
             debug_assert!(self.on_edit.is_none());
-            MultiPartEditor {
+            TextEditor {
                 core: self.core,
                 scroll: self.scroll,
                 inner: self.inner.with_highlighter(highlighter),
@@ -375,7 +375,7 @@ mod MultiPartEditor {
 
         /// Set the initial text (inline)
         ///
-        /// This method should only be used on a new `MultiPartEditor`.
+        /// This method should only be used on a new `TextEditor`.
         #[inline]
         #[must_use]
         pub fn with_text(mut self, text: &str) -> Self {
@@ -431,7 +431,7 @@ impl<'a> DoubleEndedIterator for MultiPartIterator<'a> {
 
 #[impl_self]
 mod Inner {
-    /// Inner ([`Viewport`]) widget of [`MultiPartEditor`]
+    /// Inner ([`Viewport`]) widget of [`TextEditor`]
     #[derive(Debug)]
     #[widget]
     pub struct Inner<H: Highlighter> {
