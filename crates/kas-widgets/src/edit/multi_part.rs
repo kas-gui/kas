@@ -26,14 +26,14 @@ struct CallOnEdit(Range<TextIndex>);
 
 #[impl_self]
 mod TextEditor {
-    /// A scalable editor with highlighting support
+    /// A scalable text editor
     ///
-    /// This editor is designed from the ground up to be scalable to large
-    /// text documents by breaking the text into parts at every mandatory line
-    /// break. It should support lag-free editing even in debug builds,
-    /// excepting esoteric cases (extremely long lines or extremely many lines).
+    /// ### Performance
     ///
-    /// A [`Highlighter`] may be used.
+    /// Text representation uses one [`Part`] per line. Edit operations are
+    /// `O(n)` where `n` is the length of the line. This editor should support
+    /// lag-free editing even in debug builds (except with extremely long
+    /// lines).
     #[autoimpl(Debug ignore self.on_edit, self.after_edit where H: trait)]
     #[widget]
     pub struct TextEditor<H: Highlighter = Plain> {

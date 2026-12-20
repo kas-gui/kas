@@ -18,38 +18,30 @@ use std::str::FromStr;
 
 #[impl_self]
 mod TextInput {
-    /// A text-edit box
+    /// A text input field
     ///
-    /// A single- or multi-line editor for unformatted text.
-    ///
-    /// By default, the editor supports a single-line only;
-    /// [`Self::with_multi_line`] can be used to change this.
+    /// This widget supports both single-line text entry (the default) and
+    /// multi-line text entry (use [`Self::with_multi_line`]).
     ///
     /// ### Event handling
     ///
-    /// This widget attempts to handle all standard text-editor input and scroll
-    /// events.
+    /// This widget should support all standard forms of input: (virtual)
+    /// keyboard and input method editor (IME) input along with mouse and touch-
+    /// screen selection.
     ///
-    /// Key events for moving the edit cursor (e.g. arrow keys) are consumed
-    /// only if the edit cursor is moved while key events for adjusting or using
-    /// the selection (e.g. `Command::Copy` and `Command::Deselect`)
-    /// are consumed only when a selection exists. In contrast, key events for
-    /// inserting or deleting text are always consumed.
-    ///
-    /// [`Command::Enter`] inserts a line break in multi-line mode, but in
-    /// single-line mode or if the <kbd>Shift</kbd> key is held it is treated
-    /// the same as [`Command::Activate`].
+    /// [`Command::Activate`] and <kbd>Shift + Enter</kbd> trigger an
+    /// "activation" (see [`EditGuard::activate`]).
+    /// In single-line mode, [`Command::Enter`] and the <kbd>Enter</kbd> key do
+    /// the same thing, whereas in multi-line mode they insert a line break.
     ///
     /// ### Performance and limitations
     ///
     /// Text representation is via a single [`String`]. Edit operations are
     /// `O(n)` where `n` is the length of text (with text layout algorithms
     /// having greater cost than copying bytes in the backing [`String`]).
-    /// This isn't necessarily *slow*; when run with optimizations the type can
-    /// handle type-setting around 20kB of UTF-8 in under 10ms (with significant
-    /// scope for optimization, given that currently layout is re-run from
-    /// scratch on each key stroke). Regardless, this approach is not designed
-    /// to scale to handle large documents via a single `TextInput` widget.
+    /// This isn't necessarily *slow* (in optimized builds it can handle
+    /// type-setting around 20kB of UTF-8 in under 10ms), but it does not scale
+    /// well to large documents (see also [`TextEditor`](super::TextEditor)).
     ///
     /// ### Messages
     ///
@@ -419,6 +411,10 @@ impl<G: EditGuard, H: Highlighter> TextInput<G, H> {
     ///
     /// This affects the (vertical) size allocation, alignment, text wrapping
     /// and whether the <kbd>Enter</kbd> key may insert a line break.
+    ///
+    /// Performance note: `TextInput` operations are O(n) on the length of the
+    /// text. For large documents [`TextEditor`](super::TextEditor) should be
+    /// preferred.
     #[inline]
     #[must_use]
     pub fn with_multi_line(mut self, multi_line: bool) -> Self {

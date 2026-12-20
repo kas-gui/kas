@@ -18,50 +18,13 @@ use std::ops::Deref;
 
 #[impl_self]
 mod TextInputCore {
-    /// A text-edit field (single- or multi-line)
+    /// A text input field (core)
     ///
-    /// The [`TextInput`] widget should be preferred in almost all cases; this
-    /// widget is a component of [`TextInput`] and has some special behaviour.
+    /// This is a [`Viewport`] widget (i.e. it does not drive scrolling).
+    /// Unless you are building a derived widget you should use [`TextInput`]
+    /// instead.
     ///
-    /// By default, the editor supports a single-line only;
-    /// [`Self::with_multi_line`] can be used to change this.
-    ///
-    /// ### Event handling
-    ///
-    /// This widget attempts to handle all standard text-editor input and scroll
-    /// events.
-    ///
-    /// Key events for moving the edit cursor (e.g. arrow keys) are consumed
-    /// only if the edit cursor is moved while key events for adjusting or using
-    /// the selection (e.g. `Command::Copy` and `Command::Deselect`)
-    /// are consumed only when a selection exists. In contrast, key events for
-    /// inserting or deleting text are always consumed.
-    ///
-    /// [`Command::Enter`] inserts a line break in multi-line mode, but in
-    /// single-line mode or if the <kbd>Shift</kbd> key is held it is treated
-    /// the same as [`Command::Activate`].
-    ///
-    /// ### Performance and limitations
-    ///
-    /// Text representation is via a single [`String`]. Edit operations are
-    /// `O(n)` where `n` is the length of text (with text layout algorithms
-    /// having greater cost than copying bytes in the backing [`String`]).
-    /// This isn't necessarily *slow*; when run with optimizations the type can
-    /// handle type-setting around 20kB of UTF-8 in under 10ms (with significant
-    /// scope for optimization, given that currently layout is re-run from
-    /// scratch on each key stroke). Regardless, this approach is not designed
-    /// to scale to handle large documents via a single `TextInputCore` widget.
-    ///
-    /// ### Messages
-    ///
-    /// [`SetValueText`] may be used to replace the entire text and
-    /// [`ReplaceSelectedText`] may be used to replace selected text when this
-    /// widget is not [read-only](Editor::is_read_only). Both add an item to
-    /// the undo history and invoke the action handler [`EditGuard::edit`].
-    ///
-    /// ### Special behaviour
-    ///
-    /// This is a [`Viewport`] widget.
+    /// See also [`TextInput`] documentation (all of which applies here).
     #[autoimpl(Debug where G: trait, H: trait)]
     #[widget]
     #[layout(self.editor)]

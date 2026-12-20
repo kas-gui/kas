@@ -20,10 +20,11 @@ use std::fmt::Debug;
 
 #[impl_self]
 mod Label {
-    /// A text label
+    /// A fixed text label
     ///
-    /// `Label` text is set at construction time. It may also be set by
-    /// [`Self::set_text`].
+    /// `Label` text is set at construction time. Text may be changed using
+    /// [`Self::set_text`], but the [`Text`](crate::Text) widget may be easier
+    /// to use for dynamic content.
     ///
     /// By default, this uses [`TextClass::Label`]; see [`Self::set_class`] and
     /// [`Self::with_class`].

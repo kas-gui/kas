@@ -3,7 +3,22 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! The [`EditBoxCore`] and [`EditBox`] widgets, plus supporting items
+//! # Text editors
+//!
+//! The [`TextInput`] widget is an input field for small texts:
+//!
+//! -   Supports single-line and (short) multi-line usage
+//! -   May be used in autonomous mode (i.e. as a stateful text box)
+//! -   May be used in dependent mode (contents formatted from input data on `update`)
+//! -   Supports "activate" (<kbd>↵</kbd> or <kbd>Enter</kbd> key in single-line mode) and focus-loss triggers
+//! -   Supports custom "guards" implementing [`AutoEditGuard`] or [`EditGuard`]
+//! -   Supports (syntax) highlighting via a [`highlight`]-er
+//!
+//! The [`TextEditor`] widget is an editor for large texts / documents:
+//!
+//! -   Lag-free editing for large documents (multi-line only)
+//! -   Can only be used in autonomous mode (no `update` method)
+//! -   Supports (syntax) highlighting via a [`highlight`]-er
 
 mod edit_box;
 mod edit_field;
