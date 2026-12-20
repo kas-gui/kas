@@ -256,12 +256,12 @@ impl<T: FormattableText> Text<T> {
     }
 }
 
-impl<T: AsDecorated> Text<T> {
+impl<T: IntoDecorated> Text<T> {
     /// Support text decorations (colors, lines)
     pub fn as_decorated(self) -> Text<Decorated<T>> {
         Text {
             inner: self.inner,
-            text: self.text.as_decorated(),
+            text: self.text.into_decorated(),
         }
     }
 }

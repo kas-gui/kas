@@ -124,7 +124,7 @@ mod Editor {
 
                 self.editor = TextEditor::new(text)
                     .with_highlighter(SyntectHighlighter::new(syntax))
-                    .on_edit(|cx, _| cx.push(Edited));
+                    .on_edit(|cx, _, _| cx.push(Edited));
                 self.edited = false;
             } else if let Some(Saved(result)) = cx.try_pop() {
                 match result {

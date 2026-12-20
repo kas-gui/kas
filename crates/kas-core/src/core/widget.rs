@@ -266,7 +266,7 @@ pub trait Viewport: Widget {
     /// limitation that widgets cannot easily detect a parent's state while
     /// being drawn).
     ///
-    /// [`TextInput`]: ../kas_widgets/edit/TextInput
+    /// [`TextInput`]: ../kas/widgets/edit/struct.TextInput.html
     fn draw_with_offset(&self, draw: DrawCx, viewport: Rect, offset: Offset);
 
     /// Probe a coordinate for a widget's [`Id`]

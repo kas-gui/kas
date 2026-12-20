@@ -10,7 +10,7 @@ use crate::event::{CanRedraw, ConfigCx};
 use crate::geom::Rect;
 use crate::layout::AlignHints;
 use crate::text::{
-    AsDecorated, Decorated, Decoration, DecorationType, FormattableText, LineStyle, Text, fonts,
+    Decorated, Decoration, DecorationType, FormattableText, IntoDecorated, LineStyle, Text, fonts,
 };
 use crate::theme::{Color, SizeCx, TextClass, TextColors};
 use crate::{Events, Layout, Role, RoleCx, Tile};
@@ -23,7 +23,7 @@ mod Label {
     /// A fixed text label
     ///
     /// `Label` text is set at construction time. Text may be changed using
-    /// [`Self::set_text`], but the [`Text`](crate::Text) widget may be easier
+    /// [`Self::set_text`], but the [`Text`] widget may be easier
     /// to use for dynamic content.
     ///
     /// By default, this uses [`TextClass::Label`]; see [`Self::set_class`] and
@@ -34,6 +34,8 @@ mod Label {
     /// Line-wrapping is enabled by default.
     ///
     /// This type is generic over the text type.
+    ///
+    /// [`Text`]: ../kas-widgets/Text
     #[derive(Debug)]
     #[widget]
     #[layout(self.text)]
@@ -300,7 +302,7 @@ impl<T: AsRef<str> + PartialEq> Label<Decorated<T>> {
     }
 }
 
-impl<T: AsDecorated + FormattableText> Label<T> {
+impl<T: IntoDecorated + FormattableText> Label<T> {
     /// Support text decorations (colors, lines)
     pub fn as_decorated(self) -> Label<Decorated<T>> {
         Label {

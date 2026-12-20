@@ -284,15 +284,15 @@ pub type DecoratedString = Decorated<String>;
 pub type DecoratedStr<'a> = Decorated<&'a str>;
 
 /// Text types `T` supporting promotion to `Decorated<T>`
-pub trait AsDecorated: AsRef<str> + PartialEq + Sized {
+pub trait IntoDecorated: AsRef<str> + PartialEq + Sized {
     /// Add decoration
-    fn as_decorated(self) -> Decorated<Self> {
+    fn into_decorated(self) -> Decorated<Self> {
         Decorated::from(self)
     }
 }
 
-impl AsDecorated for String {}
-impl<'a> AsDecorated for &'a str {}
+impl IntoDecorated for String {}
+impl<'a> IntoDecorated for &'a str {}
 
 #[cfg(test)]
 #[test]
