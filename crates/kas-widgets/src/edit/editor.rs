@@ -343,6 +343,9 @@ pub trait PartList {
     type Iter<'a>: Iterator<Item = &'a Part>
     where
         Self: 'a;
+    type IterMut<'a>: Iterator<Item = &'a mut Part>
+    where
+        Self: 'a;
 
     fn len(&self) -> u32;
 
@@ -350,7 +353,7 @@ pub trait PartList {
     fn get_mut(&mut self, part: u32) -> &mut Part;
 
     fn iter(&self) -> Self::Iter<'_>;
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part>;
+    fn iter_mut(&mut self) -> Self::IterMut<'_>;
 
     /// If `true`, this list supports insertion and deletion; if `false`, the
     /// list has exactly one `Part`.
@@ -362,6 +365,7 @@ pub trait PartList {
 
 impl PartList for Part {
     type Iter<'a> = std::iter::Once<&'a Part>;
+    type IterMut<'a> = std::iter::Once<&'a mut Part>;
 
     #[inline]
     fn len(&self) -> u32 {
@@ -386,7 +390,7 @@ impl PartList for Part {
     }
 
     #[inline]
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part> {
+    fn iter_mut(&mut self) -> Self::IterMut<'_> {
         std::iter::once(self)
     }
 
@@ -413,6 +417,7 @@ impl PartList for Part {
 
 impl PartList for Vec<Part> {
     type Iter<'a> = std::slice::Iter<'a, Part>;
+    type IterMut<'a> = std::slice::IterMut<'a, Part>;
 
     #[inline]
     fn len(&self) -> u32 {
@@ -437,7 +442,7 @@ impl PartList for Vec<Part> {
     }
 
     #[inline]
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part> {
+    fn iter_mut(&mut self) -> Self::IterMut<'_> {
         <[Part]>::iter_mut(self)
     }
 
