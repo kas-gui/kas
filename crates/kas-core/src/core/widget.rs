@@ -240,7 +240,7 @@ pub trait Viewport: Widget {
     ///
     /// Drawing should be clamped to the given `viewport`. This `viewport` may
     /// be the same as [`Layout::rect`] but is allowed to be slightly different;
-    /// for example `EditBox` passes a larger [`Rect`] to allow drawing in the
+    /// for example [`TextInput`] passes a larger [`Rect`] to allow drawing in the
     /// margin allocated between its frame and content.
     ///
     /// The `offset` should be the same as that used by the parent widget
@@ -265,6 +265,8 @@ pub trait Viewport: Widget {
     /// This method modification should never cause issues (besides the implied
     /// limitation that widgets cannot easily detect a parent's state while
     /// being drawn).
+    ///
+    /// [`TextInput`]: ../kas/widgets/edit/struct.TextInput.html
     fn draw_with_offset(&self, draw: DrawCx, viewport: Rect, offset: Offset);
 
     /// Probe a coordinate for a widget's [`Id`]

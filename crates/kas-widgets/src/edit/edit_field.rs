@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! The [`EditBoxCore`] widget
+//! The [`TextInputCore`] widget
 
 use super::editor::{Component, EventAction};
 use super::*;
@@ -17,55 +17,18 @@ use kas::theme::{Color, TextClass};
 use std::ops::Deref;
 
 #[impl_self]
-mod EditBoxCore {
-    /// A text-edit field (single- or multi-line)
+mod TextInputCore {
+    /// A text input field (core)
     ///
-    /// The [`EditBox`] widget should be preferred in almost all cases; this
-    /// widget is a component of [`EditBox`] and has some special behaviour.
+    /// This is a [`Viewport`] widget (i.e. it does not drive scrolling).
+    /// Unless you are building a derived widget you should use [`TextInput`]
+    /// instead.
     ///
-    /// By default, the editor supports a single-line only;
-    /// [`Self::with_multi_line`] can be used to change this.
-    ///
-    /// ### Event handling
-    ///
-    /// This widget attempts to handle all standard text-editor input and scroll
-    /// events.
-    ///
-    /// Key events for moving the edit cursor (e.g. arrow keys) are consumed
-    /// only if the edit cursor is moved while key events for adjusting or using
-    /// the selection (e.g. `Command::Copy` and `Command::Deselect`)
-    /// are consumed only when a selection exists. In contrast, key events for
-    /// inserting or deleting text are always consumed.
-    ///
-    /// [`Command::Enter`] inserts a line break in multi-line mode, but in
-    /// single-line mode or if the <kbd>Shift</kbd> key is held it is treated
-    /// the same as [`Command::Activate`].
-    ///
-    /// ### Performance and limitations
-    ///
-    /// Text representation is via a single [`String`]. Edit operations are
-    /// `O(n)` where `n` is the length of text (with text layout algorithms
-    /// having greater cost than copying bytes in the backing [`String`]).
-    /// This isn't necessarily *slow*; when run with optimizations the type can
-    /// handle type-setting around 20kB of UTF-8 in under 10ms (with significant
-    /// scope for optimization, given that currently layout is re-run from
-    /// scratch on each key stroke). Regardless, this approach is not designed
-    /// to scale to handle large documents via a single `EditBoxCore` widget.
-    ///
-    /// ### Messages
-    ///
-    /// [`SetValueText`] may be used to replace the entire text and
-    /// [`ReplaceSelectedText`] may be used to replace selected text when this
-    /// widget is not [read-only](Editor::is_read_only). Both add an item to
-    /// the undo history and invoke the action handler [`EditGuard::edit`].
-    ///
-    /// ### Special behaviour
-    ///
-    /// This is a [`Viewport`] widget.
+    /// See also [`TextInput`] documentation (all of which applies here).
     #[autoimpl(Debug where G: trait, H: trait)]
     #[widget]
     #[layout(self.editor)]
-    pub struct EditBoxCore<G: EditGuard = DefaultGuard, H: Highlighter = Plain> {
+    pub struct TextInputCore<G: EditGuard = DefaultGuard, H: Highlighter = Plain> {
         core: widget_core!(),
         width: (f32, f32),
         lines: (f32, f32),
@@ -216,25 +179,25 @@ mod EditBoxCore {
         }
     }
 
-    impl<G: EditGuard> Default for EditBoxCore<G, Plain>
+    impl<G: EditGuard> Default for TextInputCore<G, Plain>
     where
         G: Default,
     {
         #[inline]
         fn default() -> Self {
-            EditBoxCore::new(G::default())
+            TextInputCore::new(G::default())
         }
     }
 
-    impl<G: EditGuard> EditBoxCore<G, Plain> {
-        /// Construct an `EditBoxCore`
+    impl<G: EditGuard> TextInputCore<G, Plain> {
+        /// Construct a `TextInputCore`
         ///
         /// If the editor is *autonomous* (is not affected by input data) then
         /// pass a `guard` implementing [`AutoEditGuard`], otherwise the `guard`
         /// should implement [`EditGuard`].
         #[inline]
-        pub fn new(guard: G) -> EditBoxCore<G> {
-            EditBoxCore {
+        pub fn new(guard: G) -> TextInputCore<G> {
+            TextInputCore {
                 core: Default::default(),
                 width: (8.0, 16.0),
                 lines: (1.0, 1.0),
@@ -249,8 +212,8 @@ mod EditBoxCore {
         ///
         /// This function reconstructs the text with a new highlighter.
         #[inline]
-        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> EditBoxCore<G, H2> {
-            EditBoxCore {
+        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> TextInputCore<G, H2> {
+            TextInputCore {
                 core: self.core,
                 width: self.width,
                 lines: self.lines,
@@ -290,21 +253,21 @@ mod EditBoxCore {
     }
 }
 
-impl EditBoxCore<DefaultGuard> {
-    /// Construct an `EditBoxCore` with the given initial `text` (no event handling)
+impl TextInputCore<DefaultGuard> {
+    /// Construct a `TextInputCore` with the given initial `text` (no event handling)
     #[inline]
     pub fn text<S: ToString>(text: S) -> Self {
-        EditBoxCore {
+        TextInputCore {
             editor: Component::new(false).with_text(text),
             ..Default::default()
         }
     }
 }
 
-impl<G: AutoEditGuard, H: Highlighter> EditBoxCore<G, H> {
+impl<G: AutoEditGuard, H: Highlighter> TextInputCore<G, H> {
     /// Set the initial text (inline)
     ///
-    /// This method should only be used on a new `EditBoxCore`.
+    /// This method should only be used on a new `TextInputCore`.
     #[inline]
     #[must_use]
     pub fn with_text(mut self, text: impl ToString) -> Self {
@@ -313,7 +276,7 @@ impl<G: AutoEditGuard, H: Highlighter> EditBoxCore<G, H> {
     }
 }
 
-impl<G: EditGuard, H: Highlighter> EditBoxCore<G, H> {
+impl<G: EditGuard, H: Highlighter> TextInputCore<G, H> {
     /// Set the base text direction
     ///
     /// If [`Direction::Auto`] or [`Direction::AutoRtl`] is used, the direction
@@ -324,7 +287,7 @@ impl<G: EditGuard, H: Highlighter> EditBoxCore<G, H> {
         self.editor.set_direction(direction);
     }
 
-    /// Set whether this `EditBoxCore` is read-only (inline)
+    /// Set whether this `TextInputCore` is read-only (inline)
     #[inline]
     #[must_use]
     pub fn with_read_only(mut self, read_only: bool) -> Self {
@@ -332,7 +295,7 @@ impl<G: EditGuard, H: Highlighter> EditBoxCore<G, H> {
         self
     }
 
-    /// Set whether this `EditBoxCore` uses multi-line mode
+    /// Set whether this `TextInputCore` uses multi-line mode
     ///
     /// This affects the (vertical) size allocation, alignment, text wrapping
     /// and whether the <kbd>Enter</kbd> key may insert a line break.

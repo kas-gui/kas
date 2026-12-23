@@ -33,7 +33,9 @@ struct AppData {
 }
 
 fn widgets() -> Page<AppData> {
+    use kas::text::fonts::FontWeight;
     use kas::widgets::dialog::{TextEdit, TextEditResult};
+    use kas::widgets::edit::highlight::{Highlighter, Token};
 
     // A real app might use async loading of resources here (Svg permits loading
     // from a data slice; DrawShared allows allocation from data slice).
@@ -91,8 +93,8 @@ fn widgets() -> Page<AppData> {
         ..Default::default()
     };
 
-    struct Guard;
-    impl AutoEditGuard for Guard {
+    struct MagicGuard;
+    impl AutoEditGuard for MagicGuard {
         fn activate(&mut self, edit: &mut Editor, cx: &mut EventCx) -> IsUsed {
             cx.push(Item::Edit(edit.clone_text()));
             Used
@@ -103,6 +105,35 @@ fn widgets() -> Page<AppData> {
             if edit.as_str().len() % (7 + 1) == 0 {
                 edit.set_error(cx, Some("Invalid length: is a multiple of (7 + 1)!".into()));
             }
+        }
+    }
+    struct MagicHighlighter;
+    impl Highlighter for MagicHighlighter {
+        type Error = std::convert::Infallible;
+        type State = ();
+
+        fn new_state(&self) -> Self::State {
+            ()
+        }
+
+        fn highlight_line(
+            &self,
+            _: &mut Self::State,
+            line: &str,
+            mut push_token: impl FnMut(usize, Token),
+        ) -> Result<(), Self::Error> {
+            let mut i = 0;
+            for (j, _) in line
+                .char_indices()
+                .chain(std::iter::once((line.len(), '\0')))
+            {
+                if j > 0 && j % 8 == 0 {
+                    push_token(i, Token::default().with_weight(FontWeight::BOLD));
+                    push_token(j, Token::default());
+                }
+                i = j;
+            }
+            Ok(())
         }
     }
 
@@ -152,8 +183,11 @@ fn widgets() -> Page<AppData> {
     let widgets = grid! {
         row!["ScrollLabel", ScrollLabel::new(text).map_any()],
         row![
-            "EditBox",
-            EditBox::new(Guard).with_text("length must not be a multiple of 8!").map_any(),
+            "TextInput",
+            TextInput::new(MagicGuard)
+                .with_highlighter(MagicHighlighter)
+                .with_text("length must not be a multiple of 8!")
+                .map_any(),
         ],
         row![
             "Button",
@@ -317,9 +351,9 @@ Demonstration of *as-you-type* formatting from **Markdown**.
             .map_any()
             .pack(AlignHints::TOP_RIGHT),
         Splitter::new(collection![
-            MultiPartEditor::new(DOC)
+            TextEditor::new(DOC)
                 .with_highlighter(SyntectHighlighter::new_by_name("Markdown"))
-                .on_edit(|cx, editor| {
+                .after_edit(|cx, editor| {
                     cx.push(UpdateContents(editor.text_to_string()));
                 })
                 .map_any(),
@@ -590,8 +624,8 @@ fn filter_list() -> Page<AppData> {
         struct {
             core: widget_core!(),
             filter: MonthYearFilter,
-            #[widget(&())] filter_field: EditBox<AutoInstantParseGuard<MonthYearFilter>> =
-                EditBox::auto_instant_parser(FilterUpdate),
+            #[widget(&())] filter_field: TextInput<AutoInstantParseGuard<MonthYearFilter>> =
+                TextInput::auto_instant_parser(FilterUpdate),
             #[widget(&self.filter)] list: ScrollRegion<ListView<Generator, driver::View, Down>>
                 =
                 ScrollRegion::new_viewport(ListView::new(clerk, driver::View).with_num_visible(24)),

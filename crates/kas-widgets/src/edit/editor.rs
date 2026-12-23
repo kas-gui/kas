@@ -8,7 +8,7 @@
 //! The struct [`Editor`] provides a public API for text-editing actions.
 //!
 //! [`Component`] is a lower-level type for integrating a text editor into a
-//! widget (this is used, for example, in [`EditBoxCore`].
+//! widget (this is used, for example, in [`TextInputCore`].
 //!
 //! [`Common`] and [`Part`] are lower-level components of [`Component`]: a
 //! single-paragraph editor should have one of each while a multi-paragraph
@@ -30,7 +30,9 @@ use kas::geom::{Rect, Vec2};
 use kas::layout::{AlignHints, AxisInfo, SizeRules};
 use kas::prelude::*;
 use kas::text::fonts::{self, FontSelector};
-use kas::text::{self, CursorRange, Direction, Forme, LineBreakBytes, NotReady, Status};
+use kas::text::{
+    self, CursorRange, Direction, Forme, LineBreakBytes, LineRanges, NotReady, Status,
+};
 use kas::theme::{Color, DrawCx, SizeCx, TextClass};
 use kas::util::UndoStack;
 use kas::{Layout, autoimpl};
@@ -77,6 +79,12 @@ pub enum EventAction {
         /// <kbd>Backspace</kbd>), false on edits from other causes (e.g. paste,
         /// undo, input method editor).
         is_key_input: bool,
+        /// A range encompassing changes in the new text.
+        ///
+        /// This is not necessarily a tight range: it may include unaltered
+        /// bytes.
+        /// (Currently undo/redo ops return a part range with byte indices 0.)
+        range: Range<TextIndex>,
     },
 }
 
@@ -94,7 +102,7 @@ impl EventAction {
     pub fn requires_set_view_offset(&self) -> bool {
         match self {
             EventAction::FocusGained | EventAction::Cursor { .. } => true,
-            EventAction::Edit { is_key_input } => !is_key_input,
+            EventAction::Edit { is_key_input, .. } => !is_key_input,
             _ => false,
         }
     }
@@ -309,6 +317,9 @@ impl Common {
 
 /// A text part for usage by an editor
 ///
+/// This typically represents a single line of text or a paragraph, though this
+/// is not strictly required.
+///
 /// ### Special behaviour
 ///
 /// The wrapping widget may (optionally) wish to implement [`Viewport`] to
@@ -329,13 +340,20 @@ pub struct Part {
 /// A list of parts
 #[allow(clippy::len_without_is_empty)]
 pub trait PartList {
+    type Iter<'a>: Iterator<Item = &'a Part>
+    where
+        Self: 'a;
+    type IterMut<'a>: Iterator<Item = &'a mut Part>
+    where
+        Self: 'a;
+
     fn len(&self) -> u32;
 
     fn get(&self, part: u32) -> &Part;
     fn get_mut(&mut self, part: u32) -> &mut Part;
 
-    fn iter(&self) -> impl Iterator<Item = &Part>;
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part>;
+    fn iter(&self) -> Self::Iter<'_>;
+    fn iter_mut(&mut self) -> Self::IterMut<'_>;
 
     /// If `true`, this list supports insertion and deletion; if `false`, the
     /// list has exactly one `Part`.
@@ -346,6 +364,9 @@ pub trait PartList {
 }
 
 impl PartList for Part {
+    type Iter<'a> = std::iter::Once<&'a Part>;
+    type IterMut<'a> = std::iter::Once<&'a mut Part>;
+
     #[inline]
     fn len(&self) -> u32 {
         1
@@ -364,12 +385,12 @@ impl PartList for Part {
     }
 
     #[inline]
-    fn iter(&self) -> impl Iterator<Item = &Part> {
+    fn iter(&self) -> Self::Iter<'_> {
         std::iter::once(self)
     }
 
     #[inline]
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part> {
+    fn iter_mut(&mut self) -> Self::IterMut<'_> {
         std::iter::once(self)
     }
 
@@ -395,6 +416,9 @@ impl PartList for Part {
 }
 
 impl PartList for Vec<Part> {
+    type Iter<'a> = std::slice::Iter<'a, Part>;
+    type IterMut<'a> = std::slice::IterMut<'a, Part>;
+
     #[inline]
     fn len(&self) -> u32 {
         Vec::len(self).cast()
@@ -413,12 +437,12 @@ impl PartList for Vec<Part> {
     }
 
     #[inline]
-    fn iter(&self) -> impl Iterator<Item = &Part> {
+    fn iter(&self) -> Self::Iter<'_> {
         <[Part]>::iter(self)
     }
 
     #[inline]
-    fn iter_mut(&mut self) -> impl Iterator<Item = &mut Part> {
+    fn iter_mut(&mut self) -> Self::IterMut<'_> {
         <[Part]>::iter_mut(self)
     }
 
@@ -447,7 +471,7 @@ impl PartList for Vec<Part> {
 /// Inner editor interface
 ///
 /// This type provides an API usable by [`EditGuard`] and (read-only) via
-/// [`Deref`](std::ops::Deref) from [`EditBoxCore`] and [`EditBox`].
+/// [`Deref`](std::ops::Deref) from [`TextInputCore`] and [`TextInput`].
 #[autoimpl(Debug)]
 pub struct Editor {
     common: Common,
@@ -458,7 +482,7 @@ pub struct Editor {
 /// Editor component
 ///
 /// This is a component used to implement an editor widget. It is used, for
-/// example, in [`EditBoxCore`].
+/// example, in [`TextInputCore`].
 ///
 /// ### Special behaviour
 ///
@@ -1264,6 +1288,7 @@ impl Part {
                 common.edit_x_coord = None;
                 EventAction::Edit {
                     is_key_input: false,
+                    range: TextIndex::new(p, edit_range.start)..TextIndex::new(p, cursor),
                 }
             }
             Ime::DeleteSurrounding {
@@ -1291,9 +1316,33 @@ impl Part {
 
                 EventAction::Edit {
                     is_key_input: false,
+                    range: TextIndex::new(p, start)..TextIndex::new(p, start),
                 }
             }
         }
+    }
+}
+
+impl<'a> Extend<&'a Part> for String {
+    fn extend<I>(&mut self, iter: I)
+    where
+        I: IntoIterator<Item = &'a Part>,
+    {
+        for part in iter {
+            self.push_str(part.as_str());
+            self.push_str(part.line_ending().as_str());
+        }
+    }
+}
+
+impl<'a> FromIterator<&'a Part> for String {
+    fn from_iter<I>(iter: I) -> Self
+    where
+        I: IntoIterator<Item = &'a Part>,
+    {
+        let mut s = String::new();
+        s.extend(iter);
+        s
     }
 }
 
@@ -1611,13 +1660,14 @@ impl Common {
 
                     let selection = self.cursor.to_range();
                     self.save_undo_state(parts, EditOp::Replace);
-                    let cursor = self.replace_range(parts, selection, &value[range]);
+                    let cursor = self.replace_range(parts, selection.clone(), &value[range]);
                     self.set_cursor_(parts, cursor);
 
                     self.request_input_focus(parts, cx, source);
 
                     EventAction::Edit {
                         is_key_input: false,
+                        range: selection.start..cursor,
                     }
                 } else {
                     log::warn!("Unexpected data transfer");
@@ -1652,7 +1702,10 @@ impl Common {
                         }
                     }
 
-                    EventAction::Edit { is_key_input: true }
+                    EventAction::Edit {
+                        is_key_input: true,
+                        range: selection.start..end,
+                    }
                 } else {
                     let opt_cmd = cx
                         .config()
@@ -1968,7 +2021,14 @@ impl Common {
         }
     }
 
-    fn apply_undo_redo(&mut self, parts: &mut impl PartList, redo: bool) -> Option<ActionPrepare> {
+    /// Apply an undo/redo op and return the range affected
+    ///
+    /// Note that the range is not tight.
+    fn apply_undo_redo(
+        &mut self,
+        parts: &mut impl PartList,
+        redo: bool,
+    ) -> Option<Range<TextIndex>> {
         self.save_undo_state(parts, EditOp::Replace);
         self.last_is_mergeable = false;
         let item = self.undo_stack.undo_or_redo(redo)?;
@@ -2018,7 +2078,8 @@ impl Common {
         let cursor = item.cursor;
         self.edit_x_coord = None;
         self.set_cursor_(parts, cursor);
-        Some(ActionPrepare)
+
+        Some(TextIndex::new(start, 0)..TextIndex::new(target_end, 0))
     }
 
     /// Undo or redo an edit, cancelling any ongoing input action.
@@ -2032,7 +2093,9 @@ impl Common {
         redo: bool,
     ) -> Option<ActionPrepare> {
         let action = self.cancel_current_action(parts, cx);
-        self.apply_undo_redo(parts, redo).or(action)
+        self.apply_undo_redo(parts, redo)
+            .map(|_| ActionPrepare)
+            .or(action)
     }
 
     /// Request key and IME focus
@@ -2310,9 +2373,19 @@ impl Common {
                     return Ok(EventAction::Used);
                 }
             }
-            Command::Home if c_byte > 0 => Action::Move(TextIndex::new(c_p, 0), None),
+            Command::Home if c_byte > 0 => {
+                let b = LineRanges::new(c_part.as_str())
+                    .filter_map(|(range, _)| (range.start <= c_byte).then_some(range.start))
+                    .last()
+                    .unwrap_or(0);
+                Action::Move(TextIndex::new(c_p, b), None)
+            }
             Command::End if c_byte < c_part_len => {
-                Action::Move(TextIndex::new(c_p, c_part_len), None)
+                let b = LineRanges::new(c_part.as_str())
+                    .filter_map(|(range, _)| (range.end >= c_byte).then_some(range.end))
+                    .next()
+                    .unwrap_or(c_part_len);
+                Action::Move(TextIndex::new(c_p, b), None)
             }
             Command::DocHome if c_p > 0 || c_byte > 0 => Action::Move(TextIndex::new(0, 0), None),
             Command::DocEnd if c_p + 1 < parts.len() || c_byte < c_part_len => {
@@ -2451,18 +2524,24 @@ impl Common {
             }
             Action::Activate => EventAction::Activate(code),
             Action::Insert(s, is_key_input) => {
-                let mut index = self.cursor.cursor;
-                let range = if have_sel { selection.clone() } else { index..index };
-                index = self.replace_range(parts, range, s);
-                self.set_cursor_(parts, index);
+                let mut end = self.cursor.cursor;
+                let range = if have_sel { selection.clone() } else { end..end };
+                end = self.replace_range(parts, range.clone(), s);
+                self.set_cursor_(parts, end);
                 self.edit_x_coord = None;
-                EventAction::Edit { is_key_input }
+                EventAction::Edit {
+                    is_key_input,
+                    range: range.start..end,
+                }
             }
             Action::Delete(sel, is_key_input) => {
                 self.replace_range(parts, sel.clone(), "");
                 self.set_cursor_(parts, sel.start);
                 self.edit_x_coord = None;
-                EventAction::Edit { is_key_input }
+                EventAction::Edit {
+                    is_key_input,
+                    range: sel.start..sel.start,
+                }
             }
             Action::Move(index, x_coord) => {
                 self.cursor.cursor = index;
@@ -2476,9 +2555,10 @@ impl Common {
                 EventAction::Cursor { preedit: false }
             }
             Action::UndoRedo(redo) => {
-                if self.apply_undo_redo(parts, redo).is_some() {
+                if let Some(range) = self.apply_undo_redo(parts, redo) {
                     EventAction::Edit {
                         is_key_input: false,
+                        range,
                     }
                 } else {
                     EventAction::Used

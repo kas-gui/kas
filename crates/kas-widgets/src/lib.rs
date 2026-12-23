@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! KAS widget library
+//! # KAS widget library
 //!
 //! ## Complex widgets
 //!
@@ -16,7 +16,7 @@
 //! -   [`adapt`] provides [`Adapt`], [`AdaptWidget`], [`AdaptWidgetAny`] and supporting items
 //!     (the items mentioned are re-export here).
 //! -   [`dialog`] provides [`MessageBox`](dialog::MessageBox), ...
-//! -   [`edit`] provides text-editing functionality; the [`EditBox`] and [`EditBoxCore`] widgets are re-export here
+//! -   [`edit`] provides text-editing functionality; the [`TextInput`] and [`TextEditor`] widgets are re-export here
 //! -   [`menu`] provides a [`MenuBar`](menu::MenuBar), [`SubMenu`](menu::SubMenu), ...
 //!
 //! ## Container widgets
@@ -99,7 +99,7 @@ pub use block::Block;
 pub use button::Button;
 pub use check_box::{CheckBox, CheckButton};
 pub use combobox::ComboBox;
-pub use edit::{EditBox, EditBoxCore, MultiPartEditor};
+pub use edit::{TextEditor, TextInput};
 pub use event_config::EventConfig;
 pub use filler::Filler;
 pub use float::Float;

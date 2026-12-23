@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! Supporting elements for syntax highlighting
+//! Highlighting machinery for text editors
 
 mod cache;
 #[cfg(feature = "syntect")] mod syntect;
@@ -16,8 +16,8 @@ pub use syntect::{
 };
 
 use kas::event::ConfigCx;
-use kas::text::Decoration;
 use kas::text::fonts::{FontStyle, FontWeight};
+use kas::text::{Decoration, DecorationType, LineStyle};
 use kas::theme::{Color, TextColors};
 
 /// Action: highlighting must be restarted
@@ -70,6 +70,75 @@ pub struct Token {
     pub decoration: Decoration,
 }
 
+impl Token {
+    /// Set text colors (inline)
+    ///
+    /// This sets both foreground and background (highlight) colors for the text.
+    pub fn with_colors(mut self, colors: TextColors) -> Token {
+        self.colors = colors;
+        self
+    }
+
+    /// Set the text foreground color (inline)
+    pub fn with_color(mut self, color: Color) -> Token {
+        self.colors.text = color;
+        self
+    }
+
+    /// Set the text background color (inline)
+    pub fn with_background_color(mut self, color: Color) -> Token {
+        self.colors.highlight = Some(color);
+        self
+    }
+
+    /// Set the font weight (inline)
+    pub fn with_weight(mut self, weight: FontWeight) -> Token {
+        self.weight = weight;
+        self
+    }
+
+    /// Set the font style (inline)
+    pub fn with_style(mut self, style: FontStyle) -> Token {
+        self.style = style;
+        self
+    }
+
+    /// Set all decoration properties (inline)
+    pub fn with_decoration(mut self, decoration: Decoration) -> Token {
+        self.decoration = decoration;
+        self
+    }
+
+    /// Set the decoration's type: underline (inline)
+    ///
+    /// This sets the [`DecorationType`].
+    pub fn with_underline(mut self) -> Token {
+        self.decoration.dec = DecorationType::Underline;
+        self
+    }
+
+    /// Set the decoration's type: strike-through (inline)
+    ///
+    /// This sets the [`DecorationType`].
+    pub fn with_strikethrough(mut self) -> Token {
+        self.decoration.dec = DecorationType::Strikethrough;
+        self
+    }
+
+    /// Set the decoration's line style (inline)
+    pub fn with_decoration_style(mut self, style: LineStyle) -> Token {
+        self.decoration.style = style;
+        self
+    }
+
+    /// Set decoration's color (inline)
+    pub fn with_decoration_color(mut self, color: Color) -> Token {
+        self.decoration.color = color;
+        self
+    }
+}
+
+/// Requirements on a highlighter
 pub trait Highlighter {
     /// Error type
     ///
@@ -84,12 +153,17 @@ pub trait Highlighter {
     /// This is called when the widget is configured. It may be used to set the
     /// theme / color scheme.
     #[must_use]
-    fn configure(&mut self, cx: &mut ConfigCx) -> Option<ActionRestart>;
+    fn configure(&mut self, cx: &mut ConfigCx) -> Option<ActionRestart> {
+        let _ = cx;
+        None
+    }
 
-    /// Get scheme colors
+    /// Get the color scheme
     ///
     /// This method allows usage of the highlighter's colors by the editor.
-    fn palette(&self) -> Palette;
+    fn palette(&self) -> Palette {
+        Palette::default()
+    }
 
     /// Construct a new highlighting state
     fn new_state(&self) -> Self::State;
@@ -121,22 +195,12 @@ pub trait Highlighter {
     ) -> Result<(), Self::Error>;
 }
 
-/// An implementation of [`Highlighter`] which doesn't highlight anything
+/// A [`Highlighter`] which doesn't do anything
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Plain;
 impl Highlighter for Plain {
     type Error = std::convert::Infallible;
     type State = ();
-
-    #[inline]
-    fn configure(&mut self, _: &mut ConfigCx) -> Option<ActionRestart> {
-        None
-    }
-
-    #[inline]
-    fn palette(&self) -> Palette {
-        Palette::default()
-    }
 
     #[inline]
     fn new_state(&self) -> Self::State {}

@@ -12,12 +12,12 @@ use std::str::FromStr;
 
 /// Event-handling *guard* for an [`Editor`]
 ///
-/// This is the most generic interface; see also [`EditBox`] constructors for
+/// This is the most generic interface; see also [`TextInput`] constructors for
 /// common use-cases.
 ///
 /// All methods have a default implementation which does nothing.
 ///
-/// [`EditBox`]: super::EditBox
+/// [`TextInput`]: super::TextInput
 pub trait EditGuard: Sized {
     /// Data type
     type Data;
@@ -75,12 +75,12 @@ pub trait EditGuard: Sized {
 
 /// Event-handling *guard* for an independent [`Editor`]
 ///
-/// This trait is for autonomous [`EditBox`]es: those containing their own data
-/// instead of dependant on update from input data.
+/// This trait is for autonomous [`TextInput`] widgets: those containing their own
+/// data instead of dependant on update from input data.
 ///
 /// All methods have a default implementation which does nothing.
 ///
-/// [`EditBox`]: super::EditBox
+/// [`TextInput`]: super::TextInput
 pub trait AutoEditGuard: Sized {
     /// Activation guard
     ///

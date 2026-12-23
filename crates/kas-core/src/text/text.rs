@@ -28,7 +28,7 @@ use std::num::NonZeroUsize;
 /// -   Size and draw using [`Layout`] methods
 #[derive(Clone, Debug)]
 #[autoimpl(Deref, DerefMut using self.inner)]
-pub struct Text<T: FormattableText> {
+pub struct Text<T> {
     inner: ConfiguredForme,
     text: T,
 }
@@ -62,7 +62,7 @@ impl<T: FormattableText> Layout for Text<T> {
     }
 }
 
-impl<T: FormattableText> Text<T> {
+impl<T> Text<T> {
     /// Construct from a text model
     ///
     /// Uses [`TextClass::Standard`] (see also [`Self::with_class`]).
@@ -104,7 +104,9 @@ impl<T: FormattableText> Text<T> {
     pub fn take_text(self) -> T {
         self.text
     }
+}
 
+impl<T: FormattableText> Text<T> {
     /// Set the text
     ///
     /// Returns `true` when new `text` contents do not match old contents. In
@@ -254,53 +256,17 @@ impl<T: FormattableText> Text<T> {
     }
 }
 
-impl<'a> Text<&'a str> {
-    /// Use the specified text colors
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_colors(self, colors: TextColors) -> Text<Decorated<&'a str>> {
+impl<T: IntoDecorated> Text<T> {
+    /// Support text decorations (colors, lines)
+    pub fn as_decorated(self) -> Text<Decorated<T>> {
         Text {
             inner: self.inner,
-            text: Decorated::from(self.text).with_colors(colors),
-        }
-    }
-
-    /// Use the specified text foreground color
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_color(self, color: Color) -> Text<Decorated<&'a str>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_color(color),
+            text: self.text.into_decorated(),
         }
     }
 }
 
 impl Text<String> {
-    /// Use the specified text colors
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_colors(self, colors: TextColors) -> Text<Decorated<String>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_colors(colors),
-        }
-    }
-
-    /// Use the specified text foreground color
-    ///
-    /// This is a convenience method. Construct a [`Decorated`] text
-    /// directly for more control.
-    pub fn with_color(self, color: Color) -> Text<Decorated<String>> {
-        Text {
-            inner: self.inner,
-            text: Decorated::from(self.text).with_color(color),
-        }
-    }
-
     /// Insert a `text` at the given position
     ///
     /// This may be used to edit the raw text instead of replacing it.

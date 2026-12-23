@@ -137,15 +137,15 @@ where
         FlatTheme::draw_upcast(self.draw.re(), self.ev, self.w, self.palette)
     }
 
-    /// Draw an edit box with optional navigation highlight.
+    /// Draw an input field with optional navigation highlight.
     /// Return the inner rect.
-    fn draw_edit_box(&mut self, outer: Rect, bg_col: Rgba, nav_focus: bool) -> Quad {
+    fn input_field(&mut self, outer: Rect, bg_col: Rgba, nav_focus: bool) -> Quad {
         let outer = Quad::conv(outer);
         let inner = outer.shrink(self.w.dims.frame as f32);
         #[cfg(debug_assertions)]
         {
             if !(inner.a < inner.b) {
-                log::warn!("draw_edit_box: frame too small: {outer:?}");
+                log::warn!("input_field: frame too small: {outer:?}");
             }
         }
 
@@ -263,10 +263,10 @@ where
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
             }
-            FrameStyle::EditBox => {
+            FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
                 let bg_col = bg.as_field(self.palette, state);
-                self.draw_edit_box(rect, bg_col, state.nav_focus());
+                self.input_field(rect, bg_col, state.nav_focus());
             }
             FrameStyle::Window => {
                 let outer = Quad::conv(rect);
@@ -290,7 +290,7 @@ where
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
         let bg_col = self.palette.field(state);
-        let inner = self.draw_edit_box(rect, bg_col, state.nav_focus());
+        let inner = self.input_field(rect, bg_col, state.nav_focus());
 
         self.as_flat()
             .check_mark(inner, state, checked, last_change);
@@ -303,7 +303,7 @@ where
         let bg_col = self.palette.field(state);
 
         let inner = self
-            .draw_edit_box(rect, bg_col, state.nav_focus())
+            .input_field(rect, bg_col, state.nav_focus())
             .shrink(self.w.dims.m_inner as f32);
 
         if anim_fade < 1.0 {

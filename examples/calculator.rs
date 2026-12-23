@@ -11,7 +11,7 @@ use std::str::FromStr;
 use kas::event::NamedKey;
 use kas::prelude::*;
 use kas::theme::FrameStyle;
-use kas::widgets::{AccessLabel, Adapt, Button, EditBox, Frame, column, grid};
+use kas::widgets::{AccessLabel, Adapt, Button, Frame, TextInput, column, grid};
 
 type Key = kas::event::Key<kas::event::SmolStr>;
 
@@ -30,8 +30,8 @@ fn key_button_with(label: &str, key: Key) -> Button<AccessLabel> {
 }
 
 fn calc_ui() -> Box<dyn Widget<Data = ()>> {
-    // We could use kas::widget::Text, but EditBox looks better.
-    let display = EditBox::read_only(|calc: &Calculator| calc.display())
+    // We could use kas::widget::Text, but TextInput looks better.
+    let display = TextInput::read_only(|calc: &Calculator| calc.display())
         .with_multi_line(true)
         .with_lines(3.0, 3.0)
         .with_width_em(5.0, 10.0)

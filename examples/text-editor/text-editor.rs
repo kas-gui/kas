@@ -7,7 +7,7 @@
 
 use kas::prelude::*;
 use kas::widgets::edit::highlight::{SyntectHighlighter, SyntectSyntax};
-use kas::widgets::{Button, Filler, MultiPartEditor, column, dialog, row};
+use kas::widgets::{Button, Filler, TextEditor, column, dialog, row};
 use rfd::FileHandle;
 
 #[derive(Debug)]
@@ -50,7 +50,7 @@ mod Editor {
     struct Editor {
         core: widget_core!(),
         #[widget]
-        editor: MultiPartEditor<SyntectHighlighter>,
+        editor: TextEditor<SyntectHighlighter>,
         edited: bool,
         pending: Option<EditorAction>,
         file: Option<FileHandle>,
@@ -122,9 +122,9 @@ mod Editor {
                     }
                 };
 
-                self.editor = MultiPartEditor::new(text)
+                self.editor = TextEditor::new(text)
                     .with_highlighter(SyntectHighlighter::new(syntax))
-                    .on_edit(|cx, _| cx.push(Edited));
+                    .on_edit(|cx, _, _| cx.push(Edited));
                 self.edited = false;
             } else if let Some(Saved(result)) = cx.try_pop() {
                 match result {
@@ -150,7 +150,7 @@ mod Editor {
         fn new() -> Self {
             Editor {
                 core: Default::default(),
-                editor: MultiPartEditor::new("").with_highlighter(SyntectHighlighter::new_plain()),
+                editor: TextEditor::new("").with_highlighter(SyntectHighlighter::new_plain()),
                 edited: false,
                 pending: None,
                 file: None,
@@ -161,7 +161,7 @@ mod Editor {
             match action {
                 EditorAction::New => {
                     self.editor =
-                        MultiPartEditor::new("").with_highlighter(SyntectHighlighter::new_plain());
+                        TextEditor::new("").with_highlighter(SyntectHighlighter::new_plain());
                     self.edited = false;
                     self.file = None;
                 }

@@ -13,8 +13,8 @@
 //! At the current time, only a minimal selection of dialog boxes are provided
 //! and their design is likely to change.
 
-use crate::edit::Editor;
-use crate::{AccessLabel, Button, EditBox, Filler, ScrollLabel};
+use crate::edit::{DefaultGuard, Editor};
+use crate::{AccessLabel, Button, Filler, ScrollLabel, TextInput};
 use kas::prelude::*;
 use kas::text::FormattableText;
 use kas::window::Properties;
@@ -282,7 +282,7 @@ struct MsgClose(bool);
 mod TextEdit {
     #[widget]
     #[layout(grid! {
-        (0..=2, 0) => self.edit,
+        (0..=2, 0) => self.editor,
         (0, 1) => Filler::maximize(),
         (1, 1) => Button::label_msg("&Cancel", MsgClose(false)),
         (2, 1) => Button::label_msg("&Save", MsgClose(true)),
@@ -292,11 +292,11 @@ mod TextEdit {
     /// Emits a [`TextEditResult`] message when the "Ok" or "Cancel" button is
     /// pressed. When used as a pop-up, it is up to the caller to close on this
     /// message.
-    #[autoimpl(Deref<Target = Editor> using self.edit)]
+    #[autoimpl(Deref<Target = Editor> using self.editor)]
     pub struct TextEdit {
         core: widget_core!(),
         #[widget]
-        edit: EditBox,
+        editor: TextInput<DefaultGuard>,
     }
 
     impl Self {
@@ -304,24 +304,24 @@ mod TextEdit {
         pub fn new(text: impl ToString, multi_line: bool) -> Self {
             TextEdit {
                 core: Default::default(),
-                edit: EditBox::text(text).with_multi_line(multi_line),
+                editor: TextInput::text(text).with_multi_line(multi_line),
             }
         }
 
         /// Edit text contents
         ///
-        /// See [`EditBox::edit`].
+        /// See [`TextInput::edit`].
         pub fn edit<T>(
             &mut self,
             cx: &mut EventCx,
             edit: impl FnOnce(&mut Editor, &mut EventCx) -> T,
         ) -> T {
-            self.edit.edit(cx, &(), edit)
+            self.editor.edit(cx, &(), edit)
         }
 
         fn close(&mut self, cx: &mut EventCx, commit: bool) -> IsUsed {
             cx.push(if commit {
-                TextEditResult::Ok(self.edit.clone_text())
+                TextEditResult::Ok(self.editor.clone_text())
             } else {
                 TextEditResult::Cancel
             });

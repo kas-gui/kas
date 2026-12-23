@@ -31,7 +31,7 @@ fn themes() -> &'static ThemeSet {
     })
 }
 
-/// A highlighter using [`syntect`](https://crates.io/crates/syntect)
+/// A [`Highlighter`] using [`syntect`](https://crates.io/crates/syntect)
 pub struct SyntectHighlighter {
     syntax: &'static SyntaxReference,
     dark: bool,

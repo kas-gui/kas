@@ -3,28 +3,40 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! The [`MultiPartEditor`] widget
+//! The [`TextEditor`] widget
 
 use super::editor::{Common, EventAction, Part};
-use crate::edit::editor::{ActionResetStatus, PartList};
+use crate::edit::editor::{ActionResetStatus, PartList, TextIndex};
 use crate::edit::highlight::{Highlighter, Plain};
 use crate::{ScrollBar, ScrollBarMsg};
 use kas::cast::Ceil;
 use kas::event::components::ScrollComponent;
-use kas::event::{CursorIcon, Scroll};
+use kas::event::{CursorIcon, Scroll, TimerId};
 use kas::prelude::*;
 use kas::text::{Direction, LineBreakBytes, Status};
 use kas::theme::{FrameStyle, TextClass};
+use std::iter::FusedIterator;
+use std::ops::Range;
+use std::time::Duration;
+
+const AFTER_EDIT: TimerId = TimerId::new(1, false);
 
 #[derive(Debug)]
-struct CallOnEdit;
+struct CallOnEdit(Range<TextIndex>);
 
 #[impl_self]
-mod MultiPartEditor {
-    /// A multi-part text-editor widget
-    #[autoimpl(Debug ignore self.on_edit where H: trait)]
+mod TextEditor {
+    /// A scalable text editor
+    ///
+    /// ### Performance
+    ///
+    /// Text representation uses one [`Part`] per line. Edit operations are
+    /// `O(n)` where `n` is the length of the line. This editor should support
+    /// lag-free editing even in debug builds (except with extremely long
+    /// lines).
+    #[autoimpl(Debug ignore self.on_edit, self.after_edit where H: trait)]
     #[widget]
-    pub struct MultiPartEditor<H: Highlighter = Plain> {
+    pub struct TextEditor<H: Highlighter = Plain> {
         core: widget_core!(),
         scroll: ScrollComponent,
         // NOTE: inner is a Viewport which doesn't use update methods, therefore we don't call them.
@@ -37,7 +49,8 @@ mod MultiPartEditor {
         frame_offset_ex_margin: Offset,
         inner_margin: i32,
         clip_rect: Rect,
-        on_edit: Option<Box<dyn Fn(&mut EventCx, &Self) + Send>>,
+        on_edit: Option<Box<dyn Fn(&mut EventCx, &Self, Range<TextIndex>) + Send>>,
+        after_edit: Option<Box<dyn Fn(&mut EventCx, &Self) + Send>>,
     }
 
     impl Layout for Self {
@@ -52,7 +65,7 @@ mod MultiPartEditor {
                 rules.append(bar_rules);
             }
 
-            let frame_rules = cx.frame(FrameStyle::EditBox, axis);
+            let frame_rules = cx.frame(FrameStyle::Input, axis);
             self.frame_offset_ex_margin
                 .set_component(axis, frame_rules.size());
             let (rules, offset, size) = frame_rules.surround(rules);
@@ -100,7 +113,7 @@ mod MultiPartEditor {
 
         fn draw(&self, mut draw: DrawCx) {
             let bg = self.inner.common.background_color();
-            draw.frame(self.rect(), FrameStyle::EditBox, bg);
+            draw.frame(self.rect(), FrameStyle::Input, bg);
 
             self.inner
                 .draw_with_offset(draw.re(), self.clip_rect, self.scroll.offset());
@@ -144,6 +157,13 @@ mod MultiPartEditor {
         }
 
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
+            if Event::Timer(AFTER_EDIT) == event {
+                if let Some(ref method) = self.after_edit {
+                    method(cx, self);
+                }
+                return Used;
+            }
+
             let rect = Rect {
                 pos: self.rect().pos + self.frame_offset,
                 size: self.rect().size - self.frame_size,
@@ -154,9 +174,13 @@ mod MultiPartEditor {
         }
 
         fn handle_messages(&mut self, cx: &mut EventCx<'_>, _: &()) {
-            if let Some(CallOnEdit) = cx.try_pop() {
+            if let Some(CallOnEdit(range)) = cx.try_pop() {
                 if let Some(ref method) = self.on_edit {
-                    method(cx, self);
+                    method(cx, self, range);
+                }
+                if self.after_edit.is_some() {
+                    let delay = Duration::from_millis(250);
+                    cx.request_timer(self.id(), AFTER_EDIT, delay);
                 }
             }
 
@@ -189,18 +213,18 @@ mod MultiPartEditor {
         }
     }
 
-    impl Default for MultiPartEditor<Plain> {
+    impl Default for TextEditor<Plain> {
         #[inline]
         fn default() -> Self {
-            MultiPartEditor::new("")
+            TextEditor::new("")
         }
     }
 
-    impl MultiPartEditor<Plain> {
-        /// Construct a `MultiPartEditor`
+    impl TextEditor<Plain> {
+        /// Construct a `TextEditor`
         #[inline]
         pub fn new(text: &str) -> Self {
-            MultiPartEditor {
+            TextEditor {
                 core: Default::default(),
                 scroll: Default::default(),
                 inner: Inner::default().with_text(text),
@@ -211,6 +235,7 @@ mod MultiPartEditor {
                 inner_margin: Default::default(),
                 clip_rect: Default::default(),
                 on_edit: None,
+                after_edit: None,
             }
         }
     }
@@ -220,11 +245,12 @@ mod MultiPartEditor {
         ///
         /// This function reconstructs the text with a new highlighter.
         ///
-        /// Note: this method discards the edit handler; see [`Self::on_edit`].
+        /// Note: this method discards the edit handlers; call before
+        /// [`Self::on_edit`] or [`Self::after_edit`].
         #[inline]
-        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> MultiPartEditor<H2> {
+        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> TextEditor<H2> {
             debug_assert!(self.on_edit.is_none());
-            MultiPartEditor {
+            TextEditor {
                 core: self.core,
                 scroll: self.scroll,
                 inner: self.inner.with_highlighter(highlighter),
@@ -235,6 +261,7 @@ mod MultiPartEditor {
                 inner_margin: self.inner_margin,
                 clip_rect: self.clip_rect,
                 on_edit: None,
+                after_edit: None,
             }
         }
 
@@ -245,32 +272,69 @@ mod MultiPartEditor {
 
         /// Call the handler `f` on edit
         ///
+        /// The [`Range`] parameter encompasses the edit in the updated
+        /// document. This is not always a tight range (currently undo/redo
+        /// operations always report byte indices of 0).
+        ///
+        /// This method is called synchronously on every key-stroke and must
+        /// complete quickly to avoid UI lag.
+        /// Also consider using [`Self::after_edit`] instead.
+        ///
         /// Note: this method should not be called before [`Self::with_highlighter`].
         #[inline]
         #[must_use]
-        pub fn on_edit(mut self, f: impl Fn(&mut EventCx, &Self) + Send + 'static) -> Self {
+        pub fn on_edit(
+            mut self,
+            f: impl Fn(&mut EventCx, &Self, Range<TextIndex>) + Send + 'static,
+        ) -> Self {
             debug_assert!(self.on_edit.is_none());
             self.on_edit = Some(Box::new(f));
             self
         }
 
-        /// Read text contents from parts
+        /// Call the handler `f` after edit
         ///
-        /// To reconstruct the whole text, for each `part`, concatenate its
-        /// text (`part.as_str()`) followed by its terminating line break
-        /// (`part.line_ending().as_str()`).
-        pub fn text_parts(&self) -> impl Iterator<Item = &Part> {
-            self.inner.parts.iter()
+        /// This method is called a short time after an edit or rapid sequence
+        /// of edits. Since it is called synchronously it must complete quickly
+        ///
+        /// Note: this method should not be called before [`Self::with_highlighter`].
+        #[inline]
+        #[must_use]
+        pub fn after_edit(mut self, f: impl Fn(&mut EventCx, &Self) + Send + 'static) -> Self {
+            debug_assert!(self.after_edit.is_none());
+            self.after_edit = Some(Box::new(f));
+            self
+        }
+
+        /// Access the slice of text [`Part`]s
+        pub fn parts(&self) -> &[Part] {
+            &self.inner.parts
+        }
+
+        /// Get the number of text [`Part`]s
+        pub fn part_len(&self) -> usize {
+            self.inner.parts.len()
+        }
+
+        /// Get a [`Part`] by index
+        pub fn part(&self, index: usize) -> Option<&Part> {
+            if index < self.part_len() {
+                Some(self.inner.parts.get(index as u32))
+            } else {
+                None
+            }
+        }
+
+        /// Iterate over text [`Part`]s
+        ///
+        /// The returned type supports [`ToString`].
+        pub fn iter_parts(&self) -> TextEditorPartIter<'_> {
+            TextEditorPartIter(self.inner.parts.iter())
         }
 
         /// Copy text contents to a `String`
         pub fn text_to_string(&self) -> String {
-            let mut s = String::new();
-            for part in self.text_parts() {
-                s.push_str(part.as_str());
-                s.push_str(part.line_ending().as_str());
-            }
-            s
+            self.iter_parts().collect()
         }
 
         fn update_content_size(&mut self, cx: &mut dyn CanRedraw) {
@@ -311,7 +375,7 @@ mod MultiPartEditor {
 
         /// Set the initial text (inline)
         ///
-        /// This method should only be used on a new `MultiPartEditor`.
+        /// This method should only be used on a new `TextEditor`.
         #[inline]
         #[must_use]
         pub fn with_text(mut self, text: &str) -> Self {
@@ -335,9 +399,39 @@ mod MultiPartEditor {
     }
 }
 
+/// An iterator over parts
+#[derive(Clone, Debug)]
+pub struct TextEditorPartIter<'a>(std::slice::Iter<'a, Part>);
+
+impl AsRef<[Part]> for TextEditorPartIter<'_> {
+    #[inline]
+    fn as_ref(&self) -> &[Part] {
+        self.0.as_slice()
+    }
+}
+
+impl<'a> Iterator for TextEditorPartIter<'a> {
+    type Item = &'a Part;
+
+    fn next(&mut self) -> Option<&'a Part> {
+        self.0.next()
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.0.size_hint()
+    }
+}
+impl<'a> ExactSizeIterator for TextEditorPartIter<'a> {}
+impl<'a> FusedIterator for TextEditorPartIter<'a> {}
+impl<'a> DoubleEndedIterator for TextEditorPartIter<'a> {
+    fn next_back(&mut self) -> Option<&'a Part> {
+        self.0.next_back()
+    }
+}
+
 #[impl_self]
 mod Inner {
-    /// Inner ([`Viewport`]) widget of [`MultiPartEditor`]
+    /// Inner ([`Viewport`]) widget of [`TextEditor`]
     #[derive(Debug)]
     #[widget]
     pub struct Inner<H: Highlighter> {
@@ -568,8 +662,8 @@ mod Inner {
                 | EventAction::FocusGained
                 | EventAction::FocusLost { .. }
                 | EventAction::Preedit => Used,
-                EventAction::Edit { .. } => {
-                    cx.push(CallOnEdit);
+                EventAction::Edit { range, .. } => {
+                    cx.push(CallOnEdit(range));
                     Used
                 }
                 EventAction::Unused | EventAction::Activate(_) => Unused,

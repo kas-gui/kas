@@ -69,13 +69,26 @@ pub trait RenderQueue {
 }
 
 kas::impl_scope! {
-    /// Raster configuration
+    /// Font rastering configuration
     #[derive(Debug, PartialEq)]
     #[impl_default]
     pub struct Config {
         subpixel_threshold: f32 = 18.0,
         subpixel_x_steps: u8 = 3,
         subpixel_format: Format = Format::Alpha,
+    }
+}
+
+impl Config {
+    /// Choose a sub-pixel precision multiplier based on scale (pixels per Em)
+    ///
+    /// Must return an integer between 1 and 16.
+    fn sub_pixel_x_steps(&self, size: Size) -> u8 {
+        if size.dpem() < self.subpixel_threshold {
+            self.subpixel_x_steps
+        } else {
+            1
+        }
     }
 }
 
@@ -94,9 +107,18 @@ impl Default for Rasterer {
 
 /// A Sprite descriptor
 ///
-/// This descriptor includes all important properties of a rastered glyph in a
-/// small, easily hashable value. It is thus ideal for caching rastered glyphs
-/// in a `HashMap`.
+/// This descriptor is the hash key used to cache rastered glyphs. It encodes:
+///
+/// -   The font face
+/// -   The glyph index
+/// -   The font size, quantized using `SCALE_STEPS == 1.0` (hard-coded)
+/// -   The horizontal sub-pixel offset, quantized according to [`Config`]
+///     (derived from [`RasterConfig`])
+//
+// TODO(opt): quantize font-face properties like weight and slant or ignore
+// where unused (e.g. for emojis). This isn't trivial since the data is encoded
+// in FaceId, we need to guess which properties the rasterer will actually use,
+// and we need to ensure that `SpriteDescriptor::new` is fast.
 #[derive(Copy, Clone, Eq, PartialEq, Hash)]
 pub struct SpriteDescriptor(u64);
 
@@ -115,17 +137,6 @@ impl std::fmt::Debug for SpriteDescriptor {
 }
 
 impl SpriteDescriptor {
-    /// Choose a sub-pixel precision multiplier based on scale (pixels per Em)
-    ///
-    /// Must return an integer between 1 and 16.
-    fn sub_pixel_x_steps(config: &Config, size: Size) -> u8 {
-        if size.dpem() < config.subpixel_threshold {
-            config.subpixel_x_steps
-        } else {
-            1
-        }
-    }
-
     /// Construct
     pub fn new(config: &Config, face: FaceId, glyph: Glyph, size: Size) -> Self {
         let face: u16 = face.get().cast();
@@ -136,7 +147,7 @@ impl SpriteDescriptor {
             GlyphId::NOTDEF.to_u32()
         };
 
-        let steps = Self::sub_pixel_x_steps(config, size);
+        let steps = config.sub_pixel_x_steps(size);
         let mult = f32::conv(steps);
         let dpem = u32::conv_to(Trunc, size.dpem() * SCALE_STEPS + 0.5);
         let x_off = u8::conv_to(Trunc, glyph.position.0.fract() * mult) % steps;
@@ -175,7 +186,7 @@ impl SpriteDescriptor {
     /// spacing at small font sizes. Returns the `(x, y)` offsets in the range
     /// `0.0 ≤ x < 1.0` (and the same for `y`).
     pub fn fractional_position(self, config: &Config) -> (f32, f32) {
-        let mult = 1.0 / f32::conv(Self::sub_pixel_x_steps(config, self.size()));
+        let mult = 1.0 / f32::conv(config.sub_pixel_x_steps(self.size()));
         let x_steps = ((self.0 & 0x0F00_0000_0000_0000) >> 56) as u8;
         let x = f32::conv(x_steps) * mult;
         let y = 0.0;

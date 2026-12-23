@@ -388,7 +388,7 @@ impl Window {
                     FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
                 }
             }
-            FrameStyle::EditBox => FrameRules::new_sym(self.dims.frame, 0, outer),
+            FrameStyle::Input => FrameRules::new_sym(self.dims.frame, 0, outer),
         }
     }
 }

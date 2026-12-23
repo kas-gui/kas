@@ -3,7 +3,7 @@
 // You may obtain a copy of the License in the LICENSE-APACHE file or at:
 //     https://www.apache.org/licenses/LICENSE-2.0
 
-//! The [`EditBox`] widget
+//! The text [`TextInput`] widget
 
 use super::*;
 use crate::edit::highlight::{Highlighter, Plain};
@@ -17,39 +17,31 @@ use std::fmt::{Debug, Display};
 use std::str::FromStr;
 
 #[impl_self]
-mod EditBox {
-    /// A text-edit box
+mod TextInput {
+    /// A text input field
     ///
-    /// A single- or multi-line editor for unformatted text.
-    ///
-    /// By default, the editor supports a single-line only;
-    /// [`Self::with_multi_line`] can be used to change this.
+    /// This widget supports both single-line text entry (the default) and
+    /// multi-line text entry (use [`Self::with_multi_line`]).
     ///
     /// ### Event handling
     ///
-    /// This widget attempts to handle all standard text-editor input and scroll
-    /// events.
+    /// This widget should support all standard forms of input: (virtual)
+    /// keyboard and input method editor (IME) input along with mouse and touch-
+    /// screen selection.
     ///
-    /// Key events for moving the edit cursor (e.g. arrow keys) are consumed
-    /// only if the edit cursor is moved while key events for adjusting or using
-    /// the selection (e.g. `Command::Copy` and `Command::Deselect`)
-    /// are consumed only when a selection exists. In contrast, key events for
-    /// inserting or deleting text are always consumed.
-    ///
-    /// [`Command::Enter`] inserts a line break in multi-line mode, but in
-    /// single-line mode or if the <kbd>Shift</kbd> key is held it is treated
-    /// the same as [`Command::Activate`].
+    /// [`Command::Activate`] and <kbd>Shift + Enter</kbd> trigger an
+    /// "activation" (see [`EditGuard::activate`]).
+    /// In single-line mode, [`Command::Enter`] and the <kbd>Enter</kbd> key do
+    /// the same thing, whereas in multi-line mode they insert a line break.
     ///
     /// ### Performance and limitations
     ///
     /// Text representation is via a single [`String`]. Edit operations are
     /// `O(n)` where `n` is the length of text (with text layout algorithms
     /// having greater cost than copying bytes in the backing [`String`]).
-    /// This isn't necessarily *slow*; when run with optimizations the type can
-    /// handle type-setting around 20kB of UTF-8 in under 10ms (with significant
-    /// scope for optimization, given that currently layout is re-run from
-    /// scratch on each key stroke). Regardless, this approach is not designed
-    /// to scale to handle large documents via a single `EditBox` widget.
+    /// This isn't necessarily *slow* (in optimized builds it can handle
+    /// type-setting around 20kB of UTF-8 in under 10ms), but it does not scale
+    /// well to large documents (see also [`TextEditor`](super::TextEditor)).
     ///
     /// ### Messages
     ///
@@ -63,12 +55,12 @@ mod EditBox {
     #[autoimpl(Debug where G: trait, H: trait)]
     #[autoimpl(Deref<Target = Editor> using self.inner)]
     #[widget]
-    pub struct EditBox<G: EditGuard = DefaultGuard, H: Highlighter = Plain> {
+    pub struct TextInput<G: EditGuard = DefaultGuard, H: Highlighter = Plain> {
         core: widget_core!(),
         scroll: ScrollComponent,
         // NOTE: inner is a Viewport which doesn't use update methods, therefore we don't call them.
         #[widget]
-        inner: EditBoxCore<G, H>,
+        inner: TextInputCore<G, H>,
         #[widget(&())]
         vert_bar: ScrollBar<kas::dir::Down>,
         frame_offset: Offset,
@@ -90,7 +82,7 @@ mod EditBox {
                 rules.append(bar_rules);
             }
 
-            let frame_rules = cx.frame(FrameStyle::EditBox, axis);
+            let frame_rules = cx.frame(FrameStyle::Input, axis);
             self.frame_offset_ex_margin
                 .set_component(axis, frame_rules.size());
             let (rules, offset, size) = frame_rules.surround(rules);
@@ -137,7 +129,7 @@ mod EditBox {
             let mut draw_inner = draw.re();
             draw_inner.set_id(self.inner.id());
             let bg = self.inner.background_color();
-            draw_inner.frame(self.rect(), FrameStyle::EditBox, bg);
+            draw_inner.frame(self.rect(), FrameStyle::Input, bg);
 
             self.inner
                 .draw_with_offset(draw.re(), self.clip_rect, self.scroll.offset());
@@ -226,28 +218,28 @@ mod EditBox {
         }
     }
 
-    impl<G: EditGuard> Default for EditBox<G, Plain>
+    impl<G: EditGuard> Default for TextInput<G, Plain>
     where
         G: Default,
     {
         #[inline]
         fn default() -> Self {
-            EditBox::new(G::default())
+            TextInput::new(G::default())
         }
     }
 
-    impl<G: EditGuard> EditBox<G, Plain> {
-        /// Construct an `EditBox`
+    impl<G: EditGuard> TextInput<G, Plain> {
+        /// Construct a `TextInput` widget
         ///
         /// If the editor is *autonomous* (is not affected by input data) then
         /// pass a `guard` implementing [`AutoEditGuard`], otherwise the `guard`
         /// should implement [`EditGuard`].
         #[inline]
         pub fn new(guard: G) -> Self {
-            EditBox {
+            TextInput {
                 core: Default::default(),
                 scroll: Default::default(),
-                inner: EditBoxCore::new(guard),
+                inner: TextInputCore::new(guard),
                 vert_bar: Default::default(),
                 frame_offset: Default::default(),
                 frame_size: Default::default(),
@@ -263,8 +255,8 @@ mod EditBox {
         ///
         /// This function reconstructs the text with a new highlighter.
         #[inline]
-        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> EditBox<G, H2> {
-            EditBox {
+        pub fn with_highlighter<H2: Highlighter>(self, highlighter: H2) -> TextInput<G, H2> {
+            TextInput {
                 core: self.core,
                 scroll: self.scroll,
                 inner: self.inner.with_highlighter(highlighter),
@@ -311,27 +303,27 @@ mod EditBox {
     }
 }
 
-impl EditBox<DefaultGuard> {
-    /// Construct an `EditBox` with the given initial `text` (no event handling)
+impl TextInput<DefaultGuard> {
+    /// Construct a `TextInput` widget with the given initial `text` (no event handling)
     #[inline]
     pub fn text<S: ToString>(text: S) -> Self {
-        EditBox {
-            inner: EditBoxCore::text(text),
+        TextInput {
+            inner: TextInputCore::text(text),
             ..Default::default()
         }
     }
 }
 
-impl<A> EditBox<ReadGuard<A>> {
-    /// Construct a read-only `EditBox` displaying some `String` value
+impl<A> TextInput<ReadGuard<A>> {
+    /// Construct a read-only `TextInput` widget displaying some `String` value
     #[inline]
     pub fn read_only(value_fn: impl Fn(&A) -> String + Send + 'static) -> Self {
-        EditBox::new(ReadGuard::new(value_fn)).with_read_only(true)
+        TextInput::new(ReadGuard::new(value_fn)).with_read_only(true)
     }
 }
 
-impl<T: Debug + Display + FromStr<Err: Display>> EditBox<ParseGuard<T>> {
-    /// Construct an `EditBox` for a parsable value (e.g. a number)
+impl<T: Debug + Display + FromStr<Err: Display>> TextInput<ParseGuard<T>> {
+    /// Construct a `TextInput` widget for a parsable value (e.g. a number)
     ///
     /// On update, input data is formatted as a string via [`Display`].
     /// If, however, the input field has focus, the update is ignored.
@@ -348,12 +340,12 @@ impl<T: Debug + Display + FromStr<Err: Display>> EditBox<ParseGuard<T>> {
     where
         M: Debug + 'static,
     {
-        EditBox::new(ParseGuard::new(msg_fn))
+        TextInput::new(ParseGuard::new(msg_fn))
     }
 }
 
-impl<T: Debug + Display + FromStr<Err: Display>> EditBox<InstantParseGuard<T>> {
-    /// Construct an `EditBox` for a parsable value (e.g. a number)
+impl<T: Debug + Display + FromStr<Err: Display>> TextInput<InstantParseGuard<T>> {
+    /// Construct a `TextInput` widget for a parsable value (e.g. a number)
     ///
     /// On update, input data is formatted as a string via [`Display`].
     /// If, however, the input field has focus, the update is ignored.
@@ -365,12 +357,12 @@ impl<T: Debug + Display + FromStr<Err: Display>> EditBox<InstantParseGuard<T>> {
     where
         M: Debug + 'static,
     {
-        EditBox::new(InstantParseGuard::new(msg_fn))
+        TextInput::new(InstantParseGuard::new(msg_fn))
     }
 }
 
-impl<T: Debug + FromStr<Err: Display>> EditBox<AutoInstantParseGuard<T>> {
-    /// Construct an `EditBox` for a parsable value (e.g. a number)
+impl<T: Debug + FromStr<Err: Display>> TextInput<AutoInstantParseGuard<T>> {
+    /// Construct a `TextInput` widget for a parsable value (e.g. a number)
     ///
     /// On every edit, the guard attempts to parse the field's input as type
     /// `T` via [`FromStr`]. On success, the result is converted to a
@@ -379,14 +371,14 @@ impl<T: Debug + FromStr<Err: Display>> EditBox<AutoInstantParseGuard<T>> {
     where
         M: Debug + 'static,
     {
-        EditBox::new(AutoInstantParseGuard::new(msg_fn))
+        TextInput::new(AutoInstantParseGuard::new(msg_fn))
     }
 }
 
-impl<G: AutoEditGuard, H: Highlighter> EditBox<G, H> {
+impl<G: AutoEditGuard, H: Highlighter> TextInput<G, H> {
     /// Set the initial text (inline)
     ///
-    /// This method should only be used on a new `EditBox`.
+    /// This method should only be used on a new `TextInput`.
     #[inline]
     #[must_use]
     pub fn with_text(mut self, text: impl ToString) -> Self {
@@ -395,7 +387,7 @@ impl<G: AutoEditGuard, H: Highlighter> EditBox<G, H> {
     }
 }
 
-impl<G: EditGuard, H: Highlighter> EditBox<G, H> {
+impl<G: EditGuard, H: Highlighter> TextInput<G, H> {
     /// Set the base text direction (inline)
     ///
     /// If [`Direction::Auto`] or [`Direction::AutoRtl`] is used, the direction
@@ -407,7 +399,7 @@ impl<G: EditGuard, H: Highlighter> EditBox<G, H> {
         self
     }
 
-    /// Set whether this `EditBox` is read-only (inline)
+    /// Set whether this `TextInput` is read-only (inline)
     #[inline]
     #[must_use]
     pub fn with_read_only(mut self, read_only: bool) -> Self {
@@ -415,10 +407,14 @@ impl<G: EditGuard, H: Highlighter> EditBox<G, H> {
         self
     }
 
-    /// Set whether this `EditBox` uses multi-line mode
+    /// Set whether this `TextInput` uses multi-line mode
     ///
     /// This affects the (vertical) size allocation, alignment, text wrapping
     /// and whether the <kbd>Enter</kbd> key may insert a line break.
+    ///
+    /// Performance note: `TextInput` operations are O(n) on the length of the
+    /// text. For large documents [`TextEditor`](super::TextEditor) should be
+    /// preferred.
     #[inline]
     #[must_use]
     pub fn with_multi_line(mut self, multi_line: bool) -> Self {

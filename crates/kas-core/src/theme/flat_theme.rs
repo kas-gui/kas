@@ -191,7 +191,7 @@ where
         inner
     }
 
-    pub fn edit_box(&mut self, id: &Id, outer: Quad, bg: Color) {
+    pub fn input_field(&mut self, id: &Id, outer: Quad, bg: Color) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = bg.as_field(self.palette, state);
         if col_bg != self.palette.background {
@@ -399,7 +399,7 @@ where
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
             }
-            FrameStyle::EditBox => self.edit_box(id, outer, bg),
+            FrameStyle::Input => self.input_field(id, outer, bg),
         }
     }
 

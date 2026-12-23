@@ -6,10 +6,12 @@
 //! Label widgets
 
 use super::adapt::MapAny;
-use crate::event::ConfigCx;
+use crate::event::{CanRedraw, ConfigCx};
 use crate::geom::Rect;
 use crate::layout::AlignHints;
-use crate::text::{Decorated, FormattableText, Text, fonts};
+use crate::text::{
+    Decorated, Decoration, DecorationType, FormattableText, IntoDecorated, LineStyle, Text, fonts,
+};
 use crate::theme::{Color, SizeCx, TextClass, TextColors};
 use crate::{Events, Layout, Role, RoleCx, Tile};
 use fonts::{FamilySelector, FontSize, FontStyle, FontWeight, FontWidth};
@@ -18,10 +20,11 @@ use std::fmt::Debug;
 
 #[impl_self]
 mod Label {
-    /// A text label
+    /// A fixed text label
     ///
-    /// `Label` text is set at construction time. It may also be set by
-    /// [`Self::set_text`].
+    /// `Label` text is set at construction time. Text may be changed using
+    /// [`Self::set_text`], but the [`Text`] widget may be easier
+    /// to use for dynamic content.
     ///
     /// By default, this uses [`TextClass::Label`]; see [`Self::set_class`] and
     /// [`Self::with_class`].
@@ -31,6 +34,8 @@ mod Label {
     /// Line-wrapping is enabled by default.
     ///
     /// This type is generic over the text type.
+    ///
+    /// [`Text`]: ../kas-widgets/Text
     #[derive(Debug)]
     #[widget]
     #[layout(self.text)]
@@ -197,54 +202,6 @@ mod Label {
         }
     }
 
-    impl<'a> Label<&'a str> {
-        /// Use the specified text colors
-        ///
-        /// This is a convenience method. Construct a [`Decorated`] text
-        /// directly for more control.
-        pub fn with_colors(self, colors: TextColors) -> Label<Decorated<&'a str>> {
-            Label {
-                core: self.core,
-                text: self.text.with_colors(colors),
-            }
-        }
-
-        /// Use the specified text foreground color
-        ///
-        /// This is a convenience method. Construct a [`Decorated`] text
-        /// directly for more control.
-        pub fn with_color(self, color: Color) -> Label<Decorated<&'a str>> {
-            Label {
-                core: self.core,
-                text: self.text.with_color(color),
-            }
-        }
-    }
-
-    impl Label<String> {
-        /// Use the specified text colors
-        ///
-        /// This is a convenience method. Construct a [`Decorated`] text
-        /// directly for more control.
-        pub fn with_colors(self, colors: TextColors) -> Label<Decorated<String>> {
-            Label {
-                core: self.core,
-                text: self.text.with_colors(colors),
-            }
-        }
-
-        /// Use the specified text foreground color
-        ///
-        /// This is a convenience method. Construct a [`Decorated`] text
-        /// directly for more control.
-        pub fn with_color(self, color: Color) -> Label<Decorated<String>> {
-            Label {
-                core: self.core,
-                text: self.text.with_color(color),
-            }
-        }
-    }
-
     impl Layout for Self {
         fn set_rect(&mut self, cx: &mut SizeCx, rect: Rect, hints: AlignHints) {
             self.text
@@ -264,6 +221,119 @@ mod Label {
         fn configure(&mut self, cx: &mut ConfigCx) {
             self.text.configure(&cx.size_cx());
         }
+    }
+}
+
+impl<T: AsRef<str> + PartialEq> Label<Decorated<T>> {
+    /// Set text colors
+    pub fn set_colors(&mut self, mut cx: impl CanRedraw, colors: TextColors) {
+        self.text.text_mut().set_colors(colors);
+        cx.redraw();
+    }
+
+    /// Set the text foreground color
+    pub fn set_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_color(color);
+        cx.redraw();
+    }
+
+    /// Set the text background color
+    pub fn set_background_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_background_color(color);
+        cx.redraw();
+    }
+
+    /// Set the decoration
+    pub fn set_decoration(&mut self, mut cx: impl CanRedraw, decoration: Decoration) {
+        self.text.text_mut().set_decoration(decoration);
+        cx.redraw();
+    }
+
+    /// Set the decoration type
+    pub fn set_decoration_type(&mut self, mut cx: impl CanRedraw, dec: DecorationType) {
+        self.text.text_mut().set_decoration_type(dec);
+        cx.redraw();
+    }
+
+    /// Set the decoration line style
+    pub fn set_decoration_style(&mut self, mut cx: impl CanRedraw, style: LineStyle) {
+        self.text.text_mut().set_decoration_style(style);
+        cx.redraw();
+    }
+
+    /// Set the decoration color
+    pub fn set_decoration_color(&mut self, mut cx: impl CanRedraw, color: Color) {
+        self.text.text_mut().set_decoration_color(color);
+        cx.redraw();
+    }
+
+    /// Set text colors (inline)
+    pub fn with_colors(mut self, colors: TextColors) -> Self {
+        self.text.text_mut().set_colors(colors);
+        self
+    }
+
+    /// Set the text foreground color (inline)
+    pub fn with_color(mut self, color: Color) -> Self {
+        self.text.text_mut().set_color(color);
+        self
+    }
+
+    /// Set the text background color (inline)
+    pub fn with_background_color(mut self, color: Color) -> Self {
+        self.text.text_mut().set_background_color(color);
+        self
+    }
+
+    /// Set decoration: underline (inline)
+    pub fn with_underline(mut self) -> Self {
+        self.text
+            .text_mut()
+            .set_decoration_type(DecorationType::Underline);
+        self
+    }
+
+    /// Set decoration: strike-through (inline)
+    pub fn with_strikethrough(mut self) -> Self {
+        self.text
+            .text_mut()
+            .set_decoration_type(DecorationType::Strikethrough);
+        self
+    }
+}
+
+impl<T: IntoDecorated + FormattableText> Label<T> {
+    /// Support text decorations (colors, lines)
+    pub fn as_decorated(self) -> Label<Decorated<T>> {
+        Label {
+            core: self.core,
+            text: self.text.as_decorated(),
+        }
+    }
+
+    /// Set text colors (inline)
+    pub fn with_colors(self, colors: TextColors) -> Label<Decorated<T>> {
+        self.as_decorated().with_colors(colors)
+    }
+
+    /// Set the text foreground color (inline)
+    pub fn with_color(self, color: Color) -> Label<Decorated<T>> {
+        self.as_decorated().with_color(color)
+    }
+
+    /// Set the text background color (inline)
+    pub fn with_background_color(self, color: Color) -> Label<Decorated<T>> {
+        self.as_decorated().with_background_color(color)
+    }
+
+    /// Set decoration: underline (inline)
+    pub fn with_underline(self) -> Label<Decorated<T>> {
+        self.as_decorated().with_underline()
+    }
+
+    /// Set decoration: strike-through (inline)
+    pub fn with_strikethrough(self) -> Label<Decorated<T>> {
+        self.as_decorated().with_strikethrough()
     }
 }
 

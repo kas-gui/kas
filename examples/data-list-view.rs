@@ -13,7 +13,7 @@
 use kas::prelude::*;
 use kas::view::clerk::{Clerk, GeneratorChanges, IndexedGenerator, Len};
 use kas::view::{Driver, ListView};
-use kas::widgets::edit::{EditBox, EditGuard, Editor};
+use kas::widgets::edit::{EditGuard, Editor, TextInput};
 use kas::widgets::{Button, CheckButton, Label, RadioButton, ScrollRegion, Separator, Text};
 use kas::widgets::{column, row};
 use std::collections::HashMap;
@@ -119,7 +119,7 @@ mod ListEntry {
     #[widget]
     #[layout(column! [
         row! [self.label, self.radio],
-        self.edit,
+        self.text,
     ])]
     struct ListEntry {
         core: widget_core!(),
@@ -128,7 +128,7 @@ mod ListEntry {
         #[widget]
         radio: RadioButton<MyItem>,
         #[widget]
-        edit: EditBox<ListEntryGuard>,
+        text: TextInput<ListEntryGuard>,
     }
 
     impl Events for Self {
@@ -152,7 +152,7 @@ impl Driver<usize, MyItem> for ListEntryDriver {
                 move |_, data: &MyItem| data.0 == n,
                 move || Control::Select(n),
             ),
-            edit: EditBox::new(ListEntryGuard(n)),
+            text: TextInput::new(ListEntryGuard(n)),
         }
     }
 
@@ -192,7 +192,7 @@ fn main() -> kas::runner::Result<()> {
 
     let controls = row![
         "Number of rows:",
-        EditBox::parser(Control::SetLen),
+        TextInput::parser(Control::SetLen),
         row![
             // This button is just a click target; it doesn't do anything!
             Button::label("Set"),

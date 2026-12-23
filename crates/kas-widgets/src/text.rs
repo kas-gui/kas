@@ -15,7 +15,7 @@ use kas::theme::TextClass;
 
 #[impl_self]
 mod Text {
-    /// A text label (derived from data)
+    /// A dynamic text label (uses input data)
     ///
     /// `Text` derives its contents from input data. Use [`Label`](crate::Label)
     /// instead for fixed contents.
