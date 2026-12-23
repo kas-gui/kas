@@ -328,8 +328,8 @@ mod TextEditor {
         /// Iterate over text [`Part`]s
         ///
         /// The returned type supports [`ToString`].
-        pub fn iter_parts(&self) -> MultiPartIterator<'_> {
-            MultiPartIterator(self.inner.parts.iter())
+        pub fn iter_parts(&self) -> TextEditorPartIter<'_> {
+            TextEditorPartIter(self.inner.parts.iter())
         }
 
         /// Copy text contents to a `String`
@@ -401,16 +401,16 @@ mod TextEditor {
 
 /// An iterator over parts
 #[derive(Clone, Debug)]
-pub struct MultiPartIterator<'a>(std::slice::Iter<'a, Part>);
+pub struct TextEditorPartIter<'a>(std::slice::Iter<'a, Part>);
 
-impl AsRef<[Part]> for MultiPartIterator<'_> {
+impl AsRef<[Part]> for TextEditorPartIter<'_> {
     #[inline]
     fn as_ref(&self) -> &[Part] {
         self.0.as_slice()
     }
 }
 
-impl<'a> Iterator for MultiPartIterator<'a> {
+impl<'a> Iterator for TextEditorPartIter<'a> {
     type Item = &'a Part;
 
     fn next(&mut self) -> Option<&'a Part> {
@@ -421,9 +421,9 @@ impl<'a> Iterator for MultiPartIterator<'a> {
         self.0.size_hint()
     }
 }
-impl<'a> ExactSizeIterator for MultiPartIterator<'a> {}
-impl<'a> FusedIterator for MultiPartIterator<'a> {}
-impl<'a> DoubleEndedIterator for MultiPartIterator<'a> {
+impl<'a> ExactSizeIterator for TextEditorPartIter<'a> {}
+impl<'a> FusedIterator for TextEditorPartIter<'a> {}
+impl<'a> DoubleEndedIterator for TextEditorPartIter<'a> {
     fn next_back(&mut self) -> Option<&'a Part> {
         self.0.next_back()
     }
