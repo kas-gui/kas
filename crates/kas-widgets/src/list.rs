@@ -760,3 +760,16 @@ impl<'a, W: Widget> ExactSizeIterator for ListIterMut<'a, W> {
         self.list.len()
     }
 }
+
+impl<T, D> FromIterator<T> for List<Vec<T>, D>
+where
+    T: Widget,
+    D: Directional + Default,
+{
+    fn from_iter<I>(iter: I) -> Self
+    where
+        I: IntoIterator<Item = T>,
+    {
+        List::new(Vec::from_iter(iter))
+    }
+}
