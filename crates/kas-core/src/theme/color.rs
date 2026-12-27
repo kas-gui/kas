@@ -9,7 +9,12 @@ use crate::draw::color::{ParseError, Rgba, Rgba8Srgb};
 use crate::theme::palette::{Enumeration, InputState, IsDisabled, Linear as Palette};
 use std::num::NonZeroU32;
 
-/// Rgba or theme-provided color value
+/// A color value (sRGB or theme-provided)
+///
+/// Internally this is a [`NonZeroU32`] value which may encode:
+/// -   An RGBA sRGB color value
+/// -   A named palette color, e.g. [`Self::ACCENT`]
+/// -   A context-dependent value, e.g. [`Self::DEFAULT`]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Color(NonZeroU32);
@@ -40,28 +45,59 @@ impl Color {
 
     /// Use the theme-defined text selection color
     ///
-    /// As a text background color this maps to [`Palette::text_selection`].
-    /// In other uses it is equalivalent to [`Self::DEFAULT`].
+    /// [`Self::as_text`] maps this to [`Palette::text_selection`].
+    /// For other uses it is equalivalent to [`Self::DEFAULT`].
     pub const SELECTION: Self = Self::code(Cat::Defaults, 1);
 
     /// Use the theme-defined field error color
     ///
-    /// As a field background color this maps to [`Palette::field_error`].
-    /// In other uses it is equalivalent to [`Self::DEFAULT`].
+    /// [`Self::as_field`] maps this to [`Palette::field_error`].
+    /// For other uses it is equalivalent to [`Self::DEFAULT`].
     pub const ERROR: Self = Self::code(Cat::Defaults, 2);
 
     /// Fully transparent value
     pub const TRANSPARENT: Self = Self::code(Cat::Transparent, 0);
 
-    /// Opaque white
-    pub const WHITE: Self = Self::grey(255);
-    /// Opaque black
-    pub const BLACK: Self = Self::grey(0);
-
     /// Use a specific color from the theme's [`Palette`]
     pub const fn palette(e: Enumeration) -> Self {
         Self::code(Cat::Palette, e as u8)
     }
+
+    /// Use the theme's [`Palette::background`] color
+    pub const BACKGROUND: Self = Self::palette(Enumeration::Background);
+    /// Use the theme's [`Palette::frame`] color
+    pub const FRAME: Self = Self::palette(Enumeration::Frame);
+    /// Use the theme's [`Palette::field`] color
+    pub const FIELD: Self = Self::palette(Enumeration::Field);
+    /// Use the theme's [`Palette::field_disabled`] color
+    pub const FIELD_DISABLED: Self = Self::palette(Enumeration::FieldDisabled);
+    /// Use the theme's [`Palette::field_error`] color
+    pub const FIELD_ERROR: Self = Self::palette(Enumeration::FieldError);
+    /// Use the theme's [`Palette::accent`] color
+    pub const ACCENT: Self = Self::palette(Enumeration::Accent);
+    /// Use the theme's [`Palette::accent_soft`] color
+    pub const ACCENT_SOFT: Self = Self::palette(Enumeration::AccentSoft);
+    /// Use the theme's [`Palette::nav_focus`] color
+    pub const NAV_FOCUS: Self = Self::palette(Enumeration::NavFocus);
+    /// Use the theme's [`Palette::text`] color
+    pub const TEXT: Self = Self::palette(Enumeration::Text);
+    /// Use the theme's [`Palette::text_invert`] color
+    pub const TEXT_INVERT: Self = Self::palette(Enumeration::TextInvert);
+    /// Use the theme's [`Palette::text_disabled`] color
+    pub const TEXT_DISABLED: Self = Self::palette(Enumeration::TextDisabled);
+    /// Use the theme's [`Palette::text_selection`] color
+    pub const TEXT_SELECTION: Self = Self::palette(Enumeration::TextSelection);
+
+    /// Opaque white
+    pub const WHITE: Self = Self::grey(255);
+    /// Opaque black
+    pub const BLACK: Self = Self::grey(0);
+    /// Opaque bright red
+    pub const RED: Self = Self::rgb(255, 0, 0);
+    /// Opaque bright green
+    pub const GREEN: Self = Self::rgb(0, 255, 0);
+    /// Opaque bright blue
+    pub const BLUE: Self = Self::rgb(0, 0, 255);
 
     /// Construct an opaque `Color` from sRGB components
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
@@ -134,7 +170,7 @@ impl Color {
         })
     }
 
-    /// Resolve as field background color
+    /// Resolve as (input) field background color
     ///
     /// This maps [`Self::DEFAULT`] to [`Palette::field`].
     pub fn as_field(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
