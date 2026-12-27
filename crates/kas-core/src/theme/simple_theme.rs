@@ -108,28 +108,6 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
 }
 
 impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
-    pub fn button_frame(
-        &mut self,
-        outer: Quad,
-        col_frame: Rgba,
-        col_bg: Rgba,
-        _: InputState,
-    ) -> Quad {
-        let inner = outer.shrink(self.w.dims.button_frame as f32);
-        #[cfg(debug_assertions)]
-        {
-            if !(inner.a < inner.b) {
-                log::warn!("button_frame: frame too small: {outer:?}");
-            }
-        }
-
-        let bgr = outer.shrink(self.w.dims.button_frame as f32);
-        self.draw.rect(bgr, col_bg);
-
-        self.draw.frame(outer, inner, col_frame);
-        inner
-    }
-
     pub fn input_field(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = bg.as_field(self.palette, state);
@@ -310,24 +288,43 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                     self.draw.frame(outer, inner, col);
                 }
             }
-            FrameStyle::Button
-            | FrameStyle::InvisibleButton
-            | FrameStyle::Tab
-            | FrameStyle::ActiveTab => {
+            FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
                     return;
                 }
-                let outer = Quad::conv(rect);
 
-                let col_bg = if style == FrameStyle::ActiveTab {
+                let outer = Quad::conv(rect);
+                let inner = outer.shrink(self.w.dims.button_frame as f32);
+
+                let col_bg = bg.as_button(self.palette, state);
+                self.draw.rect(inner, col_bg);
+
+                let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
+                self.draw.frame(outer, inner, col_frame);
+            }
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
+                let state = InputState::new_all(self.ev, id);
+
+                let outer = Quad::conv(rect);
+                let mut inner = outer.shrink(self.w.dims.button_frame as f32);
+                match dir {
+                    Direction::Right => inner.a.0 = outer.a.0,
+                    Direction::Down => inner.a.1 = outer.a.1,
+                    Direction::Left => inner.b.0 = outer.b.0,
+                    Direction::Up => inner.b.1 = outer.b.1,
+                }
+
+                let col_bg = if matches!(style, FrameStyle::ActiveTab(_)) {
                     self.palette
                         .adjust_for_state(self.palette.accent_soft, state)
                 } else {
                     bg.as_button(self.palette, state)
                 };
+                self.draw.rect(inner, col_bg);
+
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-                self.button_frame(outer, col_frame, col_bg, state);
+                self.draw.frame(outer, inner, col_frame);
             }
             FrameStyle::Input => self.input_field(id, outer, bg),
         }
@@ -454,10 +451,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, _: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
         let outer = Quad::conv(rect);
+        let inner = outer.shrink(self.w.dims.button_frame as f32);
+
+        let col_bg = self.palette.field(state);
+        self.draw.rect(inner, col_bg);
 
         let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-        let col_bg = self.palette.field(state);
-        let inner = self.button_frame(outer, col_frame, col_bg, state);
+        self.draw.frame(outer, inner, col_frame);
 
         if checked {
             let inner = inner.shrink(self.w.dims.m_inner as f32);

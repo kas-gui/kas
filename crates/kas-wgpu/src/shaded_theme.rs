@@ -267,13 +267,19 @@ where
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
             }
-            FrameStyle::Tab | FrameStyle::ActiveTab => {
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
                 let state = InputState::new_all(self.ev, id);
                 let outer = Quad::conv(rect);
-                let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
-                let inner = Quad::from_coords(outer.a + frame, outer.b - Vec2(frame, 0.0));
+                let mut inner =
+                    outer.shrink(self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32);
+                match dir {
+                    Direction::Right => inner.a.0 = outer.a.0,
+                    Direction::Down => inner.a.1 = outer.a.1,
+                    Direction::Left => inner.b.0 = outer.b.0,
+                    Direction::Up => inner.b.1 = outer.b.1,
+                }
 
-                let col_bg = if style == FrameStyle::ActiveTab {
+                let col_bg = if matches!(style, FrameStyle::ActiveTab(_)) {
                     self.palette
                         .adjust_for_state(self.palette.accent_soft, state)
                 } else {

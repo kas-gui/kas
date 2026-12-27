@@ -380,16 +380,16 @@ impl Window {
             FrameStyle::Button | FrameStyle::InvisibleButton => {
                 FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
             }
-            FrameStyle::Tab | FrameStyle::ActiveTab => {
-                if is_vert {
-                    FrameRules::new(
-                        self.dims.button_frame,
-                        (self.dims.button_inner, 0),
-                        (outer, 0),
-                    )
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
+                let inner = self.dims.button_inner;
+                let (inner, outer) = if is_vert != dir.is_vertical() {
+                    ((inner, inner), (outer, outer))
+                } else if dir.is_reversed() {
+                    ((self.dims.button_inner, 0), (outer, 0))
                 } else {
-                    FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
-                }
+                    ((0, self.dims.button_inner), (0, outer))
+                };
+                FrameRules::new(self.dims.button_frame, inner, outer)
             }
             FrameStyle::Input => FrameRules::new_sym(self.dims.frame, 0, outer),
         }

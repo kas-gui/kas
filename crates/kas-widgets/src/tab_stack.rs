@@ -21,10 +21,10 @@ mod Tab {
     ///
     /// [`kas::messages::Activate`] may be used to open this tab.
     #[widget]
-    #[layout(frame!(self.label).with_style(FrameStyle::Tab))]
+    #[layout(frame!(self.label).with_style(self.style))]
     pub struct Tab {
         core: widget_core!(),
-        is_active: bool,
+        style: FrameStyle,
         #[widget]
         label: AccessLabel,
     }
@@ -32,10 +32,10 @@ mod Tab {
     impl Self {
         /// Construct a button with given `label` widget
         #[inline]
-        pub fn new(label: impl Into<AccessString>) -> Self {
+        pub fn new(label: impl Into<AccessString>, style: FrameStyle) -> Self {
             Tab {
                 core: Default::default(),
-                is_active: false,
+                style,
                 label: AccessLabel::new(label),
             }
         }
@@ -43,18 +43,6 @@ mod Tab {
         /// Get text contents
         pub fn as_str(&self) -> &str {
             self.label.as_str()
-        }
-    }
-
-    impl Layout for Self {
-        fn draw(&self, mut draw: DrawCx) {
-            let style = if self.is_active {
-                FrameStyle::ActiveTab
-            } else {
-                FrameStyle::Tab
-            };
-            draw.frame(self.rect(), style, Default::default());
-            self.label.draw(draw);
         }
     }
 
@@ -87,12 +75,6 @@ mod Tab {
                 cx.push(Select);
                 cx.depress_with_key(&self, code);
             }
-        }
-    }
-
-    impl<T: Into<AccessString>> From<T> for Tab {
-        fn from(label: T) -> Self {
-            Tab::new(label)
         }
     }
 }
@@ -159,6 +141,16 @@ mod TabStack {
             }
 
             self.direction = direction;
+
+            let active = self.active();
+            for (i, tab) in self.tabs.iter_mut().enumerate() {
+                tab.style = if i == active {
+                    FrameStyle::ActiveTab(Direction::Up)
+                } else {
+                    FrameStyle::Tab(Direction::Up)
+                };
+            }
+
             cx.resize();
         }
 
@@ -256,10 +248,10 @@ impl<A> TabStack<A> {
         }
 
         if let Some(tab) = self.tabs.get_mut(old) {
-            tab.is_active = false;
+            tab.style = FrameStyle::Tab(self.direction);
         }
         if let Some(tab) = self.tabs.get_mut(index) {
-            tab.is_active = true;
+            tab.style = FrameStyle::ActiveTab(self.direction);
         }
         self.stack.set_active(cx, data, index);
     }
@@ -385,7 +377,7 @@ impl<A> TabStack<A> {
 
 impl<A, T, I> From<I> for TabStack<A>
 where
-    Tab: From<T>,
+    AccessString: From<T>,
     I: IntoIterator<Item = (T, Page<A>)>,
 {
     #[inline]
@@ -394,9 +386,14 @@ where
         let min_len = iter.size_hint().0;
         let mut stack = Vec::with_capacity(min_len);
         let mut tabs = Vec::with_capacity(min_len);
-        for (tab, w) in iter {
+        for (i, (label, w)) in iter.enumerate() {
             stack.push(w);
-            tabs.push(Tab::from(tab));
+            let style = if i == 0 {
+                FrameStyle::ActiveTab(Direction::Up)
+            } else {
+                FrameStyle::Tab(Direction::Up)
+            };
+            tabs.push(Tab::new(label, style));
         }
         Self {
             stack: Stack::from(stack),

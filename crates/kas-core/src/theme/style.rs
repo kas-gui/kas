@@ -99,9 +99,9 @@ pub enum FrameStyle {
     /// Border of a button which is visible only when under the mouse
     InvisibleButton,
     /// A "tab" handle used to select a stack page
-    Tab,
+    Tab(Direction),
     /// A "tab" handle (active)
-    ActiveTab,
+    ActiveTab(Direction),
     /// A (text) input field: background using the `field` color with a border
     Input,
     /// Window decoration (excludes top buttons)
