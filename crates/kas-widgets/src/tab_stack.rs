@@ -24,6 +24,7 @@ mod Tab {
     #[layout(frame!(self.label).with_style(FrameStyle::Tab))]
     pub struct Tab {
         core: widget_core!(),
+        is_active: bool,
         #[widget]
         label: AccessLabel,
     }
@@ -34,6 +35,7 @@ mod Tab {
         pub fn new(label: impl Into<AccessString>) -> Self {
             Tab {
                 core: Default::default(),
+                is_active: false,
                 label: AccessLabel::new(label),
             }
         }
@@ -41,6 +43,18 @@ mod Tab {
         /// Get text contents
         pub fn as_str(&self) -> &str {
             self.label.as_str()
+        }
+    }
+
+    impl Layout for Self {
+        fn draw(&self, mut draw: DrawCx) {
+            let style = if self.is_active {
+                FrameStyle::ActiveTab
+            } else {
+                FrameStyle::Tab
+            };
+            draw.frame(self.rect(), style, Default::default());
+            self.label.draw(draw);
         }
     }
 
@@ -236,6 +250,17 @@ impl<A> TabStack<A> {
 
     /// Set the active page
     pub fn set_active(&mut self, cx: &mut ConfigCx, data: &A, index: usize) {
+        let old = self.stack.active();
+        if old == index {
+            return;
+        }
+
+        if let Some(tab) = self.tabs.get_mut(old) {
+            tab.is_active = false;
+        }
+        if let Some(tab) = self.tabs.get_mut(index) {
+            tab.is_active = true;
+        }
         self.stack.set_active(cx, data, index);
     }
 

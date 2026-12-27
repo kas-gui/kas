@@ -267,6 +267,27 @@ where
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
             }
+            FrameStyle::Tab | FrameStyle::ActiveTab => {
+                let state = InputState::new_all(self.ev, id);
+                let outer = Quad::conv(rect);
+                let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
+                let inner = Quad::from_coords(outer.a + frame, outer.b - Vec2(frame, 0.0));
+
+                let col_bg = if style == FrameStyle::ActiveTab {
+                    self.palette
+                        .adjust_for_state(self.palette.accent_soft, state)
+                } else {
+                    bg.as_button(self.palette, state)
+                };
+                self.draw
+                    .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
+                self.draw.rect(inner, col_bg);
+
+                if let Some(col) = self.palette.nav_region(state) {
+                    let outer = outer.shrink(self.w.dims.m_inner as f32);
+                    self.draw.rounded_frame(outer, inner, 0.6, col);
+                }
+            }
             FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
                 let bg_col = bg.as_field(self.palette, state);

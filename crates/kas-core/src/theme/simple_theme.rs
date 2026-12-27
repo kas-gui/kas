@@ -310,14 +310,22 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                     self.draw.frame(outer, inner, col);
                 }
             }
-            FrameStyle::Button | FrameStyle::InvisibleButton | FrameStyle::Tab => {
+            FrameStyle::Button
+            | FrameStyle::InvisibleButton
+            | FrameStyle::Tab
+            | FrameStyle::ActiveTab => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
                     return;
                 }
                 let outer = Quad::conv(rect);
 
-                let col_bg = bg.as_button(self.palette, state);
+                let col_bg = if style == FrameStyle::ActiveTab {
+                    self.palette
+                        .adjust_for_state(self.palette.accent_soft, state)
+                } else {
+                    bg.as_button(self.palette, state)
+                };
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.button_frame(outer, col_frame, col_bg, state);
             }

@@ -377,8 +377,11 @@ impl Window {
             FrameStyle::Popup => FrameRules::new_sym(self.dims.frame_popup, 0, 0),
             FrameStyle::MenuEntry => FrameRules::new_sym(self.dims.menu_frame, 0, 0),
             FrameStyle::NavFocus => FrameRules::new_sym(0, self.dims.m_inner, 0),
-            FrameStyle::Button | FrameStyle::InvisibleButton | FrameStyle::Tab => {
-                if is_vert && style == FrameStyle::Tab {
+            FrameStyle::Button | FrameStyle::InvisibleButton => {
+                FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
+            }
+            FrameStyle::Tab | FrameStyle::ActiveTab => {
+                if is_vert {
                     FrameRules::new(
                         self.dims.button_frame,
                         (self.dims.button_inner, 0),
