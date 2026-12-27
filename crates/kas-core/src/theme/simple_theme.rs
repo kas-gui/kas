@@ -496,7 +496,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
 
         let grip = Quad::conv(h_rect);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.palette.accent_soft_state(state);
+        let col = self.palette.accent_state(state);
         self.draw.rect(grip, col);
     }
 
@@ -519,7 +519,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         } else {
             outer.b.1 = outer.a.1 + value * (outer.b.1 - outer.a.1);
         }
-        self.draw.rect(outer, self.palette.accent);
+        self.draw.rect(outer, self.palette.accent_soft);
     }
 
     fn image(&mut self, id: ImageId, rect: Rect) {

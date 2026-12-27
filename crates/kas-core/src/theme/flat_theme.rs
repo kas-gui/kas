@@ -489,7 +489,7 @@ where
         let outer = outer.shrink(r);
         let inner = outer.shrink(3.0 * r);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.palette.accent_soft_state(state);
+        let col = self.palette.accent_state(state);
         self.draw.rounded_frame(outer, inner, 0.0, col);
     }
 
@@ -565,6 +565,6 @@ where
         }
         let inner = outer.shrink(outer.size().min_comp() / 2.0);
         self.draw
-            .rounded_frame(outer, inner, 0.0, self.palette.accent);
+            .rounded_frame(outer, inner, 0.0, self.palette.accent_soft);
     }
 }

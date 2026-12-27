@@ -163,7 +163,7 @@ where
         let outer = Quad::conv(rect);
         let thickness = outer.size().min_comp() / 2.0;
         let inner = outer.shrink(thickness);
-        let col = self.palette.accent_soft_state(state);
+        let col = self.palette.accent_state(state);
         self.draw
             .shaded_round_frame(outer, inner, NORMS_RAISED, col);
 
