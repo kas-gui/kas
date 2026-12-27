@@ -196,5 +196,5 @@ impl super::Highlighter for SyntectHighlighter {
 
 /// Convert to `Color`, even if transparent
 fn into_kas_text_color(c: ::syntect::highlighting::Color) -> Color {
-    Color::from_rgba_srgb(Rgba8Srgb::rgba(c.r, c.g, c.b, c.a))
+    Rgba8Srgb::rgba(c.r, c.g, c.b, c.a).into()
 }

@@ -130,10 +130,10 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
         bounding_box: Quad,
         text: &Forme,
         palette: &Palette,
-        col: Rgba,
+        color: Color,
     ) {
         let tokens = [(0, TextColors {
-            text: Color::from_rgba(col),
+            text: color,
             ..Default::default()
         })];
         self.text(pos, bounding_box, text, palette, &tokens, false);

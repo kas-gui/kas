@@ -50,6 +50,9 @@ impl Color {
     /// In other uses it is equalivalent to [`Self::DEFAULT`].
     pub const ERROR: Self = Self::code(Cat::Defaults, 2);
 
+    /// Fully transparent value
+    pub const TRANSPARENT: Self = Self::code(Cat::Transparent, 0);
+
     /// Opaque white
     pub const WHITE: Self = Self::grey(255);
     /// Opaque black
@@ -60,38 +63,28 @@ impl Color {
         Self::code(Cat::Palette, e as u8)
     }
 
-    /// Construct from opaque R-G-B
-    ///
-    /// Values should be between 0 and 255 with sRGB gamma scaling.
+    /// Construct an opaque `Color` from sRGB components
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self::from_rgba_srgb(Rgba8Srgb::rgb(r, g, b))
     }
 
+    /// Construct an opaque `Color` from sRGB components with `alpha` value
+    pub const fn rgba(r: u8, g: u8, b: u8, alpha: u8) -> Self {
+        Self::from_rgba_srgb(Rgba8Srgb::rgba(r, g, b, alpha))
+    }
+
     /// Construct from grey-scale
     pub const fn grey(s: u8) -> Self {
-        Self::from_rgba_srgb(Rgba8Srgb::rgb(s, s, s))
+        Self::from_rgba_srgb(Rgba8Srgb::grey(s))
     }
 
     /// Use an RGBA sRGB color
-    ///
-    /// This will resolve to the default theme color if `color.a() == 0`.
     #[inline]
-    pub const fn from_rgba_srgb(color: Rgba8Srgb) -> Self {
+    const fn from_rgba_srgb(color: Rgba8Srgb) -> Self {
         if color.a() == 0 {
             return Self::DEFAULT;
         }
         Color(NonZeroU32::new(u32::from_ne_bytes(color.0)).unwrap())
-    }
-
-    /// Use an RGBA color
-    ///
-    /// Note that this converts to [`Rgba8Srgb`] internally, thus some color
-    /// information may be lost.
-    ///
-    /// This will resolve to the default theme color if `Rgba8Srgb::from(color).a() == 0`.
-    #[inline]
-    pub fn from_rgba(color: Rgba) -> Self {
-        Self::from_rgba_srgb(color.into())
     }
 
     /// Get the RGBA sRGB color, if any
@@ -101,7 +94,7 @@ impl Color {
         (col.a() != 0).then_some(col)
     }
 
-    /// Get the RGBA color, if any
+    /// Get the RGBA color, if `self` encodes a specific [`Rgba`] value
     #[inline]
     pub fn as_rgba(self) -> Option<Rgba> {
         self.as_rgba_srgb().map(|c| c.into())
@@ -180,26 +173,17 @@ impl Color {
     }
 }
 
-/// Convert from RGBA sRGB
-///
-/// This will resolve to the default theme color if `color.a() == 0`.
 impl From<Rgba8Srgb> for Color {
     #[inline]
     fn from(color: Rgba8Srgb) -> Self {
-        Self::from_rgba_srgb(color)
+        Color::from_rgba_srgb(color)
     }
 }
 
-/// Convert from RGBA
-///
-/// Note that this converts to [`Rgba8Srgb`] internally, thus some color
-/// information may be lost.
-///
-/// This will resolve to the default theme color if `color.a() == 0`.
 impl From<Rgba> for Color {
     #[inline]
     fn from(color: Rgba) -> Self {
-        Self::from_rgba(color)
+        Self::from(Rgba8Srgb::from(color))
     }
 }
 
