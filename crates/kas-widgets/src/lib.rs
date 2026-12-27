@@ -95,7 +95,7 @@ mod text;
 #[doc(inline)] pub use kas::widgets::*;
 
 pub use access_label::AccessLabel;
-pub use block::Block;
+pub use block::{Block, Canvas, CanvasProgram};
 pub use button::Button;
 pub use check_box::{CheckBox, CheckButton};
 pub use combobox::ComboBox;
