@@ -252,8 +252,12 @@ where
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
                 let inner = outer.shrink(frame);
-                let col_bg = bg.as_button(self.palette, state);
 
+                let col_bg = self.palette.adjust_for_state(
+                    bg.try_from_palette(self.palette)
+                        .unwrap_or(self.palette.accent_soft),
+                    state,
+                );
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
                 self.draw.rect(inner, col_bg);
