@@ -399,12 +399,14 @@ where
                     Direction::Up => inner.b.1 = outer.b.1,
                 }
 
-                let col_bg = if matches!(style, FrameStyle::ActiveTab(_)) {
-                    self.palette
-                        .adjust_for_state(self.palette.accent_soft, state)
-                } else {
-                    bg.as_button(self.palette, state)
-                };
+                let col_bg = self.palette.adjust_for_state(
+                    if matches!(style, FrameStyle::ActiveTab(_)) {
+                        self.palette.accent_soft
+                    } else {
+                        bg.as_background(self.palette)
+                    },
+                    state,
+                );
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
