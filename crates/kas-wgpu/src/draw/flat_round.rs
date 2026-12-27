@@ -27,7 +27,7 @@ const AA_OFFSET: f32 = 0.5 * std::f32::consts::FRAC_1_SQRT_2;
 /// -   `inner: f32` — inner radius, relative to outer (range: 0 to 1)
 /// -   `circle_pos: Vec2` — coordinate on virtual circle with radius 1 centred
 ///     on the origin
-/// -   `pix_offset: Vec2` — size of a pixel on the virtual circle; used for AA
+/// -   `pix_offset: Vec2` — `AA_OFFSET` × expected deviation in `circle_pos` for 1 pixel offset
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Vertex(Vec2, Rgba, f32, Vec2, Vec2);
@@ -144,7 +144,7 @@ impl Window {
         let na = -nb;
 
         // Since we take the mid-point, all offsets are uniform
-        let p = Vec2::splat(AA_OFFSET / radius);
+        let p = Vec2::splat((1.0 / radius).min(1.0) * AA_OFFSET);
 
         let p1my = p1 - vy;
         let p1py = p1 + vy;
@@ -195,13 +195,13 @@ impl Window {
         let mid = (aa + bb) * 0.5;
 
         let n0 = Vec2::splat(0.0);
-        let nb = Vec2::ONE; // = (bb - aa).sign();
+        let nb = Vec2::ONE;
         let na = -nb;
         let nab = Vec2(na.0, nb.1);
         let nba = Vec2(nb.0, na.1);
 
         // Since we take the mid-point, all offsets are uniform
-        let p = nb / (bb - mid) * AA_OFFSET;
+        let p = (nb / (bb - mid)).min(Vec2::ONE) * AA_OFFSET;
 
         let aa = Vertex::new2(aa, col, inner, na, p);
         let ab = Vertex::new2(ab, col, inner, nab, p);
@@ -245,7 +245,7 @@ impl Window {
             std::mem::swap(&mut n_x, &mut n_y);
         }
 
-        let p = Vec2::ONE / (o - m) * AA_OFFSET;
+        let p = (Vec2::ONE / (o - m)).min(Vec2::ONE) * AA_OFFSET;
 
         let m = Vertex::new2(m, col, inner, n_m, p);
         let o = Vertex::new2(o, col, inner, n_o, p);
@@ -296,7 +296,7 @@ impl Window {
         let dc = Vec2(dd.0, cc.1);
 
         let n0 = Vec2::splat(0.0);
-        let nb = (bb - aa).sign();
+        let nb = Vec2::ONE;
         let na = -nb;
         let nab = Vec2(na.0, nb.1);
         let nba = Vec2(nb.0, na.1);
@@ -306,10 +306,10 @@ impl Window {
         let n0b = Vec2(0.0, nb.1);
 
         // Size of each corner may differ, hence need for separate pixel offsets:
-        let paa = na / (aa - cc) * AA_OFFSET;
-        let pab = nab / (ab - cd) * AA_OFFSET;
-        let pba = nba / (ba - dc) * AA_OFFSET;
-        let pbb = nb / (bb - dd) * AA_OFFSET;
+        let paa = (na / (aa - cc)).min(Vec2::ONE) * AA_OFFSET;
+        let pab = (nab / (ab - cd)).min(Vec2::ONE) * AA_OFFSET;
+        let pba = (nba / (ba - dc)).min(Vec2::ONE) * AA_OFFSET;
+        let pbb = (nb / (bb - dd)).min(Vec2::ONE) * AA_OFFSET;
 
         // We must add corners separately to ensure correct interpolation of dir
         // values, hence need 16 points:

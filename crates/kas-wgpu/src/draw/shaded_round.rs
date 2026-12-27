@@ -21,8 +21,8 @@ const OFFSET: f32 = 0.5 * std::f32::consts::FRAC_1_SQRT_2;
 /// -   `screen_pos: Vec2` — screen coordinate
 /// -   `colour: Rgba`
 /// -   `dir: Vec2` — normalised direction of slope (from (-1, -1) to (1, 1))
-/// -   `adjust: Vec2`
-/// -   `pix_offset: Vec2` — offset for a pixel; used for AA
+/// -   `adjust: Vec2` — TODO(opt): we only use a few values here; could replace with preset constants
+/// -   `pix_offset: Vec2` — `AA_OFFSET` × expected deviation in `dir` for 1 pixel offset
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Vertex(Vec2, Rgba, Vec2, Vec2, Vec2);
@@ -136,13 +136,13 @@ impl Window {
         let mid = (aa + bb) * 0.5;
 
         let n0 = Vec2::splat(0.0);
-        let nbb = (bb - aa).sign();
+        let nbb = Vec2::splat(1.0);
         let naa = -nbb;
         let nab = Vec2(naa.0, nbb.1);
         let nba = Vec2(nbb.0, naa.1);
 
         // Since we take the mid-point, all offsets are uniform
-        let p = nbb / (bb - mid) * OFFSET;
+        let p = (nbb / (bb - mid)).min(Vec2::ONE) * OFFSET;
 
         let aa = Vertex::new2(aa, col, naa, adjust, p);
         let ab = Vertex::new2(ab, col, nab, adjust, p);
@@ -159,7 +159,7 @@ impl Window {
         ]);
     }
 
-    /// Bounds on input: `aa < cc < dd < bb` and `-1 ≤ norm ≤ 1`.
+    /// Bounds on input: `aa <= cc <= dd <= bb` and `-1 ≤ norm ≤ 1`.
     pub fn shaded_frame(
         &mut self,
         pass: PassId,
@@ -198,7 +198,7 @@ impl Window {
         let dc = Vec2(dd.0, cc.1);
 
         let n0 = Vec2::splat(0.0);
-        let nbb = (bb - aa).sign();
+        let nbb = Vec2::splat(1.0);
         let naa = -nbb;
         let nab = Vec2(naa.0, nbb.1);
         let nba = Vec2(nbb.0, naa.1);
@@ -207,10 +207,10 @@ impl Window {
         let n0a = Vec2(0.0, naa.1);
         let n0b = Vec2(0.0, nbb.1);
 
-        let paa = naa / (aa - cc) * OFFSET;
-        let pab = nab / (ab - cd) * OFFSET;
-        let pba = nba / (ba - dc) * OFFSET;
-        let pbb = nbb / (bb - dd) * OFFSET;
+        let paa = (naa / (aa - cc)).min(Vec2::ONE) * OFFSET;
+        let pab = (nab / (ab - cd)).min(Vec2::ONE) * OFFSET;
+        let pba = (nba / (ba - dc)).min(Vec2::ONE) * OFFSET;
+        let pbb = (nbb / (bb - dd)).min(Vec2::ONE) * OFFSET;
 
         // We must add corners separately to ensure correct interpolation of dir
         // values, hence need 16 points:
