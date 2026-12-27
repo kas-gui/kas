@@ -39,7 +39,7 @@ mod Background {
             let color = self.color.as_background(cx.palette());
             cx.draw().rect(quad, color);
 
-            self.inner.draw(cx);
+            self.inner.draw(cx.re_with_background(self.color));
         }
     }
 }
@@ -106,7 +106,7 @@ mod BackgroundRounded {
                 cx.draw().rect(quad, color)
             }
 
-            self.inner.draw(cx);
+            self.inner.draw(cx.re_with_background(self.color));
         }
     }
 
@@ -166,7 +166,7 @@ mod BackgroundCircle {
                 draw.circle(rect.cast(), 0.0, color);
             }
 
-            self.inner.draw(cx);
+            self.inner.draw(cx.re_with_background(self.color));
         }
     }
 }

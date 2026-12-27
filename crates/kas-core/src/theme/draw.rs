@@ -35,6 +35,7 @@ use std::time::Instant;
 pub struct DrawCx<'a> {
     h: &'a mut dyn ThemeDraw,
     id: Id,
+    bg: Option<Color>,
 }
 
 impl<'a> DrawCx<'a> {
@@ -51,12 +52,39 @@ impl<'a> DrawCx<'a> {
         DrawCx {
             h: self.h,
             id: self.id.clone(),
+            bg: self.bg,
         }
+    }
+
+    /// Specify the background color
+    ///
+    /// This may affect the draw color of text drawn using the returned
+    /// `DrawCx`.
+    #[inline(always)]
+    pub fn re_with_background<'b>(&'b mut self, bg: impl Into<Option<Color>>) -> DrawCx<'b>
+    where
+        'a: 'b,
+    {
+        DrawCx {
+            h: self.h,
+            id: self.id.clone(),
+            bg: bg.into(),
+        }
+    }
+
+    /// Draw inner content using the given background color
+    ///
+    /// This may affect the draw color of text drawn using the returned
+    /// `DrawCx`.
+    #[inline(always)]
+    pub fn with_background<F: FnOnce(DrawCx)>(&mut self, bg: impl Into<Option<Color>>, f: F) {
+        f(self.re_with_background(bg));
     }
 
     /// Construct from a [`DrawCx`] and [`EventState`]
     pub(crate) fn new(h: &'a mut dyn ThemeDraw, id: Id) -> Self {
-        DrawCx { h, id }
+        let bg = None;
+        DrawCx { h, id, bg }
     }
 
     /// Set the identity of the current widget
@@ -129,11 +157,12 @@ impl<'a> DrawCx<'a> {
     pub fn with_pass<F: FnOnce(DrawCx)>(&mut self, f: F) {
         let clip_rect = self.h.get_clip_rect();
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             clip_rect,
             Offset::ZERO,
             PassType::Clip,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
@@ -146,11 +175,12 @@ impl<'a> DrawCx<'a> {
     /// impact, potentially more on GPU communication than CPU usage.
     pub fn with_clip_region<F: FnOnce(DrawCx)>(&mut self, rect: Rect, offset: Offset, f: F) {
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             rect,
             offset,
             PassType::Clip,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
@@ -167,11 +197,12 @@ impl<'a> DrawCx<'a> {
     /// impact, potentially more on GPU communication than CPU usage.
     pub fn with_overlay<F: FnOnce(DrawCx)>(&mut self, rect: Rect, offset: Offset, f: F) {
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             rect,
             offset,
             PassType::Overlay,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
