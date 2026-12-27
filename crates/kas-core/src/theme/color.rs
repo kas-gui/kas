@@ -20,27 +20,35 @@ impl Default for Color {
     }
 }
 
+enum Cat {
+    Defaults = 1,
+    Palette = 2,
+    Transparent = 3,
+}
+
 impl Color {
+    const fn code(cat: Cat, val: u8) -> Self {
+        let n = u32::from_ne_bytes(Rgba8Srgb::rgba(cat as u8, val, 0, 0).0);
+        Color(NonZeroU32::new(n).unwrap())
+    }
+
     /// Use the default theme-palette color
     ///
     /// The resulting color depends on the application; see for example
     /// [`Self::as_text`], [`Self::as_field`].
-    pub const DEFAULT: Self =
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 0, 0, 0).0)).unwrap());
+    pub const DEFAULT: Self = Self::code(Cat::Defaults, 0);
 
     /// Use the theme-defined text selection color
     ///
     /// As a text background color this maps to [`Palette::text_selection`].
     /// In other uses it is equalivalent to [`Self::DEFAULT`].
-    pub const SELECTION: Self =
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 1, 0, 0).0)).unwrap());
+    pub const SELECTION: Self = Self::code(Cat::Defaults, 1);
 
     /// Use the theme-defined field error color
     ///
     /// As a field background color this maps to [`Palette::field_error`].
     /// In other uses it is equalivalent to [`Self::DEFAULT`].
-    pub const ERROR: Self =
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(1, 2, 0, 0).0)).unwrap());
+    pub const ERROR: Self = Self::code(Cat::Defaults, 2);
 
     /// Opaque white
     pub const WHITE: Self = Self::grey(255);
@@ -49,7 +57,7 @@ impl Color {
 
     /// Use a specific color from the theme's [`Palette`]
     pub const fn palette(e: Enumeration) -> Self {
-        Color(NonZeroU32::new(u32::from_ne_bytes(Rgba8Srgb::rgba(2, e as u8, 0, 0).0)).unwrap())
+        Self::code(Cat::Palette, e as u8)
     }
 
     /// Construct from opaque R-G-B
@@ -99,14 +107,20 @@ impl Color {
         self.as_rgba_srgb().map(|c| c.into())
     }
 
-    fn try_from_palette(self, palette: &Palette) -> Option<Rgba> {
+    /// Try converting to an [`Rgba`], resolving named colors via a [`Palette`]
+    ///
+    /// This resolves `Color` values constructed from an [`Rgba`] or
+    /// [`Rgba8Srgb`] color as well as those using a palette [`Enumeration`].
+    pub fn try_from_palette(self, palette: &Palette) -> Option<Rgba> {
         let col = Rgba8Srgb(u32::to_ne_bytes(self.0.get()));
         if col.a() != 0 {
             Some(col.into())
-        } else if col.a() == 2
-            && let Some(e) = Enumeration::try_from(col.b())
+        } else if col.r() == Cat::Palette as u8
+            && let Some(e) = Enumeration::try_from(col.g())
         {
             Some(palette[e])
+        } else if col.r() == Cat::Transparent as u8 {
+            Some(Rgba::TRANSPARENT)
         } else {
             None
         }

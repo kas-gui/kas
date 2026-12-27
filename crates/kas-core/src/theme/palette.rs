@@ -474,3 +474,29 @@ impl Linear {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enumeration_round_trip() {
+        for e in [
+            Enumeration::Background,
+            Enumeration::Frame,
+            Enumeration::Field,
+            Enumeration::FieldDisabled,
+            Enumeration::FieldError,
+            Enumeration::Accent,
+            Enumeration::AccentSoft,
+            Enumeration::NavFocus,
+            Enumeration::Text,
+            Enumeration::TextInvert,
+            Enumeration::TextDisabled,
+            Enumeration::TextSelection,
+        ] {
+            assert_eq!(Enumeration::try_from(e as u8), Some(e));
+        }
+        assert_eq!(Enumeration::try_from(12), None);
+    }
+}
