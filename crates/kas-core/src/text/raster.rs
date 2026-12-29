@@ -602,9 +602,10 @@ impl State {
         pos: Vec2,
         bb: Quad,
         text: &Forme,
-        palette: &Palette,
-        tokens: &[(u32, TextColors)],
         is_disabled: bool,
+        tokens: &[(u32, TextColors)],
+        palette: &Palette,
+        bg: Option<Color>,
         mut draw_quad: impl FnMut(Quad, Rgba),
     ) {
         // Optimisation: use cheaper Forme::runs method
@@ -614,7 +615,7 @@ impl State {
                 .map(|e| e.1 == Default::default())
                 .unwrap_or(true)
         {
-            let col = Color::default().as_text(palette, is_disabled);
+            let col = Color::default().as_text(palette, bg, is_disabled);
             self.text_with_color(allocator, queue, pass, pos, bb, text, col);
             return;
         }
@@ -635,7 +636,7 @@ impl State {
                     }
                 };
 
-                let col = token.as_text(palette, is_disabled);
+                let col = token.as_text(palette, bg, is_disabled);
                 queue.push_sprite(pass, glyph.position.into(), bb, col, sprite);
             };
 
@@ -663,9 +664,10 @@ impl State {
         pos: Vec2,
         bb: Quad,
         text: &Forme,
-        palette: &Palette,
-        tokens: &[(u32, Decoration)],
         is_disabled: bool,
+        tokens: &[(u32, Decoration)],
+        palette: &Palette,
+        bg: Option<Color>,
         mut draw_quad: impl FnMut(Quad, Rgba),
     ) {
         // Optimisation: do nothing
@@ -695,7 +697,7 @@ impl State {
                 };
 
                 // Known limitation: this cannot depend on the background color.
-                let col = token.color.as_text(palette, is_disabled);
+                let col = token.color.as_text(palette, bg, is_disabled);
 
                 match token.style {
                     LineStyle::Solid => draw_quad(quad, col),

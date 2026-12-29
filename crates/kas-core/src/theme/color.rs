@@ -160,10 +160,12 @@ impl Color {
     /// This maps [`Self::DEFAULT`] to [`Palette::text`] or
     /// [`Palette::text_invert`] depending on the background, or
     /// [`Palette::text_disabled`] if `state` is disabled.
-    pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
+    pub fn as_text(self, palette: &Palette, bg: Option<Color>, state: impl IsDisabled) -> Rgba {
         self.try_from_palette(palette).unwrap_or_else(|| {
             if state.is_disabled() {
                 palette.text_disabled
+            } else if let Some(col) = bg.and_then(|bg| bg.try_from_palette(palette)) {
+                palette.text_over(col)
             } else {
                 palette.text
             }
@@ -280,12 +282,15 @@ pub struct TextColors {
 
 impl TextColors {
     /// Resolve as (foreground) text color
-    pub fn as_text(self, palette: &Palette, state: impl IsDisabled) -> Rgba {
+    pub fn as_text(self, palette: &Palette, bg: Option<Color>, state: impl IsDisabled) -> Rgba {
         if let Some(col) = self.text.as_rgba() {
             col
         } else if state.is_disabled() {
             palette.text_disabled
-        } else if let Some(col) = self.as_background(palette) {
+        } else if let Some(col) = self
+            .as_background(palette)
+            .or_else(|| bg.and_then(|bg| bg.try_from_palette(palette)))
+        {
             palette.text_over(col)
         } else {
             palette.text

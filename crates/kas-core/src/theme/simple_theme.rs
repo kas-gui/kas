@@ -364,12 +364,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         tokens: &[(u32, theme::TextColors)],
+        bg: Option<theme::Color>,
     ) {
         let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
         self.draw
-            .text(pos.cast(), bb, text, self.palette, tokens, is_disabled);
+            .text(pos.cast(), bb, text, is_disabled, tokens, self.palette, bg);
     }
 
     fn decorate_text(
@@ -379,12 +380,20 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
+        bg: Option<theme::Color>,
     ) {
         let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
-        self.draw
-            .decorate_text(pos.cast(), bb, text, self.palette, decorations, is_disabled);
+        self.draw.decorate_text(
+            pos.cast(),
+            bb,
+            text,
+            is_disabled,
+            decorations,
+            self.palette,
+            bg,
+        );
     }
 
     fn text_cursor(
@@ -443,9 +452,10 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         class: TextClass,
         text: &'static str,
         col: theme::Color,
+        bg: Option<theme::Color>,
     ) {
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.as_text(self.palette, self.ev.is_disabled(id));
+            let col = col.as_text(self.palette, bg, self.ev.is_disabled(id));
             self.draw.text_run(rect.cast(), forme, col);
         }
     }

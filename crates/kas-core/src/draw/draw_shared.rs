@@ -11,6 +11,7 @@ use crate::draw::color::Rgba;
 use crate::draw::{DrawImpl, PassId, alloc::AllocError};
 use crate::geom::{Quad, Size, Vec2};
 use crate::text::{self, Forme, RunForme};
+use crate::theme::Color;
 use crate::theme::{self, palette::Linear as Palette};
 use std::any::Any;
 use std::num::NonZeroU32;
@@ -199,6 +200,9 @@ pub trait DrawSharedImpl: Any + Sized {
     ///
     /// The `text` display must be prepared prior to calling this method.
     /// Typically this is done using a [`crate::text::Text`] object.
+    ///
+    /// The `bg` color may be specified; this is not drawn by this method but
+    /// may affect the `text` color.
     fn draw_text(
         &mut self,
         draw: &mut Self::Draw,
@@ -206,9 +210,10 @@ pub trait DrawSharedImpl: Any + Sized {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        palette: &Palette,
-        tokens: &[(u32, theme::TextColors)],
         is_disabled: bool,
+        tokens: &[(u32, theme::TextColors)],
+        palette: &Palette,
+        bg: Option<Color>,
     );
 
     /// Draw text decorations (e.g. underlines)
@@ -222,8 +227,9 @@ pub trait DrawSharedImpl: Any + Sized {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        palette: &Palette,
-        decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
+        decorations: &[(u32, text::Decoration)],
+        palette: &Palette,
+        bg: Option<Color>,
     );
 }

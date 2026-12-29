@@ -281,7 +281,7 @@ impl<'a> DrawCx<'a> {
             }
         }
 
-        self.h.text(&self.id, pos, rect, text, tokens);
+        self.h.text(&self.id, pos, rect, text, tokens, self.bg);
     }
 
     /// Draw text decorations (e.g. underlines)
@@ -305,7 +305,8 @@ impl<'a> DrawCx<'a> {
         }
 
         if !decorations.is_empty() {
-            self.h.decorate_text(&self.id, pos, rect, text, decorations);
+            self.h
+                .decorate_text(&self.id, pos, rect, text, decorations, self.bg);
         }
     }
 
@@ -320,7 +321,7 @@ impl<'a> DrawCx<'a> {
     ///
     /// This text must have been sized using [`SizeCx::glyphs`] first!
     pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: Color) {
-        self.h.glyphs(&self.id, rect, class, text, col);
+        self.h.glyphs(&self.id, rect, class, text, col, self.bg);
     }
 
     /// Draw UI element: check box (without label)
@@ -483,7 +484,15 @@ pub trait ThemeDraw {
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
-    fn text(&mut self, id: &Id, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, TextColors)]);
+    fn text(
+        &mut self,
+        id: &Id,
+        pos: Coord,
+        rect: Rect,
+        text: &Forme,
+        tokens: &[(u32, TextColors)],
+        bg: Option<Color>,
+    );
 
     /// Draw text decorations (e.g. underlines)
     ///
@@ -497,6 +506,7 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
+        bg: Option<Color>,
     );
 
     /// Draw an edit marker at the given `byte` index on this `text`
@@ -513,7 +523,15 @@ pub trait ThemeDraw {
     );
 
     /// Draw static `text`
-    fn glyphs(&mut self, id: &Id, rect: Rect, class: TextClass, text: &'static str, col: Color);
+    fn glyphs(
+        &mut self,
+        id: &Id,
+        rect: Rect,
+        class: TextClass,
+        text: &'static str,
+        col: Color,
+        bg: Option<Color>,
+    );
 
     /// Draw UI element: check box
     ///
