@@ -206,11 +206,13 @@ pub trait AdaptWidget: Widget + Sized {
     /// ```
     /// use kas::messages::Select;
     /// use kas_widgets::{AdaptWidget, Row, Tab};
+    /// use kas::dir::Direction;
+    /// use kas::theme::FrameStyle;
     ///
     /// #[derive(Clone, Debug)]
     /// struct MsgSelectIndex(usize);
     ///
-    /// let tabs = Row::new([Tab::new("A")])
+    /// let tabs = Row::new([Tab::new("A", FrameStyle::ActiveTab(Direction::Up))])
     ///     .map_message(|index, Select| MsgSelectIndex(index));
     /// ```
     fn map_message<M, N, H>(self, handler: H) -> AdaptEvents<Self>

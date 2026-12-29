@@ -988,7 +988,7 @@ mod ListView {
 
             let id = self.id();
             if self.cur_len == 0
-                && let Some(w) = self.widgets.get_mut(0)
+                && let Some(w) = self.widgets.first_mut()
                 && w.token.is_none()
                 && !w.is_mock
                 && let Some(item) = self.clerk.mock_item(data)
