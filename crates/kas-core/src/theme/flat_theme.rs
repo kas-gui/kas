@@ -321,7 +321,7 @@ where
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) -> Color {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
@@ -369,7 +369,7 @@ where
             FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
-                    return;
+                    return bg;
                 }
 
                 let outer = Quad::conv(rect);
@@ -399,20 +399,20 @@ where
                     Direction::Up => inner.b.1 = outer.b.1,
                 }
 
-                let col_bg = self.palette.adjust_for_state(
-                    if matches!(style, FrameStyle::ActiveTab(_)) {
-                        self.palette.accent_soft
-                    } else {
-                        bg.as_background(self.palette)
-                    },
-                    state,
-                );
+                let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
+                    (Color::ACCENT_SOFT, self.palette.accent_soft)
+                } else {
+                    (bg, bg.as_background(self.palette))
+                };
+                let col_bg = self.palette.adjust_for_state(col_bg, state);
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
 
                 self.button_frame(outer, inner, col_frame, col_bg, ShadowStyle::None);
+                return bg;
             }
             FrameStyle::Input => self.input_field(id, outer, bg),
         }
+        bg
     }
 
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {

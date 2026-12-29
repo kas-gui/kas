@@ -68,8 +68,8 @@ impl Methods {
                 (#base).event_state_overlay();
             }
 
-            fn frame(&mut self, id: &Id, rect: Rect, style: ::kas::theme::FrameStyle, bg: ::kas::theme::Color) {
-                (#base).frame(id, rect, style, bg);
+            fn frame(&mut self, id: &Id, rect: Rect, style: ::kas::theme::FrameStyle, bg: ::kas::theme::Color) -> ::kas::theme::Color {
+                (#base).frame(id, rect, style, bg)
             }
 
             fn separator(&mut self, rect: Rect) {

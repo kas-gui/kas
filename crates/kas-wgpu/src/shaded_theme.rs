@@ -225,7 +225,7 @@ where
         f(&mut handle);
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) -> Color {
         match style {
             FrameStyle::Frame => {
                 let outer = Quad::conv(rect);
@@ -247,7 +247,7 @@ where
             FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
-                    return;
+                    return bg;
                 }
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
@@ -279,12 +279,12 @@ where
                     Direction::Up => inner.b.1 = outer.b.1,
                 }
 
-                let col_bg = if matches!(style, FrameStyle::ActiveTab(_)) {
-                    self.palette
-                        .adjust_for_state(self.palette.accent_soft, state)
+                let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
+                    (Color::ACCENT_SOFT, self.palette.accent_soft)
                 } else {
-                    bg.as_button(self.palette, state)
+                    (bg, bg.as_background(self.palette))
                 };
+                let col_bg = self.palette.adjust_for_state(col_bg, state);
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
                 self.draw.rect(inner, col_bg);
@@ -293,6 +293,8 @@ where
                     let outer = outer.shrink(self.w.dims.m_inner as f32);
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
+
+                return bg;
             }
             FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
@@ -307,8 +309,9 @@ where
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col);
                 self.draw.rect(inner, col);
             }
-            style => self.as_flat().frame(id, rect, style, bg),
+            style => return self.as_flat().frame(id, rect, style, bg),
         }
+        bg
     }
 
     fn separator(&mut self, rect: Rect) {

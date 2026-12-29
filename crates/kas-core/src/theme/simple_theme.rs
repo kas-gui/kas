@@ -255,7 +255,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) -> theme::Color {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
@@ -291,7 +291,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
             FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
-                    return;
+                    return bg;
                 }
 
                 let outer = Quad::conv(rect);
@@ -315,21 +315,22 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                     Direction::Up => inner.b.1 = outer.b.1,
                 }
 
-                let col_bg = self.palette.adjust_for_state(
-                    if matches!(style, FrameStyle::ActiveTab(_)) {
-                        self.palette.accent_soft
-                    } else {
-                        bg.as_background(self.palette)
-                    },
-                    state,
-                );
+                let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
+                    (theme::Color::ACCENT_SOFT, self.palette.accent_soft)
+                } else {
+                    (bg, bg.as_background(self.palette))
+                };
+                let col_bg = self.palette.adjust_for_state(col_bg, state);
                 self.draw.rect(inner, col_bg);
 
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
                 self.draw.frame(outer, inner, col_frame);
+
+                return bg;
             }
             FrameStyle::Input => self.input_field(id, outer, bg),
         }
+        bg
     }
 
     fn separator(&mut self, rect: Rect) {

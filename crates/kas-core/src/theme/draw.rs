@@ -240,8 +240,10 @@ impl<'a> DrawCx<'a> {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
+    ///
+    /// This method modifies the background color of `self`.
     pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Color) {
-        self.h.frame(&self.id, rect, style, bg)
+        self.bg = Some(self.h.frame(&self.id, rect, style, bg));
     }
 
     /// Draw a separator in the given `rect`
@@ -465,7 +467,9 @@ pub trait ThemeDraw {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color);
+    ///
+    /// Returns the background color used (usually but not always equal to `bg`).
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) -> Color;
 
     /// Draw a separator in the given `rect`
     fn separator(&mut self, rect: Rect);
