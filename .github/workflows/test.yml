@@ -72,7 +72,7 @@ jobs:
       fail-fast: false
       matrix:
         # Disabled os (slow, no specific code): macos-latest, windows-latest
-        os: []
+        os: [ubuntu-latest]
         toolchain: [stable]
         include:
           - os: ubuntu-latest
