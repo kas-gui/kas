@@ -307,13 +307,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                 let state = InputState::new_all(self.ev, id);
 
                 let outer = Quad::conv(rect);
-                let mut inner = outer.shrink(self.w.dims.button_frame as f32);
-                match dir {
-                    Direction::Right => inner.a.0 = outer.a.0,
-                    Direction::Down => inner.a.1 = outer.a.1,
-                    Direction::Left => inner.b.0 = outer.b.0,
-                    Direction::Up => inner.b.1 = outer.b.1,
-                }
+                let inner = outer.shrink_except(dir, self.w.dims.button_frame as f32);
 
                 let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
                     (theme::Color::ACCENT_SOFT, self.palette.accent_soft)

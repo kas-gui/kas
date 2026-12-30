@@ -79,15 +79,12 @@ mod MenuEntry {
     impl Events for Self {
         type Data = ();
 
+        fn probe(&self, _: Coord) -> Id {
+            self.id()
+        }
+
         fn handle_event(&mut self, cx: &mut EventCx, _: &Self::Data, event: Event) -> IsUsed {
-            match event {
-                Event::Command(cmd, code) if cmd.is_activate() => {
-                    cx.push(self.msg.clone());
-                    cx.depress_with_key(&self, code);
-                    Used
-                }
-                _ => Unused,
-            }
+            event.on_click(cx, self.id(), |cx| cx.push(self.msg.clone()))
         }
 
         fn handle_messages(&mut self, cx: &mut EventCx, _: &Self::Data) {

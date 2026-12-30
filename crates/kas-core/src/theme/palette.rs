@@ -113,6 +113,12 @@ impl InputState {
         self.contains(InputState::INPUT_FOCUS)
     }
 
+    /// Check for any of `UNDER_MOUSE`, `NAV_FOCUS` or `INPUT_FOCUS`
+    #[inline]
+    pub fn has_focus(self) -> bool {
+        self.intersects(InputState::UNDER_MOUSE | InputState::NAV_FOCUS | InputState::INPUT_FOCUS)
+    }
+
     /// Extract `SEL_FOCUS` bit
     #[inline]
     pub fn sel_focus(self) -> bool {
@@ -238,10 +244,10 @@ pub struct Generic<C> {
     pub field_disabled: C,
     /// Background colour of an input field (error state)
     pub field_error: C,
-
     /// Theme accent
     ///
-    /// This should be a bold colour, used for small details.
+    /// This should be a bold colour, used for small details like check-marks
+    /// but not fine details like text.
     pub accent: C,
     /// Soft version of accent
     ///
@@ -249,21 +255,27 @@ pub struct Generic<C> {
     /// [`Self::accent`] and [`Self::text`] should have good contrast relative
     /// to this.
     pub accent_soft: C,
-    /// Highlight colour for keyboard navigation
+    /// Bold accent (for nav-focus)
     ///
-    /// This may be the same as `accent`. It should contrast well with
-    /// `accent_soft`. Themes should use `nav_focus` instead of `accent` where a
-    /// strong contrast is required.
+    /// This may be the same as `accent` or may be bolder (higher contrast vs
+    /// `accent_soft` and `background`). This may be used for text and fine
+    /// lines.
     pub nav_focus: C,
-    /// Normal text colour
+    /// Standard text color
     ///
-    /// This should have good visibility over [`Self::background`] and [`Self::accent_soft`].
+    /// Many text elements automatically choose between [`Self::text`] and
+    /// [`Self::text_invert`] depending on the background color (picking
+    /// whichever would have the most contrast).
     pub text: C,
-    /// Opposing text colour (e.g. white if `text` is black)
+    /// Fallback text color
     ///
-    /// This is automatically used instead of [`Self::text`] in some circumstances.
+    /// Many text elements automatically choose between [`Self::text`] and
+    /// [`Self::text_invert`] depending on the background color (picking
+    /// whichever would have the most contrast).
     pub text_invert: C,
     /// Disabled text colour
+    ///
+    /// This is often used with a background of [`Self::field_disabled`].
     pub text_disabled: C,
     /// Selected text background colour
     ///
@@ -366,7 +378,7 @@ impl Srgb {
         frame: Rgba8Srgb::parse("BCBCBC"),
         accent: Rgba8Srgb::parse("8347f2"),
         accent_soft: Rgba8Srgb::parse("bfa7f1"),
-        nav_focus: Rgba8Srgb::parse("7E3FF2"),
+        nav_focus: Rgba8Srgb::parse("6235b5"),
         field: Rgba8Srgb::parse("FFFFFF"),
         field_disabled: Rgba8Srgb::parse("DCDCDC"),
         field_error: Rgba8Srgb::parse("FFBCBC"),
@@ -434,8 +446,12 @@ impl Linear {
 
     /// Get colour for navigation highlight region, if any
     pub fn nav_region(&self, state: InputState) -> Option<Rgba> {
-        if state.nav_focus() && !state.disabled() {
+        if state.disabled() {
+            None
+        } else if state.nav_focus() {
             Some(self.nav_focus)
+        } else if state.under_mouse() {
+            Some(self.accent)
         } else {
             None
         }

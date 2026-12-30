@@ -41,8 +41,8 @@ impl ShadedTheme {
             m_large: 5.0,
             m_text: (3.4, 0.8),
             frame: 5.0,
-            button_frame: 2.0,
-            button_inner: 3.0,
+            button_frame: 4.0,
+            button_inner: 1.0,
             check_box: 24.0,
             mark: 9.0,
             grip_len: 8.0,
@@ -250,7 +250,7 @@ where
                     return bg;
                 }
                 let outer = Quad::conv(rect);
-                let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
+                let frame = self.w.dims.button_frame as f32;
                 let inner = outer.shrink(frame);
 
                 let col_bg = self.palette.adjust_for_state(
@@ -270,14 +270,7 @@ where
             FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
                 let state = InputState::new_all(self.ev, id);
                 let outer = Quad::conv(rect);
-                let mut inner =
-                    outer.shrink(self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32);
-                match dir {
-                    Direction::Right => inner.a.0 = outer.a.0,
-                    Direction::Down => inner.a.1 = outer.a.1,
-                    Direction::Left => inner.b.0 = outer.b.0,
-                    Direction::Up => inner.b.1 = outer.b.1,
-                }
+                let inner = outer.shrink_except(dir, self.w.dims.button_frame as f32);
 
                 let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
                     (Color::ACCENT_SOFT, self.palette.accent_soft)
@@ -290,7 +283,7 @@ where
                 self.draw.rect(inner, col_bg);
 
                 if let Some(col) = self.palette.nav_region(state) {
-                    let outer = outer.shrink(self.w.dims.m_inner as f32);
+                    let outer = outer.shrink_except(dir, self.w.dims.m_inner as f32);
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
 
@@ -299,7 +292,7 @@ where
             FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
                 let bg_col = bg.as_field(self.palette, state);
-                self.input_field(rect, bg_col, state.nav_focus());
+                self.input_field(rect, bg_col, state.has_focus());
             }
             FrameStyle::Window => {
                 let outer = Quad::conv(rect);
@@ -324,7 +317,7 @@ where
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
         let bg_col = self.palette.field(state);
-        let inner = self.input_field(rect, bg_col, state.nav_focus());
+        let inner = self.input_field(rect, bg_col, state.has_focus());
 
         self.as_flat()
             .check_mark(inner, state, checked, last_change);
@@ -337,7 +330,7 @@ where
         let bg_col = self.palette.field(state);
 
         let inner = self
-            .input_field(rect, bg_col, state.nav_focus())
+            .input_field(rect, bg_col, state.has_focus())
             .shrink(self.w.dims.m_inner as f32);
 
         if anim_fade < 1.0 {
