@@ -8,7 +8,7 @@
 //! For drawing operations, all dimensions use the `f32` type.
 
 use crate::cast::{CastTo, Conv, ConvTo, Rounding, impl_via_from};
-use crate::dir::Directional;
+use crate::dir::{Direction, Directional};
 use crate::geom::{Coord, Offset, Rect, Size};
 use std::cmp::{Ordering, PartialOrd};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -89,6 +89,21 @@ impl Quad {
     pub fn shrink(&self, value: f32) -> Quad {
         let a = self.a + value;
         let b = self.b - value;
+        Quad { a, b }
+    }
+
+    /// Shrink self in all directions except `dir` by the given `value`
+    #[inline]
+    #[must_use = "method does not modify self but returns a new value"]
+    pub fn shrink_except(&self, dir: Direction, value: f32) -> Quad {
+        let mut a = self.a + value;
+        let mut b = self.b - value;
+        match dir {
+            Direction::Right => a.0 = self.a.0,
+            Direction::Down => a.1 = self.a.1,
+            Direction::Left => b.0 = self.b.0,
+            Direction::Up => b.1 = self.b.1,
+        }
         Quad { a, b }
     }
 
