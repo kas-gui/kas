@@ -63,25 +63,22 @@ impl<DS: DrawSharedImpl> Theme<DS> for MultiTheme<DS> {
     type Draw<'a> = Box<dyn ThemeDraw + 'a>;
 
     fn configure(&mut self, config: &RefCell<Config>, change: ConfigAction) {
-        if self.active >= self.themes.len() {
+        for theme in &mut self.themes {
+            theme.configure(config, change);
+        }
+
+        let conf = config.borrow();
+        let name = &conf.theme.active_theme;
+        if let Some(index) = self.names.get(name) {
+            self.active = *index;
+        } else if self.active >= self.themes.len() {
             panic!(
                 "MultiTheme: invalid index {} in list of {} themes added",
                 self.active,
                 self.themes.len()
             );
-        }
-
-        if config.borrow().theme.active_theme.is_empty() {
-            for (name, index) in &self.names {
-                if *index == self.active {
-                    let _ = config.borrow_mut().theme.switch_theme(name.to_string());
-                    break;
-                }
-            }
-        }
-
-        for theme in &mut self.themes {
-            theme.configure(config, change);
+        } else if let Some((name, _)) = self.names.iter().find(|(_, i)| **i == self.active) {
+            let _ = config.borrow_mut().theme.switch_theme(name.to_string());
         }
     }
 
