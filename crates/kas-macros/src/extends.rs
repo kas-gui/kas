@@ -68,8 +68,8 @@ impl Methods {
                 (#base).event_state_overlay();
             }
 
-            fn frame(&mut self, id: &Id, rect: Rect, style: ::kas::theme::FrameStyle, bg: ::kas::theme::Color) {
-                (#base).frame(id, rect, style, bg);
+            fn frame(&mut self, id: &Id, rect: Rect, style: ::kas::theme::FrameStyle, bg: ::kas::theme::Color) -> ::kas::theme::Color {
+                (#base).frame(id, rect, style, bg)
             }
 
             fn separator(&mut self, rect: Rect) {
@@ -87,8 +87,9 @@ impl Methods {
                 rect: Rect,
                 text: &Forme,
                 tokens: &[(u32, ::kas::theme::TextColors)],
+                bg: Option<::kas::theme::Color>,
             ) {
-                (#base).text(id, pos, rect, text, tokens);
+                (#base).text(id, pos, rect, text, tokens, bg);
             }
 
             fn decorate_text(
@@ -98,8 +99,9 @@ impl Methods {
                 rect: Rect,
                 text: &Forme,
                 decorations: &[(u32, ::kas::text::Decoration)],
+                bg: Option<::kas::theme::Color>,
             ) {
-                (#base).decorate_text(id, pos, rect, text, decorations);
+                (#base).decorate_text(id, pos, rect, text, decorations, bg);
             }
 
             fn text_cursor(
@@ -120,9 +122,10 @@ impl Methods {
                 rect: Rect,
                 class: ::kas::theme::TextClass,
                 text: &'static str,
-                col: ::kas::theme::Color
+                col: ::kas::theme::Color,
+                bg: Option<::kas::theme::Color>,
             ) {
-                (#base).glyphs(id, rect, class, text, col);
+                (#base).glyphs(id, rect, class, text, col, bg);
             }
 
             fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, last_change: Option<Instant>) {

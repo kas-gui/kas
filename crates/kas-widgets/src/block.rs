@@ -98,4 +98,126 @@ impl Block {
         self.scaling.fix_aspect = fix_aspect;
         self
     }
+
+    /// Convert into a [`Canvas`] using the given `program`
+    #[inline]
+    pub fn with_program<P: CanvasProgram>(self, program: P) -> Canvas<P> {
+        Canvas {
+            core: self.core,
+            scaling: self.scaling,
+            program,
+        }
+    }
+}
+
+/// Draws to a [`Canvas`]
+pub trait CanvasProgram {
+    /// Input data type
+    ///
+    /// TODO(associated_type_defaults): default to `()`.
+    type Data: Sized;
+
+    /// Draw self to `rect`
+    fn draw(&self, draw: DrawCx, rect: Rect);
+
+    /// Update self
+    ///
+    /// The default implementation does nothing.
+    fn update(&mut self, cx: &mut ConfigCx, data: &Self::Data) {
+        let _ = (cx, data);
+    }
+}
+
+impl<F: Fn(DrawCx, Rect)> CanvasProgram for F {
+    type Data = ();
+
+    fn draw(&self, draw: DrawCx, rect: Rect) {
+        self(draw, rect);
+    }
+}
+
+#[impl_self]
+mod Canvas {
+    /// A drawable surface
+    ///
+    /// This "widget" is essentially a [`Block`] plus a [`CanvasProgram`].
+    #[widget]
+    pub struct Canvas<P: CanvasProgram> {
+        core: widget_core!(),
+        scaling: Scaling,
+        /// The [`CanvasProgram`]
+        pub program: P,
+    }
+
+    impl Layout for Self {
+        fn size_rules(&mut self, cx: &SizeCx, axis: AxisInfo) -> SizeRules {
+            self.scaling.size_rules(cx, axis)
+        }
+
+        fn set_rect(&mut self, cx: &mut SizeCx, rect: Rect, hints: AlignHints) {
+            let align = hints.complete_default();
+            let rect = self.scaling.align(rect, align, cx.scale_factor());
+            self.core.set_rect(rect);
+        }
+
+        fn draw(&self, draw: DrawCx) {
+            self.program.draw(draw, self.rect());
+        }
+    }
+
+    impl Tile for Self {
+        fn role(&self, _: &mut dyn RoleCx) -> Role<'_> {
+            Role::Canvas
+        }
+    }
+
+    impl Events for Self {
+        type Data = P::Data;
+
+        fn update(&mut self, cx: &mut ConfigCx, data: &Self::Data) {
+            self.program.update(cx, data);
+        }
+    }
+}
+
+impl<P: CanvasProgram> Canvas<P> {
+    /// Construct a rectangular canvas
+    ///
+    /// `(width, height)` is the minimum size in virtual pixels.
+    #[inline]
+    pub fn new(width: f32, height: f32, program: P) -> Self {
+        Canvas {
+            core: Default::default(),
+            scaling: Scaling {
+                size: (width, height).into(),
+                ..Scaling::default()
+            },
+            program,
+        }
+    }
+
+    /// Construct a square canvas
+    #[inline]
+    pub fn square(size: f32, program: P) -> Self {
+        Canvas::new(size, size, program)
+    }
+
+    /// Set a margin style
+    ///
+    /// By default, this is [`MarginStyle::Large`].
+    #[inline]
+    pub fn with_margin_style(mut self, style: MarginStyle) -> Self {
+        self.scaling.margins = style;
+        self
+    }
+
+    /// Set stretchiness
+    ///
+    /// By default, this is [`Stretch::None`].
+    #[inline]
+    pub fn with_stretch(mut self, stretch: Stretch, fix_aspect: bool) -> Self {
+        self.scaling.stretch = stretch;
+        self.scaling.fix_aspect = fix_aspect;
+        self
+    }
 }

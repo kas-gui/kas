@@ -377,16 +377,19 @@ impl Window {
             FrameStyle::Popup => FrameRules::new_sym(self.dims.frame_popup, 0, 0),
             FrameStyle::MenuEntry => FrameRules::new_sym(self.dims.menu_frame, 0, 0),
             FrameStyle::NavFocus => FrameRules::new_sym(0, self.dims.m_inner, 0),
-            FrameStyle::Button | FrameStyle::InvisibleButton | FrameStyle::Tab => {
-                if is_vert && style == FrameStyle::Tab {
-                    FrameRules::new(
-                        self.dims.button_frame,
-                        (self.dims.button_inner, 0),
-                        (outer, 0),
-                    )
+            FrameStyle::Button | FrameStyle::InvisibleButton => {
+                FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
+            }
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
+                let inner = self.dims.button_inner;
+                let (inner, outer) = if is_vert != dir.is_vertical() {
+                    ((inner, inner), (outer, outer))
+                } else if dir.is_reversed() {
+                    ((self.dims.button_inner, 0), (outer, 0))
                 } else {
-                    FrameRules::new_sym(self.dims.button_frame, self.dims.button_inner, outer)
-                }
+                    ((0, self.dims.button_inner), (0, outer))
+                };
+                FrameRules::new(self.dims.button_frame, inner, outer)
             }
             FrameStyle::Input => FrameRules::new_sym(self.dims.frame, 0, outer),
         }

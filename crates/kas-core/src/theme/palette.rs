@@ -218,18 +218,18 @@ pub struct Generic<C> {
     /// Adjustment (multiplier) for "highlighted" state
     ///
     /// Buttons under the mouse pointer will have their (linear) color values
-    /// mapped to `col * mul_highlight + add_highlight`.
+    /// mapped to `col * mul_highlight + add_highlight` (saturating).
     /// Suggested default: `mul_highlight = 1.33`.
     pub mul_highlight: f32,
     /// Minimum value for "highlighted" state colors
     ///
     /// Buttons under the mouse pointer will have their (linear) color values
-    /// mapped to `col * mul_highlight + add_highlight`.
+    /// mapped to `col * mul_highlight + add_highlight` (saturating).
     pub add_highlight: C,
 
     /// Background colour
     pub background: C,
-    /// Colour for frames (usually close to background, not always used)
+    /// Colour for frames and separators (usually close to background, not always used)
     pub frame: C,
 
     /// Background colour of an input field
@@ -245,17 +245,23 @@ pub struct Generic<C> {
     pub accent: C,
     /// Soft version of accent
     ///
-    /// A softer version of the accent colour, used for block elements in some themes.
+    /// A softer variant of the accent colour used as a background. Both
+    /// [`Self::accent`] and [`Self::text`] should have good contrast relative
+    /// to this.
     pub accent_soft: C,
     /// Highlight colour for keyboard navigation
     ///
     /// This may be the same as `accent`. It should contrast well with
-    /// `accent_soft`. Themes should use `nav_focus` over `accent` where a
+    /// `accent_soft`. Themes should use `nav_focus` instead of `accent` where a
     /// strong contrast is required.
     pub nav_focus: C,
-    /// Normal text colour (over background)
+    /// Normal text colour
+    ///
+    /// This should have good visibility over [`Self::background`] and [`Self::accent_soft`].
     pub text: C,
     /// Opposing text colour (e.g. white if `text` is black)
+    ///
+    /// This is automatically used instead of [`Self::text`] in some circumstances.
     pub text_invert: C,
     /// Disabled text colour
     pub text_disabled: C,
@@ -359,7 +365,7 @@ impl Srgb {
         background: Rgba8Srgb::parse("EFF0F1"),
         frame: Rgba8Srgb::parse("BCBCBC"),
         accent: Rgba8Srgb::parse("8347f2"),
-        accent_soft: Rgba8Srgb::parse("B38DF9"),
+        accent_soft: Rgba8Srgb::parse("bfa7f1"),
         nav_focus: Rgba8Srgb::parse("7E3FF2"),
         field: Rgba8Srgb::parse("FFFFFF"),
         field_disabled: Rgba8Srgb::parse("DCDCDC"),
@@ -367,7 +373,7 @@ impl Srgb {
         text: Rgba8Srgb::parse("000000"),
         text_invert: Rgba8Srgb::parse("FFFFFF"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
-        text_selection: Rgba8Srgb::parse("A172FA"),
+        text_selection: Rgba8Srgb::parse("bfa7f1"),
     };
 
     /// Dark scheme
@@ -379,7 +385,7 @@ impl Srgb {
         background: Rgba8Srgb::parse("292C30"),
         frame: Rgba8Srgb::parse("AAAAAA"),
         accent: Rgba8Srgb::parse("F74C00"),
-        accent_soft: Rgba8Srgb::parse("E77346"),
+        accent_soft: Rgba8Srgb::parse("A52B00"),
         nav_focus: Rgba8Srgb::parse("D03E00"),
         field: Rgba8Srgb::parse("000000"),
         field_disabled: Rgba8Srgb::parse("606060"),
@@ -387,7 +393,7 @@ impl Srgb {
         text: Rgba8Srgb::parse("FFFFFF"),
         text_invert: Rgba8Srgb::parse("000000"),
         text_disabled: Rgba8Srgb::parse("AAAAAA"),
-        text_selection: Rgba8Srgb::parse("E77346"),
+        text_selection: Rgba8Srgb::parse("A52B00"),
     };
 
     /// Blue scheme
@@ -395,9 +401,9 @@ impl Srgb {
         background: Rgba8Srgb::parse("EFFAFF"),
         frame: Rgba8Srgb::parse("DADADA"),
         accent: Rgba8Srgb::parse("3fafd7"),
-        accent_soft: Rgba8Srgb::parse("7CDAFF"),
+        accent_soft: Rgba8Srgb::parse("9bcada"),
         nav_focus: Rgba8Srgb::parse("3B697A"),
-        text_selection: Rgba8Srgb::parse("6CC0E1"),
+        text_selection: Rgba8Srgb::parse("9bcada"),
         ..Self::LIGHT
     };
 }
@@ -472,5 +478,31 @@ impl Linear {
         } else {
             self.text
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enumeration_round_trip() {
+        for e in [
+            Enumeration::Background,
+            Enumeration::Frame,
+            Enumeration::Field,
+            Enumeration::FieldDisabled,
+            Enumeration::FieldError,
+            Enumeration::Accent,
+            Enumeration::AccentSoft,
+            Enumeration::NavFocus,
+            Enumeration::Text,
+            Enumeration::TextInvert,
+            Enumeration::TextDisabled,
+            Enumeration::TextSelection,
+        ] {
+            assert_eq!(Enumeration::try_from(e as u8), Some(e));
+        }
+        assert_eq!(Enumeration::try_from(12), None);
     }
 }

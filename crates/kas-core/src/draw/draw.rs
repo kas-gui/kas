@@ -124,19 +124,23 @@ impl<'a, DS: DrawSharedImpl> DrawIface<'a, DS> {
     ///
     /// The `text` display must be prepared prior to calling this method.
     /// Typically this is done using a [`text::Text`] object.
+    ///
+    /// The `bg` color may be specified; this is not drawn by this method but
+    /// may affect the `text` color.
     pub fn text_with_color(
         &mut self,
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
         palette: &Palette,
-        col: Rgba,
+        color: Color,
+        bg: Option<Color>,
     ) {
         let tokens = [(0, TextColors {
-            text: Color::from_rgba(col),
+            text: color,
             ..Default::default()
         })];
-        self.text(pos, bounding_box, text, palette, &tokens, false);
+        self.text(pos, bounding_box, text, false, &tokens, palette, bg);
     }
 }
 
@@ -281,9 +285,10 @@ pub trait Draw {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        palette: &Palette,
-        tokens: &[(u32, TextColors)],
         is_disabled: bool,
+        tokens: &[(u32, TextColors)],
+        palette: &Palette,
+        bg: Option<Color>,
     ) {
         self.shared.draw.draw_text(
             self.draw,
@@ -291,9 +296,10 @@ pub trait Draw {
             pos,
             bounding_box,
             text,
-            palette,
-            tokens,
             is_disabled,
+            tokens,
+            palette,
+            bg,
         );
     }
 
@@ -307,9 +313,10 @@ pub trait Draw {
         pos: Vec2,
         bounding_box: Quad,
         text: &Forme,
-        palette: &Palette,
-        decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
+        decorations: &[(u32, text::Decoration)],
+        palette: &Palette,
+        bg: Option<Color>,
     ) {
         self.shared.draw.decorate_text(
             self.draw,
@@ -317,9 +324,10 @@ pub trait Draw {
             pos,
             bounding_box,
             text,
-            palette,
-            decorations,
             is_disabled,
+            decorations,
+            palette,
+            bg,
         );
     }
 }

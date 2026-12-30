@@ -12,6 +12,7 @@ extern crate chrono;
 
 use chrono::Datelike;
 use kas::collection;
+use kas::config::ThemeConfig;
 use kas::config::{ConfigMsg, ThemeConfigMsg};
 use kas::dir::{Down, Right};
 use kas::image::Svg;
@@ -32,7 +33,7 @@ struct AppData {
     disabled: bool,
 }
 
-fn widgets() -> Page<AppData> {
+fn widgets(theme: &ThemeConfig) -> Page<AppData> {
     use kas::text::fonts::FontWeight;
     use kas::widgets::dialog::{TextEdit, TextEditResult};
     use kas::widgets::edit::highlight::{Highlighter, Token};
@@ -180,6 +181,18 @@ fn widgets() -> Page<AppData> {
 Пример текста на нескольких языках.
 טקסט לדוגמא במספר שפות.";
 
+    let theme_buttons = Row::from_iter(theme.iter_schemes().map(|(name, palette)| {
+        let svg = Svg::new(if palette.is_dark { svg_dark } else { svg_light })
+            .unwrap()
+            .with_margin_style(MarginStyle::Tiny)
+            .with_label(Right, name);
+        Button::new(svg)
+            .with_msg(ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme(
+                name.to_string(),
+            )))
+            .with_background(palette.accent_soft.into())
+    }));
+
     let widgets = grid! {
         row!["ScrollLabel", ScrollLabel::new(text).map_any()],
         row![
@@ -193,36 +206,7 @@ fn widgets() -> Page<AppData> {
             "Button",
             Button::label("&Press me").with(|cx, _| cx.push(Item::Button)).map_any()
         ],
-        row![
-            "Button row",
-            row![
-                Button::new_msg(
-                    Svg::new(svg_light)
-                        .unwrap()
-                        .with_margin_style(MarginStyle::Tiny)
-                        .with_label(Right, "lig&ht"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("light".to_string()))
-                )
-                .with_background("#B38DF9".parse().unwrap()),
-                Button::new_msg(
-                    Svg::new(svg_light)
-                        .unwrap()
-                        .with_margin_style(MarginStyle::Tiny)
-                        .with_label(Right, "&blue"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("blue".to_string()))
-                )
-                .with_background("#7CDAFF".parse().unwrap()),
-                Button::new_msg(
-                    Svg::new(svg_dark)
-                        .unwrap()
-                        .with_margin_style(MarginStyle::Tiny)
-                        .with_label(Right, "dar&k"),
-                    ConfigMsg::Theme(ThemeConfigMsg::SwitchScheme("dark".to_string()))
-                )
-                .with_background("#E77346".parse().unwrap()),
-            ]
-            .map_any(),
-        ],
+        row!["Button row", theme_buttons.map_any()],
         row!["FontIcon", row![FontIcon::new("🌍"), FontIcon::new("👋"), FontIcon::new("🌔")].map_any()],
         row![
             "CheckButton",
@@ -841,7 +825,7 @@ fn main() -> kas::runner::Result<()> {
         menubar,
         Separator::new(),
         TabStack::from([
-            ("&Widgets", widgets()), //TODO: use img_gallery as logo
+            ("&Widgets", widgets(&runner.config().theme)), //TODO: use img_gallery as logo
             ("Te&xt editor", editor()),
             ("&List", filter_list()),
             ("Can&vas", canvas()),

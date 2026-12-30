@@ -108,28 +108,6 @@ impl<DS: DrawSharedImpl> Theme<DS> for SimpleTheme {
 }
 
 impl<'a, DS: DrawSharedImpl> DrawHandle<'a, DS> {
-    pub fn button_frame(
-        &mut self,
-        outer: Quad,
-        col_frame: Rgba,
-        col_bg: Rgba,
-        _: InputState,
-    ) -> Quad {
-        let inner = outer.shrink(self.w.dims.button_frame as f32);
-        #[cfg(debug_assertions)]
-        {
-            if !(inner.a < inner.b) {
-                log::warn!("button_frame: frame too small: {outer:?}");
-            }
-        }
-
-        let bgr = outer.shrink(self.w.dims.button_frame as f32);
-        self.draw.rect(bgr, col_bg);
-
-        self.draw.frame(outer, inner, col_frame);
-        inner
-    }
-
     pub fn input_field(&mut self, id: &Id, outer: Quad, bg: theme::Color) {
         let state = InputState::new_except_depress(self.ev, id);
         let col_bg = bg.as_field(self.palette, state);
@@ -277,7 +255,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         }
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: theme::Color) -> theme::Color {
         let outer = Quad::conv(rect);
         match style {
             FrameStyle::None => {
@@ -310,19 +288,49 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
                     self.draw.frame(outer, inner, col);
                 }
             }
-            FrameStyle::Button | FrameStyle::InvisibleButton | FrameStyle::Tab => {
+            FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
-                    return;
+                    return bg;
                 }
+
                 let outer = Quad::conv(rect);
+                let inner = outer.shrink(self.w.dims.button_frame as f32);
 
                 let col_bg = bg.as_button(self.palette, state);
+                self.draw.rect(inner, col_bg);
+
                 let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-                self.button_frame(outer, col_frame, col_bg, state);
+                self.draw.frame(outer, inner, col_frame);
+            }
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
+                let state = InputState::new_all(self.ev, id);
+
+                let outer = Quad::conv(rect);
+                let mut inner = outer.shrink(self.w.dims.button_frame as f32);
+                match dir {
+                    Direction::Right => inner.a.0 = outer.a.0,
+                    Direction::Down => inner.a.1 = outer.a.1,
+                    Direction::Left => inner.b.0 = outer.b.0,
+                    Direction::Up => inner.b.1 = outer.b.1,
+                }
+
+                let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
+                    (theme::Color::ACCENT_SOFT, self.palette.accent_soft)
+                } else {
+                    (bg, bg.as_background(self.palette))
+                };
+                let col_bg = self.palette.adjust_for_state(col_bg, state);
+                self.draw.rect(inner, col_bg);
+
+                let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
+                self.draw.frame(outer, inner, col_frame);
+
+                return bg;
             }
             FrameStyle::Input => self.input_field(id, outer, bg),
         }
+        bg
     }
 
     fn separator(&mut self, rect: Rect) {
@@ -357,12 +365,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         tokens: &[(u32, theme::TextColors)],
+        bg: Option<theme::Color>,
     ) {
         let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
         self.draw
-            .text(pos.cast(), bb, text, self.palette, tokens, is_disabled);
+            .text(pos.cast(), bb, text, is_disabled, tokens, self.palette, bg);
     }
 
     fn decorate_text(
@@ -372,12 +381,20 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         rect: Rect,
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
+        bg: Option<theme::Color>,
     ) {
         let is_disabled = self.ev.is_disabled(id);
 
         let bb = Quad::conv(rect);
-        self.draw
-            .decorate_text(pos.cast(), bb, text, self.palette, decorations, is_disabled);
+        self.draw.decorate_text(
+            pos.cast(),
+            bb,
+            text,
+            is_disabled,
+            decorations,
+            self.palette,
+            bg,
+        );
     }
 
     fn text_cursor(
@@ -436,9 +453,10 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         class: TextClass,
         text: &'static str,
         col: theme::Color,
+        bg: Option<theme::Color>,
     ) {
         if let Some(forme) = self.w.glyphs.borrow().get(&(class, text)) {
-            let col = col.as_text(self.palette, self.ev.is_disabled(id));
+            let col = col.as_text(self.palette, bg, self.ev.is_disabled(id));
             self.draw.text_run(rect.cast(), forme, col);
         }
     }
@@ -446,10 +464,13 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
     fn check_box(&mut self, id: &Id, rect: Rect, checked: bool, _: Option<Instant>) {
         let state = InputState::new_all(self.ev, id);
         let outer = Quad::conv(rect);
+        let inner = outer.shrink(self.w.dims.button_frame as f32);
+
+        let col_bg = self.palette.field(state);
+        self.draw.rect(inner, col_bg);
 
         let col_frame = self.palette.nav_region(state).unwrap_or(self.palette.frame);
-        let col_bg = self.palette.field(state);
-        let inner = self.button_frame(outer, col_frame, col_bg, state);
+        self.draw.frame(outer, inner, col_frame);
 
         if checked {
             let inner = inner.shrink(self.w.dims.m_inner as f32);
@@ -486,7 +507,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
 
         let grip = Quad::conv(h_rect);
         let state = InputState::new2(self.ev, id, id2);
-        let col = self.palette.accent_soft_state(state);
+        let col = self.palette.accent_state(state);
         self.draw.rect(grip, col);
     }
 
@@ -509,7 +530,7 @@ impl<'a, DS: DrawSharedImpl> ThemeDraw for DrawHandle<'a, DS> {
         } else {
             outer.b.1 = outer.a.1 + value * (outer.b.1 - outer.a.1);
         }
-        self.draw.rect(outer, self.palette.accent);
+        self.draw.rect(outer, self.palette.accent_soft);
     }
 
     fn image(&mut self, id: ImageId, rect: Rect) {

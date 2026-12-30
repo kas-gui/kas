@@ -163,7 +163,7 @@ where
         let outer = Quad::conv(rect);
         let thickness = outer.size().min_comp() / 2.0;
         let inner = outer.shrink(thickness);
-        let col = self.palette.accent_soft_state(state);
+        let col = self.palette.accent_state(state);
         self.draw
             .shaded_round_frame(outer, inner, NORMS_RAISED, col);
 
@@ -225,7 +225,7 @@ where
         f(&mut handle);
     }
 
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) {
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) -> Color {
         match style {
             FrameStyle::Frame => {
                 let outer = Quad::conv(rect);
@@ -247,13 +247,17 @@ where
             FrameStyle::Button | FrameStyle::InvisibleButton => {
                 let state = InputState::new_all(self.ev, id);
                 if style == FrameStyle::InvisibleButton && !state.under_mouse() {
-                    return;
+                    return bg;
                 }
                 let outer = Quad::conv(rect);
                 let frame = self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32;
                 let inner = outer.shrink(frame);
-                let col_bg = bg.as_button(self.palette, state);
 
+                let col_bg = self.palette.adjust_for_state(
+                    bg.try_from_palette(self.palette)
+                        .unwrap_or(self.palette.accent_soft),
+                    state,
+                );
                 self.draw
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
                 self.draw.rect(inner, col_bg);
@@ -262,6 +266,35 @@ where
                     let outer = outer.shrink(self.w.dims.m_inner as f32);
                     self.draw.rounded_frame(outer, inner, 0.6, col);
                 }
+            }
+            FrameStyle::Tab(dir) | FrameStyle::ActiveTab(dir) => {
+                let state = InputState::new_all(self.ev, id);
+                let outer = Quad::conv(rect);
+                let mut inner =
+                    outer.shrink(self.w.dims.button_frame as f32 + self.w.dims.button_inner as f32);
+                match dir {
+                    Direction::Right => inner.a.0 = outer.a.0,
+                    Direction::Down => inner.a.1 = outer.a.1,
+                    Direction::Left => inner.b.0 = outer.b.0,
+                    Direction::Up => inner.b.1 = outer.b.1,
+                }
+
+                let (bg, col_bg) = if matches!(style, FrameStyle::ActiveTab(_)) {
+                    (Color::ACCENT_SOFT, self.palette.accent_soft)
+                } else {
+                    (bg, bg.as_background(self.palette))
+                };
+                let col_bg = self.palette.adjust_for_state(col_bg, state);
+                self.draw
+                    .shaded_round_frame(outer, inner, NORMS_RAISED, col_bg);
+                self.draw.rect(inner, col_bg);
+
+                if let Some(col) = self.palette.nav_region(state) {
+                    let outer = outer.shrink(self.w.dims.m_inner as f32);
+                    self.draw.rounded_frame(outer, inner, 0.6, col);
+                }
+
+                return bg;
             }
             FrameStyle::Input => {
                 let state = InputState::new_except_depress(self.ev, id);
@@ -276,8 +309,9 @@ where
                     .shaded_round_frame(outer, inner, NORMS_RAISED, col);
                 self.draw.rect(inner, col);
             }
-            style => self.as_flat().frame(id, rect, style, bg),
+            style => return self.as_flat().frame(id, rect, style, bg),
         }
+        bg
     }
 
     fn separator(&mut self, rect: Rect) {

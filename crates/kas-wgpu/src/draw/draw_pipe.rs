@@ -385,9 +385,10 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        palette: &Palette,
-        tokens: &[(u32, theme::TextColors)],
         is_disabled: bool,
+        tokens: &[(u32, theme::TextColors)],
+        palette: &Palette,
+        bg: Option<theme::Color>,
     ) {
         let time = std::time::Instant::now();
         self.text.text(
@@ -397,9 +398,10 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
             pos,
             bb,
             text,
-            palette,
-            tokens,
             is_disabled,
+            tokens,
+            palette,
+            bg,
             |quad, col| {
                 draw.shaded_square.rect(pass, quad, col);
             },
@@ -414,18 +416,20 @@ impl<C: CustomPipe> DrawSharedImpl for DrawPipe<C> {
         pos: Vec2,
         bb: Quad,
         text: &text::Forme,
-        palette: &Palette,
-        decorations: &[(u32, text::Decoration)],
         is_disabled: bool,
+        decorations: &[(u32, text::Decoration)],
+        palette: &Palette,
+        bg: Option<theme::Color>,
     ) {
         let time = std::time::Instant::now();
         self.text.decorate_text(
             pos,
             bb,
             text,
-            palette,
-            decorations,
             is_disabled,
+            decorations,
+            palette,
+            bg,
             |quad, col| {
                 draw.shaded_square.rect(pass, quad, col);
             },

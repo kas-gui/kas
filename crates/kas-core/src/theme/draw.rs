@@ -35,6 +35,7 @@ use std::time::Instant;
 pub struct DrawCx<'a> {
     h: &'a mut dyn ThemeDraw,
     id: Id,
+    bg: Option<Color>,
 }
 
 impl<'a> DrawCx<'a> {
@@ -51,12 +52,39 @@ impl<'a> DrawCx<'a> {
         DrawCx {
             h: self.h,
             id: self.id.clone(),
+            bg: self.bg,
         }
+    }
+
+    /// Specify the background color
+    ///
+    /// This may affect the draw color of text drawn using the returned
+    /// `DrawCx`.
+    #[inline(always)]
+    pub fn re_with_background<'b>(&'b mut self, bg: impl Into<Option<Color>>) -> DrawCx<'b>
+    where
+        'a: 'b,
+    {
+        DrawCx {
+            h: self.h,
+            id: self.id.clone(),
+            bg: bg.into(),
+        }
+    }
+
+    /// Draw inner content using the given background color
+    ///
+    /// This may affect the draw color of text drawn using the returned
+    /// `DrawCx`.
+    #[inline(always)]
+    pub fn with_background<F: FnOnce(DrawCx)>(&mut self, bg: impl Into<Option<Color>>, f: F) {
+        f(self.re_with_background(bg));
     }
 
     /// Construct from a [`DrawCx`] and [`EventState`]
     pub(crate) fn new(h: &'a mut dyn ThemeDraw, id: Id) -> Self {
-        DrawCx { h, id }
+        let bg = None;
+        DrawCx { h, id, bg }
     }
 
     /// Set the identity of the current widget
@@ -129,11 +157,12 @@ impl<'a> DrawCx<'a> {
     pub fn with_pass<F: FnOnce(DrawCx)>(&mut self, f: F) {
         let clip_rect = self.h.get_clip_rect();
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             clip_rect,
             Offset::ZERO,
             PassType::Clip,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
@@ -146,11 +175,12 @@ impl<'a> DrawCx<'a> {
     /// impact, potentially more on GPU communication than CPU usage.
     pub fn with_clip_region<F: FnOnce(DrawCx)>(&mut self, rect: Rect, offset: Offset, f: F) {
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             rect,
             offset,
             PassType::Clip,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
@@ -167,11 +197,12 @@ impl<'a> DrawCx<'a> {
     /// impact, potentially more on GPU communication than CPU usage.
     pub fn with_overlay<F: FnOnce(DrawCx)>(&mut self, rect: Rect, offset: Offset, f: F) {
         let id = self.id.clone();
+        let bg = self.bg;
         self.h.new_pass(
             rect,
             offset,
             PassType::Overlay,
-            Box::new(|h| f(DrawCx { h, id })),
+            Box::new(|h| f(DrawCx { h, id, bg })),
         );
     }
 
@@ -209,8 +240,10 @@ impl<'a> DrawCx<'a> {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
+    ///
+    /// This method modifies the background color of `self`.
     pub fn frame(&mut self, rect: Rect, style: FrameStyle, bg: Color) {
-        self.h.frame(&self.id, rect, style, bg)
+        self.bg = Some(self.h.frame(&self.id, rect, style, bg));
     }
 
     /// Draw a separator in the given `rect`
@@ -250,7 +283,7 @@ impl<'a> DrawCx<'a> {
             }
         }
 
-        self.h.text(&self.id, pos, rect, text, tokens);
+        self.h.text(&self.id, pos, rect, text, tokens, self.bg);
     }
 
     /// Draw text decorations (e.g. underlines)
@@ -274,7 +307,8 @@ impl<'a> DrawCx<'a> {
         }
 
         if !decorations.is_empty() {
-            self.h.decorate_text(&self.id, pos, rect, text, decorations);
+            self.h
+                .decorate_text(&self.id, pos, rect, text, decorations, self.bg);
         }
     }
 
@@ -289,7 +323,7 @@ impl<'a> DrawCx<'a> {
     ///
     /// This text must have been sized using [`SizeCx::glyphs`] first!
     pub fn glyphs(&mut self, rect: Rect, class: TextClass, text: &'static str, col: Color) {
-        self.h.glyphs(&self.id, rect, class, text, col);
+        self.h.glyphs(&self.id, rect, class, text, col, self.bg);
     }
 
     /// Draw UI element: check box (without label)
@@ -433,7 +467,9 @@ pub trait ThemeDraw {
     /// Draw a frame inside the given `rect`
     ///
     /// The frame dimensions are given by [`SizeCx::frame`].
-    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color);
+    ///
+    /// Returns the background color used (usually but not always equal to `bg`).
+    fn frame(&mut self, id: &Id, rect: Rect, style: FrameStyle, bg: Color) -> Color;
 
     /// Draw a separator in the given `rect`
     fn separator(&mut self, rect: Rect);
@@ -452,7 +488,15 @@ pub trait ThemeDraw {
     ///
     /// Text is clipped to `rect`, drawing from `pos`; use `pos = rect.pos` if
     /// the text is not scrolled.
-    fn text(&mut self, id: &Id, pos: Coord, rect: Rect, text: &Forme, tokens: &[(u32, TextColors)]);
+    fn text(
+        &mut self,
+        id: &Id,
+        pos: Coord,
+        rect: Rect,
+        text: &Forme,
+        tokens: &[(u32, TextColors)],
+        bg: Option<Color>,
+    );
 
     /// Draw text decorations (e.g. underlines)
     ///
@@ -466,6 +510,7 @@ pub trait ThemeDraw {
         rect: Rect,
         text: &Forme,
         decorations: &[(u32, text::Decoration)],
+        bg: Option<Color>,
     );
 
     /// Draw an edit marker at the given `byte` index on this `text`
@@ -482,7 +527,15 @@ pub trait ThemeDraw {
     );
 
     /// Draw static `text`
-    fn glyphs(&mut self, id: &Id, rect: Rect, class: TextClass, text: &'static str, col: Color);
+    fn glyphs(
+        &mut self,
+        id: &Id,
+        rect: Rect,
+        class: TextClass,
+        text: &'static str,
+        col: Color,
+        bg: Option<Color>,
+    );
 
     /// Draw UI element: check box
     ///

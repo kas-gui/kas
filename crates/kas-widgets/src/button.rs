@@ -109,6 +109,7 @@ mod Button {
 
     impl Layout for Self {
         fn draw(&self, mut draw: DrawCx) {
+            let mut draw = draw.re_with_background(self.bg);
             if let Some(key) = self.key.as_ref() {
                 let _ = draw.access_key(self.id_ref(), key);
             }
