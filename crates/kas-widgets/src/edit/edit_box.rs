@@ -132,7 +132,7 @@ mod TextInput {
             draw_inner.frame(self.rect(), FrameStyle::Input, bg);
 
             self.inner
-                .draw_with_offset(draw.re(), self.clip_rect, self.scroll.offset());
+                .draw_with_offset(draw_inner, self.clip_rect, self.scroll.offset());
 
             if self.scroll.max_offset().1 > 0 {
                 self.vert_bar.draw(draw.re());
